@@ -1,0 +1,586 @@
+# Phase 0.5: User Intent & Configuration (PRE-PLANNING)
+
+**Purpose:** Understand what the user ACTUALLY wants to build before making assumptions  
+**When:** AFTER Phase 0 (cache ready), BEFORE Phase 1 (planning)  
+**Duration:** 2-5 minutes (conversational)
+
+---
+
+## The Problem We're Solving
+
+**Current broken flow:**
+```
+Phase 0 → Cache Figma data
+Phase 1 → ASSUME full-stack e-commerce → Generate plan
+           ❌ What if user wants frontend only?
+           ❌ What if user wants different database?
+           ❌ What if user wants static site?
+```
+
+**Correct flow:**
+```
+Phase 0 → Cache Figma data
+Phase 0.5 → ASK user what they want → Get configuration
+Phase 1 → Generate plan BASED ON user's answers
+```
+
+---
+
+## Critical Questions (In Order)
+
+### 1. **Project Understanding**
+
+**Question:** "I've analyzed your Figma file. I found:"
+```
+- 16 frames (Landing, Product Detail, Cart, Blog, etc.)
+- 5 reusable components (Header, Footer, Logo, etc.)
+- E-commerce patterns detected (products, cart, checkout)
+
+What are you trying to build with this design?
+```
+
+**Expected answers:**
+- "A portfolio website showcasing my work"
+- "An e-commerce store for selling products"
+- "A blog with product reviews"
+- "A landing page + waitlist for my startup"
+- "Just the frontend as a React component library"
+
+**Why this matters:** Changes EVERYTHING about the plan!
+
+---
+
+### 2. **Scope Selection**
+
+**Question:** "What scope are you building?"
+
+**Options:**
+```
+A. Frontend only (React/Next.js)
+   → No database schema needed
+   → No API routes needed
+   → Focus on components + pages + routing
+
+B. Frontend + Mock Data
+   → Frontend components
+   → Fake API calls (JSON files or localStorage)
+   → No real backend
+
+C. Full-stack (Frontend + Backend + Database)
+   → Complete application
+   → Database schema required
+   → API routes required
+   → Authentication might be needed
+
+D. Backend API only
+   → Just the data layer and endpoints
+   → No UI components
+   → Focus on database + API design
+```
+
+**Impact on Phase 1:**
+- **Option A:** Master plan contains `component_registry`, `page_routes`, `design_tokens` only
+- **Option B:** Master plan adds `mock_data_structure`
+- **Option C:** Master plan contains ALL fields
+- **Option D:** Master plan contains `database_schema`, `api_routes` only
+
+---
+
+### 3. **Tech Stack Preferences** (If Full-Stack or Backend)
+
+**Question:** "What's your preferred tech stack?"
+
+#### Frontend Framework:
+```
+[ ] Next.js (App Router)
+[ ] Next.js (Pages Router)
+[ ] React (Vite)
+[ ] React (Create React App)
+[ ] Other: _______
+```
+
+#### Styling:
+```
+[ ] Tailwind CSS (recommended for Figma)
+[ ] CSS Modules
+[ ] Styled Components
+[ ] Other: _______
+```
+
+#### UI Components:
+```
+[ ] shadcn/ui (recommended)
+[ ] Chakra UI
+[ ] Material UI
+[ ] Build from scratch
+```
+
+#### Backend (If full-stack):
+```
+[ ] Next.js API Routes (same codebase)
+[ ] Node.js + Express (separate)
+[ ] Node.js + Fastify
+[ ] Other: _______
+```
+
+#### Database:
+```
+[ ] PostgreSQL (relational - recommended for e-commerce)
+[ ] MongoDB (NoSQL)
+[ ] Supabase (Postgres + Auth + Storage)
+[ ] Firebase
+[ ] SQLite
+[ ] None (mock data)
+```
+
+#### ORM/Query Builder:
+```
+[ ] Drizzle ORM (type-safe, recommended)
+[ ] Prisma (popular, feature-rich)
+[ ] TypeORM
+[ ] Raw SQL
+```
+
+---
+
+### 4. **Database Schema Intent** (If full-stack)
+
+**Question:** "How should I handle the database schema?"
+
+**Options:**
+```
+A. Infer from Figma design
+   → I'll analyze the UI and suggest tables/columns
+   → You can review and modify before building
+   → Example: Product card shows name, price, image
+             → I create products table with those columns
+
+B. You provide the schema
+   → You already know your data model
+   → I'll skip inference and use your schema
+   → More control, but requires upfront work
+
+C. Hybrid (infer + you enhance)
+   → I suggest initial schema from Figma
+   → You add fields I can't see (user roles, timestamps, metadata)
+   → Best of both worlds
+```
+
+**Recommendation:** Option C (Hybrid) for most cases
+
+---
+
+### 5. **Authentication & User Management**
+
+**Question:** "Does this app need user accounts?"
+
+**Options:**
+```
+[ ] Yes - users can sign up/login (e-commerce, social, etc.)
+[ ] No - public website (blog, portfolio, marketing)
+[ ] Maybe later - start without, add later
+```
+
+**If Yes, ask:**
+```
+Authentication provider:
+[ ] NextAuth.js (versatile, supports many providers)
+[ ] Supabase Auth (built-in)
+[ ] Auth0 (enterprise)
+[ ] Clerk (developer-friendly)
+[ ] Firebase Auth
+[ ] Custom (email/password + JWT)
+```
+
+**Impact:** Adds `users` table, authentication flows, protected routes
+
+---
+
+### 6. **Payment Processing** (If e-commerce detected)
+
+**Question:** "I detected e-commerce patterns (cart, products). Do you need payment processing?"
+
+**Options:**
+```
+[ ] Yes - Stripe (most popular)
+[ ] Yes - PayPal
+[ ] Yes - Other: _______
+[ ] No - not yet (just build the UI)
+```
+
+**Impact:** Adds `orders`, `payments` tables, Stripe integration to plan
+
+---
+
+### 7. **Content Management**
+
+**Question:** "Will you need to add/edit content after deployment?"
+
+**Options:**
+```
+[ ] Yes - I need a CMS (blog posts, products, etc.)
+   → Suggest: Sanity, Contentful, Strapi
+[ ] No - content is hardcoded in the design
+   → Just build exactly what's in Figma
+```
+
+---
+
+### 8. **Deployment Target**
+
+**Question:** "Where are you planning to deploy?"
+
+**Options:**
+```
+[ ] Vercel (recommended for Next.js)
+[ ] Netlify
+[ ] AWS
+[ ] DigitalOcean
+[ ] Self-hosted
+[ ] Not sure yet
+```
+
+**Impact:** Affects build configuration, serverless vs. traditional
+
+---
+
+### 9. **Special Features**
+
+**Question:** "Any special features I should know about?"
+
+**Checkboxes:**
+```
+[ ] Search functionality (products, blog posts)
+[ ] Filtering/sorting (by price, category, date)
+[ ] User reviews/ratings
+[ ] Image uploads (user avatars, product images)
+[ ] Email notifications (order confirmations, newsletters)
+[ ] Real-time features (chat, live updates)
+[ ] Multi-language support (i18n)
+[ ] Dark mode
+[ ] Analytics (Google Analytics, Plausible)
+```
+
+**Impact:** Adds tables, API routes, third-party integrations
+
+---
+
+### 10. **Figma File Clarity Check**
+
+**Question:** "I found 16 frames. Are ALL of these screens you want built, or are some just examples/design system docs?"
+
+**Show user the list:**
+```
+✓ Landing
+✓ Product Detail
+✓ Cart
+✓ Blog
+✓ Blog Post
+✓ Listing
+✓ Search
+✓ About
+✓ Navigation (overlay menu)
+✓ Stores (store locator)
+? Typography (design system - skip?)
+? Color Palette (design system - skip?)
+? Icons (design system - skip?)
+? License (legal page - include?)
+? Cover (marketing - skip?)
+? Donation (extra feature?)
+```
+
+**User can mark:**
+- ✓ Build this as a page
+- ↓ Use as reference only (design tokens)
+- ✗ Skip this entirely
+
+---
+
+## Example Conversation Flow
+
+```
+🤖 Assistant:
+I've analyzed your Figma file "Fashion E-commerce Website".
+
+I found:
+- 16 frames (Landing, Product Detail, Cart, Blog, etc.)
+- 5 reusable components (Header, Footer, Logo, etc.)
+- E-commerce patterns (products, cart, checkout flow)
+
+Before I create the build plan, I need to understand what you're building.
+
+---
+
+Q1: What are you trying to build with this design?
+
+👤 User:
+An e-commerce store for selling fashion products
+
+---
+
+Q2: What scope are you building?
+
+A. Frontend only
+B. Frontend + Mock Data
+C. Full-stack (Frontend + Backend + Database)
+D. Backend API only
+
+👤 User:
+C - Full-stack
+
+---
+
+Q3: Preferred tech stack?
+
+Frontend: 
+👤 User: Next.js (App Router) + Tailwind CSS + shadcn/ui
+
+Backend:
+👤 User: Next.js API Routes (same codebase)
+
+Database:
+👤 User: PostgreSQL + Drizzle ORM
+
+---
+
+Q4: Database schema approach?
+
+A. Infer from Figma
+B. I'll provide my own schema
+C. Hybrid (infer + I enhance)
+
+👤 User:
+C - Infer from Figma, then I'll review
+
+---
+
+Q5: Authentication needed?
+
+👤 User:
+Yes - use NextAuth.js
+
+---
+
+Q6: Payment processing?
+
+👤 User:
+Yes - Stripe
+
+---
+
+Q7: CMS needed?
+
+👤 User:
+No - products will be managed via admin panel I'll build later
+
+---
+
+Q8: Deployment target?
+
+👤 User:
+Vercel
+
+---
+
+Q9: Special features?
+
+👤 User:
+✓ Search functionality
+✓ Filtering (by price, category)
+✓ User reviews
+✓ Email notifications (order confirmations)
+
+---
+
+Q10: Which frames to build?
+
+👤 User:
+✓ Landing, Product Detail, Cart, Blog, Blog Post, Listing, Search, About
+↓ Typography, Color Palette, Icons (use as design tokens)
+✗ License, Cover, Donation (skip for now)
+
+---
+
+🤖 Assistant:
+Perfect! Here's what I'll generate in the Master Plan:
+
+**Component Registry:**
+- Header, Footer, ProductCard, CartItem, ReviewCard, SearchBar
+
+**Page Routes:**
+- / (Landing)
+- /products (Listing)
+- /products/[id] (Product Detail)
+- /cart (Cart)
+- /blog (Blog)
+- /blog/[slug] (Blog Post)
+- /search (Search)
+- /about (About)
+
+**Database Schema:**
+- users (id, email, password_hash, name, created_at)
+- products (id, name, price, description, image_url, category, created_at)
+- cart_items (id, user_id, product_id, quantity, variant_id)
+- orders (id, user_id, status, total, created_at)
+- order_items (id, order_id, product_id, quantity, price)
+- reviews (id, product_id, user_id, rating, text, created_at)
+- categories (id, name, slug)
+
+**API Routes:**
+- GET /api/products (with filters, search)
+- GET /api/products/:id
+- POST /api/cart
+- GET /api/cart
+- DELETE /api/cart/:id
+- POST /api/orders (with Stripe integration)
+- POST /api/reviews
+- POST /api/auth/signin (NextAuth)
+
+**Third-party Integrations:**
+- Stripe (payments)
+- NextAuth (authentication)
+- Resend/SendGrid (emails)
+
+**Build Order:**
+1. Design tokens + shadcn/ui setup
+2. Shared types (from Drizzle schema)
+3. Atoms (Button, Input, Badge)
+4. Molecules (ProductCard, SearchBar, CartItem)
+5. Organisms (Header, Footer, ProductGrid)
+6. Layouts (MainLayout, AuthLayout)
+7. Pages (Landing → Products → Cart → Checkout)
+8. API routes (products → cart → orders)
+9. Authentication flows
+10. Payment integration
+
+Proceed with generating the detailed plan?
+
+👤 User:
+Yes, generate it!
+
+🤖 Assistant:
+✓ Generating master_plan.json...
+✓ Saved to output/master_plan.json
+
+Review the plan and let me know if you want to modify anything before we start building!
+```
+
+---
+
+## Implementation: New File Structure
+
+```typescript
+// conductor/config-wizard.ts
+
+export interface ProjectConfig {
+  // User intent
+  projectType: 'frontend-only' | 'frontend-mock' | 'fullstack' | 'backend-only';
+  description: string; // User's description of what they're building
+  
+  // Tech stack
+  frontend: {
+    framework: 'nextjs-app' | 'nextjs-pages' | 'react-vite' | 'react-cra';
+    styling: 'tailwind' | 'css-modules' | 'styled-components';
+    uiLibrary: 'shadcn' | 'chakra' | 'mui' | 'none';
+  };
+  
+  backend?: {
+    runtime: 'nextjs-api' | 'node-express' | 'node-fastify';
+    database: 'postgresql' | 'mongodb' | 'sqlite' | 'supabase' | 'firebase';
+    orm: 'drizzle' | 'prisma' | 'typeorm' | 'raw-sql';
+  };
+  
+  // Features
+  features: {
+    auth: boolean;
+    authProvider?: 'nextauth' | 'supabase-auth' | 'auth0' | 'clerk';
+    payments: boolean;
+    paymentProvider?: 'stripe' | 'paypal';
+    cms: boolean;
+    search: boolean;
+    fileUploads: boolean;
+    emailNotifications: boolean;
+    realtime: boolean;
+    i18n: boolean;
+    analytics: boolean;
+  };
+  
+  // Database
+  schemaApproach?: 'infer' | 'provide' | 'hybrid';
+  providedSchema?: DatabaseSchema; // If user provides their own
+  
+  // Frames to build
+  framesToBuild: Array<{
+    frameId: string;
+    frameName: string;
+    action: 'build' | 'reference' | 'skip';
+  }>;
+  
+  // Deployment
+  deploymentTarget?: 'vercel' | 'netlify' | 'aws' | 'digitalocean' | 'self-hosted';
+}
+
+export class ConfigWizard {
+  async run(cacheDir: string): Promise<ProjectConfig> {
+    // Load structure to show user what we found
+    const structure = loadCache(`${cacheDir}/structure.json`);
+    
+    console.log(`I've analyzed your Figma file: "${structure.name}"`);
+    console.log(`Found: ${structure.frames.length} frames`);
+    
+    // Ask questions...
+    const config = await this.askQuestions(structure);
+    
+    return config;
+  }
+  
+  private async askQuestions(structure: any): Promise<ProjectConfig> {
+    // Use inquirer for interactive CLI
+    // Or build a web UI for this
+  }
+}
+```
+
+---
+
+## Updated Phase 1 Flow
+
+```typescript
+// conductor/planner.ts
+
+async analyze(fileKey: string, userConfig: ProjectConfig): Promise<MasterPlan> {
+  // Load cache
+  const structure = this.loadCache(...);
+  const styles = this.loadCache(...);
+  const fullData = this.loadCache(...);
+  
+  // Build context WITH user configuration
+  const context = {
+    fileInfo: {...},
+    frameList: {...},
+    designTokens: {...},
+    fullStructure: {...},
+    userConfig: userConfig, // ← NEW: User's intent and preferences
+  };
+  
+  // Build prompt that respects user's choices
+  const prompt = this.buildAnalysisPrompt(context);
+  // Prompt now includes: "User wants frontend-only with Tailwind..."
+  
+  const masterPlan = await this.generatePlanWithLLM(context, fileKey);
+  
+  return masterPlan;
+}
+```
+
+---
+
+## Benefits
+
+✅ **No assumptions** - ask user what they want  
+✅ **Flexible** - supports frontend-only, full-stack, backend-only  
+✅ **Better plans** - LLM knows user's tech stack preferences  
+✅ **User confidence** - they see what's being built before it starts  
+✅ **Avoids waste** - don't generate database schema if not needed
+
+This is the **missing piece** between Phase 0 and Phase 1!

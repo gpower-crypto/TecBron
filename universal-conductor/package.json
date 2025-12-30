@@ -16,12 +16,16 @@
         "@langchain/langgraph": "^0.0.31",
         "@modelcontextprotocol/sdk": "^1.10.2",
         "commander": "^12.1.0",
+        "cross-env": "^10.1.0",
         "dotenv": "^16.4.5",
-        "figma-developer-mcp": "^0.6.4",
+        "js-yaml": "^4.1.1",
         "node-fetch": "^3.3.2",
+        "remeda": "^2.32.0",
+        "sharp": "^0.34.5",
         "zod": "^3.23.8"
     },
     "devDependencies": {
+        "@types/js-yaml": "^4.0.9",
         "@types/node": "^20.14.9",
         "ts-node": "^10.9.2",
         "typescript": "^5.5.3"
