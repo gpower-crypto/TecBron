@@ -10,14 +10,14 @@
           "id": "4:181",
           "name": "Landing",
           "type": "FRAME",
-          "layout": "layout_S2106Z",
+          "layout": "layout_AQXI2G",
           "fills": "white",
           "children": [
             {
               "id": "4:109",
               "name": "Header",
               "type": "INSTANCE",
-              "layout": "layout_SCBF6M",
+              "layout": "layout_NPRPVR",
               "fills": "white",
               "componentId": "4:69"
             },
@@ -25,62 +25,62 @@
               "id": "4:108",
               "name": "Section 01",
               "type": "FRAME",
-              "layout": "layout_EGX88N",
-              "fills": "fill_V0NOOW"
+              "layout": "layout_3QA4GX",
+              "fills": "fill_VGTS09"
             },
             {
               "id": "4:212",
               "name": "Section 02",
               "type": "FRAME",
-              "layout": "layout_DYSEV6"
+              "layout": "layout_GDGZ4M"
             },
             {
               "id": "4:233",
               "name": "Section 03",
               "type": "FRAME",
-              "layout": "layout_DHYTPY"
+              "layout": "layout_7OD8V4"
             },
             {
               "id": "4:351",
               "name": "Section 05",
               "type": "FRAME",
-              "layout": "layout_S9H0AS"
+              "layout": "layout_3WREZH"
             },
             {
               "id": "4:280",
               "name": "Section 04",
               "type": "FRAME",
-              "layout": "layout_USJ9E5"
+              "layout": "layout_CVJW9H"
             },
             {
               "id": "4:402",
               "name": "Section 06",
               "type": "FRAME",
-              "layout": "layout_PLE160"
+              "layout": "layout_8UCJ35"
             },
             {
               "id": "4:417",
               "name": "Section 07",
               "type": "FRAME",
-              "layout": "layout_ZYX6H2"
+              "layout": "layout_LKNJLK"
             },
             {
               "id": "4:449",
               "name": "Section 08",
               "type": "FRAME",
-              "layout": "layout_01DU5D"
+              "layout": "layout_XSTY51"
             },
             {
               "id": "4:509",
               "name": "Section 09",
               "type": "FRAME",
-              "layout": "layout_9T55U9"
+              "layout": "layout_QUS6OR"
             },
             {
               "id": "4:596",
               "name": "Footer",
               "type": "INSTANCE",
-              "layout": "layout_B3HASG",
+              "layout": "layout_1DUY49",
               "fills": "100",
               "componentId": "4:595"
             }
@@ -90,34 +90,34 @@
           "id": "6:368",
           "name": "Navigation",
           "type": "FRAME",
-          "layout": "layout_LWESZ5",
+          "layout": "layout_912CKR",
           "fills": "white",
           "children": [
             {
               "id": "11:3388",
               "name": "Section 01",
               "type": "FRAME",
-              "layout": "layout_85QRHB",
-              "fills": "fill_V0NOOW"
+              "layout": "layout_G80KF5",
+              "fills": "fill_VGTS09"
             },
             {
               "id": "11:3395",
               "name": "Section 02",
               "type": "FRAME",
-              "layout": "layout_YP9EVI"
+              "layout": "layout_N8M4FI"
             },
             {
               "id": "6:370",
               "name": "overlay",
               "type": "RECTANGLE",
-              "layout": "layout_9WBW8Y",
+              "layout": "layout_XP69YL",
               "fills": "overlay"
             },
             {
               "id": "6:338",
               "name": "dropdown",
               "type": "FRAME",
-              "layout": "layout_OLTTZI"
+              "layout": "layout_KTMAGE"
             }
           ]
         },
@@ -125,14 +125,14 @@
           "id": "6:552",
           "name": "Search",
           "type": "FRAME",
-          "layout": "layout_PE7UGB",
+          "layout": "layout_D55XNT",
           "fills": "white",
           "children": [
             {
               "id": "6:480",
               "name": "Header",
               "type": "INSTANCE",
-              "layout": "layout_SCBF6M",
+              "layout": "layout_NPRPVR",
               "fills": "white",
               "componentId": "4:69"
             },
@@ -140,7 +140,7 @@
               "id": "6:450",
               "name": "Section 01",
               "type": "FRAME",
-              "layout": "layout_PBPO3Z",
+              "layout": "layout_0N9HBG",
               "strokes": "200",
               "strokeWeight": "1px 0px 0px"
             },
@@ -148,7 +148,7 @@
               "id": "6:479",
               "name": "Section 02",
               "type": "FRAME",
-              "layout": "layout_9PH9IB",
+              "layout": "layout_I323R1",
               "strokes": "200",
               "strokeWeight": "1px 0px 0px"
             }
@@ -158,14 +158,14 @@
           "id": "6:726",
           "name": "About",
           "type": "FRAME",
-          "layout": "layout_7VRXDY",
+          "layout": "layout_9IUNF1",
           "fills": "white",
           "children": [
             {
               "id": "6:554",
               "name": "Header",
               "type": "INSTANCE",
-              "layout": "layout_SCBF6M",
+              "layout": "layout_NPRPVR",
               "fills": "white",
               "componentId": "4:69"
             },
@@ -173,60 +173,60 @@
               "id": "6:635",
               "name": "Section 01",
               "type": "FRAME",
-              "layout": "layout_HE5YHU",
-              "fills": "fill_IJF9TT"
+              "layout": "layout_MSNK14",
+              "fills": "fill_QK01CE"
             },
             {
               "id": "6:638",
               "name": "Section 02",
               "type": "FRAME",
-              "layout": "layout_USDRNR"
+              "layout": "layout_OSMKZG"
             },
             {
               "id": "6:645",
               "name": "Section 03",
               "type": "FRAME",
-              "layout": "layout_9VPTOZ",
+              "layout": "layout_LOL9W8",
               "fills": "Timberwolf"
             },
             {
               "id": "13:1759",
               "name": "image",
               "type": "RECTANGLE",
-              "layout": "layout_QNVZDY",
-              "fills": "fill_ISMOA5"
+              "layout": "layout_45OGLT",
+              "fills": "fill_Z2O5B6"
             },
             {
               "id": "6:648",
               "name": "Section 04",
               "type": "FRAME",
-              "layout": "layout_9VPTOZ",
+              "layout": "layout_LOL9W8",
               "fills": "Timberwolf"
             },
             {
               "id": "6:655",
               "name": "image",
               "type": "RECTANGLE",
-              "layout": "layout_V8KX68",
-              "fills": "fill_44ZSVV"
+              "layout": "layout_G4OTM1",
+              "fills": "fill_E95A08"
             },
             {
               "id": "6:656",
               "name": "Section 05",
               "type": "FRAME",
-              "layout": "layout_9VPTOZ"
+              "layout": "layout_LOL9W8"
             },
             {
               "id": "6:674",
               "name": "Section 06",
               "type": "FRAME",
-              "layout": "layout_TBL4BM"
+              "layout": "layout_UHRIS1"
             },
             {
               "id": "6:675",
               "name": "Footer",
               "type": "INSTANCE",
-              "layout": "layout_B3HASG",
+              "layout": "layout_1DUY49",
               "fills": "100",
               "componentId": "4:595"
             }
@@ -236,13 +236,13 @@
           "id": "253:1721",
           "name": "Frame 25",
           "type": "FRAME",
-          "layout": "layout_MO8ORL",
+          "layout": "layout_I2R0TN",
           "children": [
             {
               "id": "10:906",
               "name": "Stores",
               "type": "FRAME",
-              "layout": "layout_H6FIVI",
+              "layout": "layout_GM54VO",
               "fills": "white"
             }
           ]
@@ -251,14 +251,14 @@
           "id": "10:1163",
           "name": "Blog",
           "type": "FRAME",
-          "layout": "layout_X3ZLU1",
+          "layout": "layout_KSWIB4",
           "fills": "white",
           "children": [
             {
               "id": "10:1039",
               "name": "Header",
               "type": "INSTANCE",
-              "layout": "layout_SCBF6M",
+              "layout": "layout_NPRPVR",
               "fills": "white",
               "componentId": "4:69"
             },
@@ -266,39 +266,39 @@
               "id": "10:915",
               "name": "Section 01",
               "type": "FRAME",
-              "layout": "layout_6EYOP5"
+              "layout": "layout_1VFIZ9"
             },
             {
               "id": "10:976",
               "name": "Section 02",
               "type": "FRAME",
-              "layout": "layout_6JP27I"
+              "layout": "layout_K6N2DA"
             },
             {
               "id": "13:1762",
               "name": "image",
               "type": "RECTANGLE",
-              "layout": "layout_H46667",
-              "fills": "fill_UADSQM"
+              "layout": "layout_9N3TVA",
+              "fills": "fill_L1CBED"
             },
             {
               "id": "10:978",
               "name": "Section 03",
               "type": "FRAME",
-              "layout": "layout_6JP27I"
+              "layout": "layout_K6N2DA"
             },
             {
               "id": "10:1038",
               "name": "Section 04",
               "type": "FRAME",
-              "layout": "layout_34BNRB",
+              "layout": "layout_TTQAL8",
               "fills": "600"
             },
             {
               "id": "10:1109",
               "name": "Footer",
               "type": "INSTANCE",
-              "layout": "layout_B3HASG",
+              "layout": "layout_1DUY49",
               "fills": "100",
               "componentId": "4:595"
             }
@@ -308,14 +308,14 @@
           "id": "10:1405",
           "name": "Blog Post",
           "type": "FRAME",
-          "layout": "layout_S2106Z",
+          "layout": "layout_AQXI2G",
           "fills": "white",
           "children": [
             {
               "id": "10:1300",
               "name": "Header",
               "type": "INSTANCE",
-              "layout": "layout_SCBF6M",
+              "layout": "layout_NPRPVR",
               "fills": "white",
               "componentId": "4:69"
             },
@@ -323,56 +323,56 @@
               "id": "10:1167",
               "name": "Section 01",
               "type": "FRAME",
-              "layout": "layout_XWB78Y",
-              "fills": "fill_1O0RBE"
+              "layout": "layout_08HBW7",
+              "fills": "fill_6HQUOC"
             },
             {
               "id": "10:1197",
               "name": "Section 02",
               "type": "FRAME",
-              "layout": "layout_MSYXTB"
+              "layout": "layout_SOWIKH"
             },
             {
               "id": "10:1199",
               "name": "Section 03",
               "type": "FRAME",
-              "layout": "layout_GD08Z9"
+              "layout": "layout_34L3UQ"
             },
             {
               "id": "10:1202",
               "name": "Section 04",
               "type": "FRAME",
-              "layout": "layout_EWLA85"
+              "layout": "layout_E6RMEV"
             },
             {
               "id": "10:1207",
               "name": "Section 05",
               "type": "FRAME",
-              "layout": "layout_GD08Z9"
+              "layout": "layout_34L3UQ"
             },
             {
               "id": "10:1216",
               "name": "Section 06",
               "type": "FRAME",
-              "layout": "layout_EWLA85"
+              "layout": "layout_E6RMEV"
             },
             {
               "id": "10:1280",
               "name": "Section 07",
               "type": "FRAME",
-              "layout": "layout_BYUAFT"
+              "layout": "layout_G47NV3"
             },
             {
               "id": "12:1818",
               "name": "Section 08",
               "type": "FRAME",
-              "layout": "layout_CT0OXS"
+              "layout": "layout_HZFXFF"
             },
             {
               "id": "10:1354",
               "name": "Footer",
               "type": "INSTANCE",
-              "layout": "layout_B3HASG",
+              "layout": "layout_1DUY49",
               "fills": "100",
               "componentId": "4:595"
             }
@@ -382,14 +382,14 @@
           "id": "10:2275",
           "name": "Listing",
           "type": "FRAME",
-          "layout": "layout_S2106Z",
+          "layout": "layout_AQXI2G",
           "fills": "white",
           "children": [
             {
               "id": "10:2151",
               "name": "Header",
               "type": "INSTANCE",
-              "layout": "layout_SCBF6M",
+              "layout": "layout_NPRPVR",
               "fills": "white",
               "componentId": "4:69"
             },
@@ -397,13 +397,13 @@
               "id": "10:2150",
               "name": "Section",
               "type": "FRAME",
-              "layout": "layout_3O0TVF"
+              "layout": "layout_XN62SW"
             },
             {
               "id": "10:2224",
               "name": "Footer",
               "type": "INSTANCE",
-              "layout": "layout_B3HASG",
+              "layout": "layout_1DUY49",
               "fills": "100",
               "componentId": "4:595"
             }
@@ -413,14 +413,14 @@
           "id": "10:3394",
           "name": "Product Detail",
           "type": "FRAME",
-          "layout": "layout_S2106Z",
+          "layout": "layout_AQXI2G",
           "fills": "white",
           "children": [
             {
               "id": "10:3273",
               "name": "Header",
               "type": "INSTANCE",
-              "layout": "layout_SCBF6M",
+              "layout": "layout_NPRPVR",
               "fills": "white",
               "componentId": "4:69"
             },
@@ -428,31 +428,31 @@
               "id": "10:2939",
               "name": "Section 01",
               "type": "FRAME",
-              "layout": "layout_JL0CF2"
+              "layout": "layout_UZHE1M"
             },
             {
               "id": "10:3083",
               "name": "Section 02",
               "type": "FRAME",
-              "layout": "layout_UXTT8K"
+              "layout": "layout_JW78CE"
             },
             {
               "id": "10:3249",
               "name": "Section 03",
               "type": "FRAME",
-              "layout": "layout_9WONYH"
+              "layout": "layout_WCY7N5"
             },
             {
               "id": "10:3272",
               "name": "Section 04",
               "type": "FRAME",
-              "layout": "layout_ML8C1X"
+              "layout": "layout_KIU0NJ"
             },
             {
               "id": "10:3343",
               "name": "Footer",
               "type": "INSTANCE",
-              "layout": "layout_B3HASG",
+              "layout": "layout_1DUY49",
               "fills": "100",
               "componentId": "4:595"
             }
@@ -462,14 +462,14 @@
           "id": "11:2105",
           "name": "Cart",
           "type": "FRAME",
-          "layout": "layout_4ZOTLU",
+          "layout": "layout_BZ17UP",
           "fills": "white",
           "children": [
             {
               "id": "11:1921",
               "name": "Header",
               "type": "INSTANCE",
-              "layout": "layout_JG6I6P",
+              "layout": "layout_2IAFK2",
               "fills": "white",
               "componentId": "4:69"
             },
@@ -477,20 +477,20 @@
               "id": "12:2029",
               "name": "Section 01",
               "type": "FRAME",
-              "layout": "layout_X26LMB"
+              "layout": "layout_YIVMJQ"
             },
             {
               "id": "11:1920",
               "name": "overlay",
               "type": "RECTANGLE",
-              "layout": "layout_VMNQJB",
+              "layout": "layout_4GI8FJ",
               "fills": "overlay"
             },
             {
               "id": "11:1919",
               "name": "cart",
               "type": "FRAME",
-              "layout": "layout_40ZSL0",
+              "layout": "layout_AU1CX5",
               "fills": "white"
             }
           ]
@@ -506,32 +506,32 @@
           "id": "11:2482",
           "name": "Typography",
           "type": "FRAME",
-          "layout": "layout_NXLC5K",
+          "layout": "layout_JSQI0Z",
           "fills": "white",
           "children": [
             {
               "id": "11:2483",
               "name": "Sheet Header",
               "type": "FRAME",
-              "layout": "layout_B8P0PP"
+              "layout": "layout_YVDAP8"
             },
             {
               "id": "11:2497",
               "name": "Frame 1",
               "type": "FRAME",
-              "layout": "layout_RSNMMW"
+              "layout": "layout_WI9Z66"
             },
             {
               "id": "11:2502",
               "name": "type list",
               "type": "FRAME",
-              "layout": "layout_68PGPB"
+              "layout": "layout_PSAIP9"
             },
             {
               "id": "11:2740",
               "name": "type list",
               "type": "FRAME",
-              "layout": "layout_MHMRBK"
+              "layout": "layout_6TDUHI"
             }
           ]
         },
@@ -539,14 +539,14 @@
           "id": "11:2583",
           "name": "Color Palette",
           "type": "FRAME",
-          "layout": "layout_PJ2M7R",
+          "layout": "layout_C8MCOR",
           "fills": "white",
           "children": [
             {
               "id": "11:2592",
               "name": "Frame 8",
               "type": "FRAME",
-              "layout": "layout_L2LYQQ",
+              "layout": "layout_SHP4ZQ",
               "fills": "Timberwolf",
               "borderRadius": "30.779001235961914px"
             },
@@ -554,7 +554,7 @@
               "id": "11:2827",
               "name": "Frame 20",
               "type": "FRAME",
-              "layout": "layout_QYK6GM",
+              "layout": "layout_BEY4ZH",
               "fills": "Red",
               "borderRadius": "30.779001235961914px"
             },
@@ -562,7 +562,7 @@
               "id": "11:2823",
               "name": "Frame 19",
               "type": "FRAME",
-              "layout": "layout_WHBH56",
+              "layout": "layout_AM8Y21",
               "fills": "600",
               "borderRadius": "30.779001235961914px"
             },
@@ -570,7 +570,7 @@
               "id": "11:2819",
               "name": "Frame 18",
               "type": "FRAME",
-              "layout": "layout_XOIAUX",
+              "layout": "layout_DKJ80H",
               "fills": "500",
               "borderRadius": "30.779001235961914px"
             },
@@ -578,7 +578,7 @@
               "id": "11:2815",
               "name": "Frame 17",
               "type": "FRAME",
-              "layout": "layout_NC0FVB",
+              "layout": "layout_0BUQBL",
               "fills": "400",
               "borderRadius": "30.779001235961914px"
             },
@@ -586,7 +586,7 @@
               "id": "11:2584",
               "name": "Frame 9",
               "type": "FRAME",
-              "layout": "layout_35D4PK",
+              "layout": "layout_HHELM2",
               "fills": "300",
               "borderRadius": "30.779001235961914px"
             },
@@ -594,13 +594,13 @@
               "id": "11:2600",
               "name": "Sheet Header",
               "type": "FRAME",
-              "layout": "layout_FDA03K"
+              "layout": "layout_WG2ISM"
             },
             {
               "id": "11:2614",
               "name": "Frame 10",
               "type": "FRAME",
-              "layout": "layout_LD37AK",
+              "layout": "layout_LB5NRQ",
               "fills": "200",
               "borderRadius": "30.779001235961914px"
             },
@@ -608,25 +608,25 @@
               "id": "11:2622",
               "name": "Theme",
               "type": "TEXT",
-              "layout": "layout_MVY842",
+              "layout": "layout_2QOP5L",
               "text": "Theme",
-              "textStyle": "style_STLH5H",
+              "textStyle": "style_G4JO82",
               "fills": "Rhino/Taupe gray"
             },
             {
               "id": "11:2624",
               "name": "Everlane",
               "type": "TEXT",
-              "layout": "layout_R50D5L",
+              "layout": "layout_G9C2GC",
               "text": "Everlane",
-              "textStyle": "style_63DBD0",
+              "textStyle": "style_8SZ73D",
               "fills": "600"
             },
             {
               "id": "11:2626",
               "name": "Frame 11",
               "type": "FRAME",
-              "layout": "layout_KCQS2J",
+              "layout": "layout_YOEFO2",
               "fills": "100",
               "borderRadius": "30.779001235961914px"
             },
@@ -634,7 +634,7 @@
               "id": "11:2634",
               "name": "Frame 2",
               "type": "FRAME",
-              "layout": "layout_0FVQV8",
+              "layout": "layout_0QEX2Q",
               "fills": "white",
               "strokes": "200",
               "strokeWeight": "1px",
@@ -646,170 +646,170 @@
           "id": "11:2879",
           "name": "Icons",
           "type": "FRAME",
-          "layout": "layout_B239UU",
+          "layout": "layout_7E8DCN",
           "fills": "white",
           "children": [
             {
               "id": "11:2932",
               "name": "Sheet Header",
               "type": "FRAME",
-              "layout": "layout_BJGKVS"
+              "layout": "layout_D0P27F"
             },
             {
               "id": "3:70",
               "name": "MagnifyingGlass",
               "type": "COMPONENT",
-              "layout": "layout_LBQKAI"
+              "layout": "layout_W0Y434"
             },
             {
               "id": "3:74",
               "name": "User",
               "type": "COMPONENT",
-              "layout": "layout_ONAI3O"
+              "layout": "layout_K72REF"
             },
             {
               "id": "3:72",
               "name": "ShoppingCartSimple",
               "type": "COMPONENT",
-              "layout": "layout_SVLH4Y"
+              "layout": "layout_R4DA4O"
             },
             {
               "id": "3:71",
               "name": "CaretDown",
               "type": "COMPONENT",
-              "layout": "layout_EEBH7S"
+              "layout": "layout_NXVK8Y"
             },
             {
               "id": "3:69",
               "name": "CaretLeft",
               "type": "COMPONENT",
-              "layout": "layout_EHOSCK"
+              "layout": "layout_FWN2ZZ"
             },
             {
               "id": "3:67",
               "name": "CaretRight",
               "type": "COMPONENT",
-              "layout": "layout_BKP1II"
+              "layout": "layout_XTTDKH"
             },
             {
               "id": "3:73",
               "name": "CaretUp",
               "type": "COMPONENT",
-              "layout": "layout_OGGUU0"
+              "layout": "layout_PITQJQ"
             },
             {
               "id": "3:65",
               "name": "Plus",
               "type": "COMPONENT",
-              "layout": "layout_KQNJAH"
+              "layout": "layout_NZ1UM0"
             },
             {
               "id": "3:68",
               "name": "Minus",
               "type": "COMPONENT",
-              "layout": "layout_A93MJO"
+              "layout": "layout_TD5TOJ"
             },
             {
               "id": "3:66",
               "name": "Check",
               "type": "COMPONENT",
-              "layout": "layout_2GARXO"
+              "layout": "layout_T6HXAI"
             },
             {
               "id": "4:56",
               "name": "ArrowLeft",
               "type": "COMPONENT",
-              "layout": "layout_5SYWHC"
+              "layout": "layout_DSSA4E"
             },
             {
               "id": "4:55",
               "name": "ArrowRight",
               "type": "COMPONENT",
-              "layout": "layout_T3WPAU"
+              "layout": "layout_E1HVEM"
             },
             {
               "id": "4:371",
               "name": "Star",
               "type": "COMPONENT",
-              "layout": "layout_S4JYNO"
+              "layout": "layout_63O8AT"
             },
             {
               "id": "4:370",
               "name": "StarHalf",
               "type": "COMPONENT",
-              "layout": "layout_SA7H8K"
+              "layout": "layout_AYPAT2"
             },
             {
               "id": "4:369",
               "name": "Star",
               "type": "COMPONENT",
-              "layout": "layout_RRVCX4"
+              "layout": "layout_6VQ4VZ"
             },
             {
               "id": "10:1434",
               "name": "facebook",
               "type": "COMPONENT",
-              "layout": "layout_W1EH5S"
+              "layout": "layout_804FBE"
             },
             {
               "id": "10:1433",
               "name": "linkedin",
               "type": "COMPONENT",
-              "layout": "layout_7894I6"
+              "layout": "layout_DN2F9T"
             },
             {
               "id": "10:1432",
               "name": "twitter",
               "type": "COMPONENT",
-              "layout": "layout_04RONE"
+              "layout": "layout_QXA7SW"
             },
             {
               "id": "10:3588",
               "name": "download (1)",
               "type": "COMPONENT",
-              "layout": "layout_OZ1E85"
+              "layout": "layout_RZEXRJ"
             },
             {
               "id": "10:3586",
               "name": "download (2)",
               "type": "COMPONENT",
-              "layout": "layout_M5F6HI"
+              "layout": "layout_CRUMW9"
             },
             {
               "id": "10:3587",
               "name": "download",
               "type": "COMPONENT",
-              "layout": "layout_0AOOCL"
+              "layout": "layout_1J0MY6"
             },
             {
               "id": "11:1649",
               "name": "List",
               "type": "COMPONENT",
-              "layout": "layout_PBPHI4"
+              "layout": "layout_4R8FU0"
             },
             {
               "id": "11:1681",
               "name": "CheckCircle",
               "type": "COMPONENT",
-              "layout": "layout_VBZX6W"
+              "layout": "layout_W96JEO"
             },
             {
               "id": "11:1786",
               "name": "X",
               "type": "COMPONENT",
-              "layout": "layout_H8RL1K"
+              "layout": "layout_5WOYX9"
             },
             {
               "id": "11:1785",
               "name": "TrashSimple",
               "type": "COMPONENT",
-              "layout": "layout_2OBWL5"
+              "layout": "layout_7SGS7I"
             },
             {
               "id": "11:1784",
               "name": "Trash",
               "type": "COMPONENT",
-              "layout": "layout_ETRS1F"
+              "layout": "layout_QEUYBL"
             }
           ]
         },
@@ -817,21 +817,21 @@
           "id": "3:7",
           "name": "Tab/text",
           "type": "COMPONENT_SET",
-          "layout": "layout_7Q741E",
-          "strokes": "stroke_WPA10Y",
+          "layout": "layout_B0IDLS",
+          "strokes": "stroke_TDY2Y4",
           "borderRadius": "5px",
           "children": [
             {
               "id": "3:6",
               "name": "active=on",
               "type": "COMPONENT",
-              "layout": "layout_OBXZHW"
+              "layout": "layout_8Y6468"
             },
             {
               "id": "3:16",
               "name": "active=off",
               "type": "COMPONENT",
-              "layout": "layout_B1I9YJ"
+              "layout": "layout_JUV000"
             }
           ]
         },
@@ -839,62 +839,62 @@
           "id": "3:100",
           "name": "Logo",
           "type": "COMPONENT",
-          "layout": "layout_603OME",
+          "layout": "layout_SBZG4B",
           "children": [
             {
               "id": "3:92",
               "name": "Vector",
               "type": "IMAGE-SVG",
-              "layout": "layout_K3C6CB",
+              "layout": "layout_JDBDVS",
               "fills": "500"
             },
             {
               "id": "3:93",
               "name": "Vector",
               "type": "IMAGE-SVG",
-              "layout": "layout_2RI1R8",
+              "layout": "layout_HNU18U",
               "fills": "500"
             },
             {
               "id": "3:94",
               "name": "Vector",
               "type": "IMAGE-SVG",
-              "layout": "layout_MLO439",
+              "layout": "layout_Y0HBM6",
               "fills": "500"
             },
             {
               "id": "3:95",
               "name": "Vector",
               "type": "IMAGE-SVG",
-              "layout": "layout_5Y2YZM",
+              "layout": "layout_O65656",
               "fills": "500"
             },
             {
               "id": "3:96",
               "name": "Vector",
               "type": "IMAGE-SVG",
-              "layout": "layout_GE27TM",
+              "layout": "layout_021DII",
               "fills": "500"
             },
             {
               "id": "3:97",
               "name": "Vector",
               "type": "IMAGE-SVG",
-              "layout": "layout_95KK7N",
+              "layout": "layout_RU6CBC",
               "fills": "500"
             },
             {
               "id": "3:98",
               "name": "Vector",
               "type": "IMAGE-SVG",
-              "layout": "layout_2JM54S",
+              "layout": "layout_C5VN9G",
               "fills": "500"
             },
             {
               "id": "3:99",
               "name": "Vector",
               "type": "IMAGE-SVG",
-              "layout": "layout_WEB3J9",
+              "layout": "layout_KPM4C0",
               "fills": "500"
             }
           ]
@@ -903,21 +903,21 @@
           "id": "4:69",
           "name": "Header",
           "type": "COMPONENT",
-          "layout": "layout_T3RZLM",
+          "layout": "layout_Y4ROND",
           "fills": "white",
           "children": [
             {
               "id": "4:44",
               "name": "Frame 1",
               "type": "FRAME",
-              "layout": "layout_PODN59",
+              "layout": "layout_OHFB5A",
               "fills": "600"
             },
             {
               "id": "3:110",
               "name": "Frame 1",
               "type": "FRAME",
-              "layout": "layout_SKXOS5",
+              "layout": "layout_6PGZDP",
               "strokes": "200",
               "strokeWeight": "0px 0px 1px"
             },
@@ -925,7 +925,7 @@
               "id": "3:138",
               "name": "Frame 1",
               "type": "FRAME",
-              "layout": "layout_M8AXF4"
+              "layout": "layout_U26BZF"
             }
           ]
         },
@@ -933,29 +933,29 @@
           "id": "4:102",
           "name": "Button",
           "type": "COMPONENT_SET",
-          "layout": "layout_UB9VQ3",
-          "strokes": "stroke_WPA10Y",
+          "layout": "layout_AW72X0",
+          "strokes": "stroke_TDY2Y4",
           "borderRadius": "5px",
           "children": [
             {
               "id": "4:101",
               "name": "hover=off, size=md",
               "type": "COMPONENT",
-              "layout": "layout_05NN6D",
+              "layout": "layout_I5HTQK",
               "fills": "white"
             },
             {
               "id": "4:103",
               "name": "hover=on, size=md",
               "type": "COMPONENT",
-              "layout": "layout_3BBNHZ",
+              "layout": "layout_580JZ1",
               "fills": "500"
             },
             {
               "id": "10:967",
               "name": "hover=on, size=lg",
               "type": "COMPONENT",
-              "layout": "layout_HY51D5",
+              "layout": "layout_PAHBNQ",
               "fills": "white",
               "borderRadius": "8px"
             },
@@ -963,7 +963,7 @@
               "id": "10:971",
               "name": "hover=off, size=lg",
               "type": "COMPONENT",
-              "layout": "layout_S0MEDF",
+              "layout": "layout_MNBTJG",
               "fills": "500",
               "borderRadius": "8px"
             }
@@ -973,34 +973,34 @@
           "id": "4:287",
           "name": "Indicator",
           "type": "COMPONENT",
-          "layout": "layout_AAREAQ",
+          "layout": "layout_WM31OS",
           "children": [
             {
               "id": "4:281",
               "name": "Ellipse 1",
               "type": "ELLIPSE",
-              "layout": "layout_Q2G4IX",
+              "layout": "layout_DJNGCU",
               "fills": "500"
             },
             {
               "id": "4:282",
               "name": "Ellipse 2",
               "type": "ELLIPSE",
-              "layout": "layout_Q2G4IX",
+              "layout": "layout_DJNGCU",
               "fills": "200"
             },
             {
               "id": "4:283",
               "name": "Ellipse 3",
               "type": "ELLIPSE",
-              "layout": "layout_Q2G4IX",
+              "layout": "layout_DJNGCU",
               "fills": "200"
             },
             {
               "id": "4:284",
               "name": "Ellipse 4",
               "type": "ELLIPSE",
-              "layout": "layout_Q2G4IX",
+              "layout": "layout_DJNGCU",
               "fills": "200"
             }
           ]
@@ -1009,20 +1009,20 @@
           "id": "4:431",
           "name": "Icon Button",
           "type": "COMPONENT",
-          "layout": "layout_1ZTX2J",
+          "layout": "layout_4AM0ZW",
           "children": [
             {
               "id": "4:424",
               "name": "Ellipse 5",
               "type": "ELLIPSE",
-              "layout": "layout_M01NEI",
+              "layout": "layout_Z4E7CC",
               "fills": "white"
             },
             {
               "id": "4:425",
               "name": "ShoppingCartSimple",
               "type": "INSTANCE",
-              "layout": "layout_GCR1CF",
+              "layout": "layout_0WZ220",
               "componentId": "3:72"
             }
           ]
@@ -1031,20 +1031,20 @@
           "id": "4:595",
           "name": "Footer",
           "type": "COMPONENT",
-          "layout": "layout_Q4A71X",
+          "layout": "layout_SSLCYD",
           "fills": "100",
           "children": [
             {
               "id": "4:556",
               "name": "Frame 1",
               "type": "FRAME",
-              "layout": "layout_NK38F4"
+              "layout": "layout_E1W4AP"
             },
             {
               "id": "4:577",
               "name": "Frame 1",
               "type": "FRAME",
-              "layout": "layout_C02RWF"
+              "layout": "layout_4TIQBG"
             }
           ]
         },
@@ -1052,15 +1052,15 @@
           "id": "10:1174",
           "name": "Tag/category",
           "type": "COMPONENT_SET",
-          "layout": "layout_OX4Z2Z",
-          "strokes": "stroke_WPA10Y",
+          "layout": "layout_9H5BWM",
+          "strokes": "stroke_TDY2Y4",
           "borderRadius": "5px",
           "children": [
             {
               "id": "10:926",
               "name": "Color=black",
               "type": "COMPONENT",
-              "layout": "layout_OB6MCR",
+              "layout": "layout_R761H2",
               "strokes": "200",
               "strokeWeight": "1px",
               "borderRadius": "30px"
@@ -1069,7 +1069,7 @@
               "id": "10:1175",
               "name": "Color=white",
               "type": "COMPONENT",
-              "layout": "layout_T1ATV0",
+              "layout": "layout_ENF9WK",
               "strokes": "white",
               "strokeWeight": "1px",
               "borderRadius": "30px"
@@ -1080,21 +1080,21 @@
           "id": "10:1504",
           "name": "Selection",
           "type": "COMPONENT_SET",
-          "layout": "layout_LVQ45B",
-          "strokes": "stroke_WPA10Y",
+          "layout": "layout_A8BEP6",
+          "strokes": "stroke_TDY2Y4",
           "borderRadius": "5px",
           "children": [
             {
               "id": "10:1503",
               "name": "selected=on",
               "type": "COMPONENT",
-              "layout": "layout_65XCTR"
+              "layout": "layout_WUB1SS"
             },
             {
               "id": "10:1505",
               "name": "selected=off",
               "type": "COMPONENT",
-              "layout": "layout_YT0IZW"
+              "layout": "layout_JNOKMR"
             }
           ]
         },
@@ -1102,7 +1102,7 @@
           "id": "10:1537",
           "name": "Tag/product",
           "type": "COMPONENT",
-          "layout": "layout_E978K4",
+          "layout": "layout_41N019",
           "strokes": "200",
           "strokeWeight": "1px",
           "children": [
@@ -1110,7 +1110,7 @@
               "id": "10:1535",
               "name": "Tag",
               "type": "TEXT",
-              "layout": "layout_USLDFE",
+              "layout": "layout_B8KBWX",
               "text": "Tag",
               "textStyle": "Text/100",
               "fills": "300"
@@ -1121,14 +1121,14 @@
           "id": "10:1547",
           "name": "Tag/price",
           "type": "COMPONENT",
-          "layout": "layout_2LSAJE",
+          "layout": "layout_F7WDYK",
           "fills": "white",
           "children": [
             {
               "id": "10:1545",
               "name": "30% off",
               "type": "TEXT",
-              "layout": "layout_USLDFE",
+              "layout": "layout_B8KBWX",
               "text": "30% off",
               "textStyle": "Text/200",
               "fills": "Red"
@@ -1139,33 +1139,33 @@
           "id": "10:1551",
           "name": "Product",
           "type": "COMPONENT_SET",
-          "layout": "layout_NPJOE7",
-          "strokes": "stroke_WPA10Y",
+          "layout": "layout_1MFTBK",
+          "strokes": "stroke_TDY2Y4",
           "borderRadius": "5px",
           "children": [
             {
               "id": "10:1550",
               "name": "sale=on, tag=on",
               "type": "COMPONENT",
-              "layout": "layout_A70393"
+              "layout": "layout_U0IAOF"
             },
             {
               "id": "10:1638",
               "name": "sale=on, tag=off",
               "type": "COMPONENT",
-              "layout": "layout_9KM3RZ"
+              "layout": "layout_B3UKNA"
             },
             {
               "id": "10:1552",
               "name": "sale=off, tag=on",
               "type": "COMPONENT",
-              "layout": "layout_IPY83Z"
+              "layout": "layout_VYKV79"
             },
             {
               "id": "10:1722",
               "name": "sale=off, tag=off",
               "type": "COMPONENT",
-              "layout": "layout_PNRE39"
+              "layout": "layout_TTK44X"
             }
           ]
         },
@@ -1173,21 +1173,21 @@
           "id": "10:2040",
           "name": "Checkbox",
           "type": "COMPONENT_SET",
-          "layout": "layout_VCEUJV",
-          "strokes": "stroke_WPA10Y",
+          "layout": "layout_UYEFNC",
+          "strokes": "stroke_TDY2Y4",
           "borderRadius": "5px",
           "children": [
             {
               "id": "10:2039",
               "name": "selected=off",
               "type": "COMPONENT",
-              "layout": "layout_VS1KKJ"
+              "layout": "layout_N8564N"
             },
             {
               "id": "10:2041",
               "name": "selected=on",
               "type": "COMPONENT",
-              "layout": "layout_BHQK42"
+              "layout": "layout_1DLF8D"
             }
           ]
         },
@@ -1195,22 +1195,22 @@
           "id": "10:2135",
           "name": "Tab/button",
           "type": "COMPONENT_SET",
-          "layout": "layout_FWNMZW",
-          "strokes": "stroke_WPA10Y",
+          "layout": "layout_FH5DTF",
+          "strokes": "stroke_TDY2Y4",
           "borderRadius": "5px",
           "children": [
             {
               "id": "10:2134",
               "name": "selected=off",
               "type": "COMPONENT",
-              "layout": "layout_9SO3IV",
+              "layout": "layout_B9MYXK",
               "fills": "100"
             },
             {
               "id": "10:2519",
               "name": "selected=on",
               "type": "COMPONENT",
-              "layout": "layout_9RUJVK",
+              "layout": "layout_AH0D6L",
               "fills": "100",
               "strokes": "600",
               "strokeWeight": "1px"
@@ -1221,7 +1221,7 @@
           "id": "11:1817",
           "name": "Quantity",
           "type": "COMPONENT",
-          "layout": "layout_QZ98NL",
+          "layout": "layout_O0UASR",
           "strokes": "200",
           "strokeWeight": "1px",
           "children": [
@@ -1229,14 +1229,14 @@
               "id": "11:1809",
               "name": "Minus",
               "type": "INSTANCE",
-              "layout": "layout_12HS3V",
+              "layout": "layout_6FKB9J",
               "componentId": "3:68"
             },
             {
               "id": "11:1808",
               "name": "1",
               "type": "TEXT",
-              "layout": "layout_3N3NXP",
+              "layout": "layout_4N43UW",
               "text": "1",
               "textStyle": "Text/200",
               "fills": "600"
@@ -1245,7 +1245,7 @@
               "id": "11:1812",
               "name": "Plus",
               "type": "INSTANCE",
-              "layout": "layout_12HS3V",
+              "layout": "layout_6FKB9J",
               "componentId": "3:65"
             }
           ]
@@ -1261,20 +1261,20 @@
           "id": "11:2647",
           "name": "License",
           "type": "FRAME",
-          "layout": "layout_JOU3W9",
+          "layout": "layout_PK8NAT",
           "fills": "Primary/white",
           "children": [
             {
               "id": "11:2648",
               "name": "Sheet Header",
               "type": "FRAME",
-              "layout": "layout_H3MLCM"
+              "layout": "layout_SA9DAJ"
             },
             {
               "id": "11:2662",
               "name": "content",
               "type": "FRAME",
-              "layout": "layout_Y1TPJI"
+              "layout": "layout_FQRV9O"
             }
           ]
         }
@@ -1289,44 +1289,44 @@
           "id": "11:2182",
           "name": "Cover",
           "type": "FRAME",
-          "layout": "layout_2RX7E0",
+          "layout": "layout_74ZJTD",
           "fills": "Primary/white",
           "children": [
             {
               "id": "11:2183",
               "name": "Ellipse 18",
               "type": "ELLIPSE",
-              "layout": "layout_84A2N7",
-              "fills": "fill_SHK7VI",
-              "effects": "effect_NBFJFZ"
+              "layout": "layout_2EU0HC",
+              "fills": "fill_RDS8OF",
+              "effects": "effect_4P17LU"
             },
             {
               "id": "11:2184",
               "name": "pros",
               "type": "FRAME",
-              "layout": "layout_BPJZL2"
+              "layout": "layout_M4SCJU"
             },
             {
               "id": "11:2226",
               "name": "app name",
               "type": "FRAME",
-              "layout": "layout_NH1SWH"
+              "layout": "layout_QFG0BM"
             },
             {
               "id": "13:3031",
               "name": "Product Detail",
               "type": "FRAME",
-              "layout": "layout_ELEN81",
+              "layout": "layout_AZEA0D",
               "fills": "white",
-              "effects": "effect_94TBXK"
+              "effects": "effect_VK62ZL"
             },
             {
               "id": "13:2684",
               "name": "Landing",
               "type": "FRAME",
-              "layout": "layout_0D0XVP",
+              "layout": "layout_JWPPDB",
               "fills": "white",
-              "effects": "effect_R5TQNX"
+              "effects": "effect_UKUJ0Q"
             }
           ]
         },
@@ -1334,48 +1334,48 @@
           "id": "36:489",
           "name": "Donation",
           "type": "FRAME",
-          "layout": "layout_AM0R01",
+          "layout": "layout_ZXSSL8",
           "fills": "white",
           "children": [
             {
               "id": "36:490",
               "name": "Hello 👋",
               "type": "TEXT",
-              "layout": "layout_P556G9",
+              "layout": "layout_YUPYZR",
               "text": "Hello 👋  ",
-              "textStyle": "style_GNVO8U",
+              "textStyle": "style_HRC71I",
               "fills": "600"
             },
             {
               "id": "36:491",
               "name": "If you appreciate my work, buy me a coffee ☕️ to support me for more free stuff 😉",
               "type": "TEXT",
-              "layout": "layout_SQAWGA",
+              "layout": "layout_I8QHVC",
               "text": "If you appreciate my work, buy me a coffee ☕️ to support me for more free stuff 😉",
-              "textStyle": "style_81E4R5",
+              "textStyle": "style_VUZ3UR",
               "fills": "600"
             },
             {
               "id": "36:494",
               "name": "button",
               "type": "FRAME",
-              "layout": "layout_7TBDZ9",
+              "layout": "layout_W8IKT1",
               "fills": "600",
-              "effects": "effect_YCWMYL",
+              "effects": "effect_BEBIXV",
               "borderRadius": "14.891565322875977px"
             },
             {
               "id": "36:504",
               "name": "Vector 15",
               "type": "IMAGE-SVG",
-              "layout": "layout_W1XUV9",
-              "strokes": "stroke_X4VDJB"
+              "layout": "layout_SKQKQO",
+              "strokes": "stroke_FB5FTX"
             },
             {
               "id": "36:500",
               "name": "Group 1",
               "type": "GROUP",
-              "layout": "layout_PWD3CF",
+              "layout": "layout_9Y2R4Z",
               "borderRadius": "0px 0px 0px 0px"
             }
           ]
@@ -1727,7 +1727,7 @@
       "600": [
         "#000000"
       ],
-      "layout_S2106Z": {
+      "layout_AQXI2G": {
         "mode": "column",
         "sizing": {
           "horizontal": "fixed",
@@ -1740,7 +1740,7 @@
       "white": [
         "#FFFFFF"
       ],
-      "layout_SCBF6M": {
+      "layout_NPRPVR": {
         "mode": "column",
         "alignItems": "center",
         "alignSelf": "stretch",
@@ -1749,7 +1749,7 @@
           "vertical": "hug"
         }
       },
-      "layout_EGX88N": {
+      "layout_3QA4GX": {
         "mode": "column",
         "justifyContent": "center",
         "alignSelf": "stretch",
@@ -1760,7 +1760,7 @@
           "vertical": "hug"
         }
       },
-      "fill_V0NOOW": [
+      "fill_VGTS09": [
         {
           "type": "IMAGE",
           "imageRef": "0ef063e221789aea906ba80e8aeb75a1f09bc8d6",
@@ -1773,7 +1773,7 @@
           }
         }
       ],
-      "layout_DYSEV6": {
+      "layout_GDGZ4M": {
         "mode": "column",
         "alignItems": "center",
         "alignSelf": "stretch",
@@ -1784,7 +1784,7 @@
           "vertical": "hug"
         }
       },
-      "layout_DHYTPY": {
+      "layout_7OD8V4": {
         "mode": "row",
         "alignSelf": "stretch",
         "gap": "12px",
@@ -1794,7 +1794,7 @@
           "vertical": "hug"
         }
       },
-      "layout_S9H0AS": {
+      "layout_3WREZH": {
         "mode": "column",
         "alignSelf": "stretch",
         "gap": "10px",
@@ -1804,7 +1804,7 @@
           "vertical": "hug"
         }
       },
-      "layout_USJ9E5": {
+      "layout_CVJW9H": {
         "mode": "column",
         "alignSelf": "stretch",
         "gap": "30px",
@@ -1814,7 +1814,7 @@
           "vertical": "hug"
         }
       },
-      "layout_PLE160": {
+      "layout_8UCJ35": {
         "mode": "column",
         "alignItems": "center",
         "alignSelf": "stretch",
@@ -1824,7 +1824,7 @@
           "vertical": "hug"
         }
       },
-      "layout_ZYX6H2": {
+      "layout_LKNJLK": {
         "mode": "row",
         "alignSelf": "stretch",
         "gap": "20px",
@@ -1834,7 +1834,7 @@
           "vertical": "hug"
         }
       },
-      "layout_01DU5D": {
+      "layout_XSTY51": {
         "mode": "column",
         "alignItems": "center",
         "alignSelf": "stretch",
@@ -1845,7 +1845,7 @@
           "vertical": "hug"
         }
       },
-      "layout_9T55U9": {
+      "layout_QUS6OR": {
         "mode": "row",
         "alignSelf": "stretch",
         "gap": "6px",
@@ -1855,7 +1855,7 @@
           "vertical": "hug"
         }
       },
-      "layout_B3HASG": {
+      "layout_1DUY49": {
         "mode": "column",
         "alignItems": "center",
         "alignSelf": "stretch",
@@ -1865,7 +1865,7 @@
           "vertical": "hug"
         }
       },
-      "layout_LWESZ5": {
+      "layout_912CKR": {
         "mode": "none",
         "sizing": {},
         "dimensions": {
@@ -1873,7 +1873,7 @@
           "height": 1010
         }
       },
-      "layout_85QRHB": {
+      "layout_G80KF5": {
         "mode": "column",
         "justifyContent": "center",
         "gap": "10px",
@@ -1890,7 +1890,7 @@
           "width": 1400
         }
       },
-      "layout_YP9EVI": {
+      "layout_N8M4FI": {
         "mode": "column",
         "alignItems": "center",
         "gap": "25px",
@@ -1907,7 +1907,7 @@
           "width": 1400
         }
       },
-      "layout_9WBW8Y": {
+      "layout_XP69YL": {
         "mode": "none",
         "sizing": {},
         "locationRelativeToParent": {
@@ -1922,7 +1922,7 @@
       "overlay": [
         "rgba(0, 0, 0, 0.6)"
       ],
-      "layout_OLTTZI": {
+      "layout_KTMAGE": {
         "mode": "column",
         "alignItems": "center",
         "gap": "1px",
@@ -1938,7 +1938,7 @@
           "width": 1400
         }
       },
-      "layout_PE7UGB": {
+      "layout_D55XNT": {
         "mode": "column",
         "gap": "1px",
         "sizing": {
@@ -1950,7 +1950,7 @@
           "height": 1010
         }
       },
-      "layout_PBPO3Z": {
+      "layout_0N9HBG": {
         "mode": "row",
         "alignSelf": "stretch",
         "padding": "24px 326px",
@@ -1959,7 +1959,7 @@
           "vertical": "hug"
         }
       },
-      "layout_9PH9IB": {
+      "layout_I323R1": {
         "mode": "column",
         "alignSelf": "stretch",
         "gap": "16px",
@@ -1969,7 +1969,7 @@
           "vertical": "hug"
         }
       },
-      "layout_7VRXDY": {
+      "layout_9IUNF1": {
         "mode": "column",
         "alignItems": "center",
         "sizing": {
@@ -1980,7 +1980,7 @@
           "width": 1400
         }
       },
-      "layout_HE5YHU": {
+      "layout_MSNK14": {
         "mode": "column",
         "justifyContent": "center",
         "alignItems": "center",
@@ -1994,7 +1994,7 @@
           "height": 691
         }
       },
-      "fill_IJF9TT": [
+      "fill_QK01CE": [
         {
           "type": "IMAGE",
           "imageRef": "bb1fbfea81b73e2ff9e6b2b67e620361b564f4a7",
@@ -2007,7 +2007,7 @@
           }
         }
       ],
-      "layout_USDRNR": {
+      "layout_OSMKZG": {
         "mode": "row",
         "justifyContent": "center",
         "alignItems": "center",
@@ -2019,7 +2019,7 @@
           "vertical": "hug"
         }
       },
-      "layout_9VPTOZ": {
+      "layout_LOL9W8": {
         "mode": "row",
         "alignSelf": "stretch",
         "sizing": {
@@ -2030,7 +2030,7 @@
       "Timberwolf": [
         "#E6DED8"
       ],
-      "layout_QNVZDY": {
+      "layout_45OGLT": {
         "mode": "none",
         "sizing": {
           "horizontal": "fill",
@@ -2040,7 +2040,7 @@
           "height": 637
         }
       },
-      "fill_ISMOA5": [
+      "fill_Z2O5B6": [
         {
           "type": "IMAGE",
           "imageRef": "2d8c8e2f70569cc00059b570d2793f26148d10c0",
@@ -2053,7 +2053,7 @@
           }
         }
       ],
-      "layout_V8KX68": {
+      "layout_G4OTM1": {
         "mode": "none",
         "sizing": {
           "horizontal": "fill",
@@ -2063,7 +2063,7 @@
           "height": 560
         }
       },
-      "fill_44ZSVV": [
+      "fill_E95A08": [
         {
           "type": "IMAGE",
           "imageRef": "f3a5510db7101a4e27fa87211734b9b6a1917742",
@@ -2076,7 +2076,7 @@
           }
         }
       ],
-      "layout_TBL4BM": {
+      "layout_UHRIS1": {
         "mode": "column",
         "alignItems": "center",
         "alignSelf": "stretch",
@@ -2087,7 +2087,7 @@
           "vertical": "hug"
         }
       },
-      "layout_MO8ORL": {
+      "layout_I2R0TN": {
         "mode": "none",
         "sizing": {},
         "dimensions": {
@@ -2095,7 +2095,7 @@
           "height": 1870
         }
       },
-      "layout_H6FIVI": {
+      "layout_GM54VO": {
         "mode": "column",
         "sizing": {
           "horizontal": "fixed",
@@ -2109,7 +2109,7 @@
           "width": 1400
         }
       },
-      "layout_X3ZLU1": {
+      "layout_KSWIB4": {
         "mode": "column",
         "justifyContent": "flex-end",
         "sizing": {
@@ -2120,7 +2120,7 @@
           "width": 1400
         }
       },
-      "layout_6EYOP5": {
+      "layout_1VFIZ9": {
         "mode": "column",
         "alignSelf": "stretch",
         "gap": "8px",
@@ -2130,7 +2130,7 @@
           "vertical": "hug"
         }
       },
-      "layout_6JP27I": {
+      "layout_K6N2DA": {
         "mode": "column",
         "alignSelf": "stretch",
         "gap": "12px",
@@ -2140,7 +2140,7 @@
           "vertical": "hug"
         }
       },
-      "layout_H46667": {
+      "layout_9N3TVA": {
         "mode": "none",
         "sizing": {
           "horizontal": "fill",
@@ -2150,7 +2150,7 @@
           "height": 225
         }
       },
-      "fill_UADSQM": [
+      "fill_L1CBED": [
         {
           "type": "IMAGE",
           "imageRef": "fa9574f90495b9f95996689f94450fe3dc442609",
@@ -2163,7 +2163,7 @@
           }
         }
       ],
-      "layout_34BNRB": {
+      "layout_TTQAL8": {
         "mode": "column",
         "alignSelf": "stretch",
         "gap": "32px",
@@ -2173,7 +2173,7 @@
           "vertical": "hug"
         }
       },
-      "layout_XWB78Y": {
+      "layout_08HBW7": {
         "mode": "column",
         "justifyContent": "flex-end",
         "alignSelf": "stretch",
@@ -2187,7 +2187,7 @@
           "height": 691
         }
       },
-      "fill_1O0RBE": [
+      "fill_6HQUOC": [
         {
           "type": "IMAGE",
           "imageRef": "8e4b97d3c21c89d5804c1f749567bacc34986914",
@@ -2200,7 +2200,7 @@
           }
         }
       ],
-      "layout_MSYXTB": {
+      "layout_SOWIKH": {
         "mode": "column",
         "alignSelf": "stretch",
         "gap": "40px",
@@ -2210,7 +2210,7 @@
           "vertical": "hug"
         }
       },
-      "layout_GD08Z9": {
+      "layout_34L3UQ": {
         "mode": "row",
         "justifyContent": "center",
         "alignItems": "center",
@@ -2222,7 +2222,7 @@
           "vertical": "hug"
         }
       },
-      "layout_EWLA85": {
+      "layout_E6RMEV": {
         "mode": "column",
         "alignSelf": "stretch",
         "gap": "44px",
@@ -2232,7 +2232,7 @@
           "vertical": "hug"
         }
       },
-      "layout_BYUAFT": {
+      "layout_G47NV3": {
         "mode": "column",
         "alignItems": "center",
         "alignSelf": "stretch",
@@ -2243,7 +2243,7 @@
           "vertical": "hug"
         }
       },
-      "layout_CT0OXS": {
+      "layout_HZFXFF": {
         "mode": "row",
         "alignSelf": "stretch",
         "gap": "24px",
@@ -2252,7 +2252,7 @@
           "vertical": "hug"
         }
       },
-      "layout_3O0TVF": {
+      "layout_XN62SW": {
         "mode": "row",
         "alignSelf": "stretch",
         "gap": "16px",
@@ -2262,7 +2262,7 @@
           "vertical": "hug"
         }
       },
-      "layout_JL0CF2": {
+      "layout_UZHE1M": {
         "mode": "row",
         "alignSelf": "stretch",
         "gap": "24px",
@@ -2272,7 +2272,7 @@
           "vertical": "hug"
         }
       },
-      "layout_UXTT8K": {
+      "layout_JW78CE": {
         "mode": "column",
         "alignSelf": "stretch",
         "gap": "8px",
@@ -2282,7 +2282,7 @@
           "vertical": "hug"
         }
       },
-      "layout_9WONYH": {
+      "layout_WCY7N5": {
         "mode": "column",
         "alignSelf": "stretch",
         "gap": "40px",
@@ -2292,7 +2292,7 @@
           "vertical": "hug"
         }
       },
-      "layout_ML8C1X": {
+      "layout_KIU0NJ": {
         "mode": "column",
         "alignItems": "center",
         "alignSelf": "stretch",
@@ -2303,7 +2303,7 @@
           "vertical": "hug"
         }
       },
-      "layout_4ZOTLU": {
+      "layout_BZ17UP": {
         "mode": "none",
         "sizing": {},
         "dimensions": {
@@ -2311,7 +2311,7 @@
           "height": 985
         }
       },
-      "layout_JG6I6P": {
+      "layout_2IAFK2": {
         "mode": "column",
         "alignItems": "center",
         "sizing": {
@@ -2326,7 +2326,7 @@
           "width": 1400
         }
       },
-      "layout_X26LMB": {
+      "layout_YIVMJQ": {
         "mode": "row",
         "gap": "24px",
         "padding": "30px 80px",
@@ -2342,7 +2342,7 @@
           "width": 1400
         }
       },
-      "layout_VMNQJB": {
+      "layout_4GI8FJ": {
         "mode": "none",
         "sizing": {},
         "locationRelativeToParent": {
@@ -2354,7 +2354,7 @@
           "height": 985
         }
       },
-      "layout_40ZSL0": {
+      "layout_AU1CX5": {
         "mode": "column",
         "justifyContent": "space-between",
         "alignItems": "center",
@@ -2371,7 +2371,7 @@
           "height": 985
         }
       },
-      "layout_NXLC5K": {
+      "layout_JSQI0Z": {
         "mode": "none",
         "sizing": {},
         "dimensions": {
@@ -2379,7 +2379,7 @@
           "height": 3281
         }
       },
-      "layout_B8P0PP": {
+      "layout_YVDAP8": {
         "mode": "column",
         "gap": "38px",
         "padding": "32px 56px",
@@ -2395,7 +2395,7 @@
           "width": 2455
         }
       },
-      "layout_RSNMMW": {
+      "layout_WI9Z66": {
         "mode": "row",
         "gap": "100px",
         "sizing": {
@@ -2410,7 +2410,7 @@
           "width": 2343
         }
       },
-      "layout_68PGPB": {
+      "layout_PSAIP9": {
         "mode": "column",
         "gap": "60px",
         "sizing": {
@@ -2425,7 +2425,7 @@
           "width": 2343
         }
       },
-      "layout_MHMRBK": {
+      "layout_6TDUHI": {
         "mode": "column",
         "gap": "30px",
         "sizing": {
@@ -2440,7 +2440,7 @@
           "width": 2343
         }
       },
-      "layout_PJ2M7R": {
+      "layout_C8MCOR": {
         "mode": "none",
         "sizing": {},
         "dimensions": {
@@ -2448,7 +2448,7 @@
           "height": 2140
         }
       },
-      "layout_L2LYQQ": {
+      "layout_SHP4ZQ": {
         "mode": "column",
         "justifyContent": "flex-end",
         "gap": "134.81202697753906px",
@@ -2466,7 +2466,7 @@
           "height": 256
         }
       },
-      "layout_QYK6GM": {
+      "layout_BEY4ZH": {
         "mode": "column",
         "justifyContent": "flex-end",
         "gap": "134.81202697753906px",
@@ -2487,7 +2487,7 @@
       "Red": [
         "#D0021B"
       ],
-      "layout_WHBH56": {
+      "layout_AM8Y21": {
         "mode": "column",
         "justifyContent": "flex-end",
         "gap": "134.81202697753906px",
@@ -2505,7 +2505,7 @@
           "height": 256
         }
       },
-      "layout_XOIAUX": {
+      "layout_DKJ80H": {
         "mode": "column",
         "justifyContent": "flex-end",
         "gap": "134.81202697753906px",
@@ -2523,7 +2523,7 @@
           "height": 256
         }
       },
-      "layout_NC0FVB": {
+      "layout_0BUQBL": {
         "mode": "column",
         "justifyContent": "flex-end",
         "gap": "134.81202697753906px",
@@ -2541,7 +2541,7 @@
           "height": 256
         }
       },
-      "layout_35D4PK": {
+      "layout_HHELM2": {
         "mode": "column",
         "justifyContent": "flex-end",
         "gap": "134.81202697753906px",
@@ -2559,7 +2559,7 @@
           "height": 256
         }
       },
-      "layout_FDA03K": {
+      "layout_WG2ISM": {
         "mode": "column",
         "gap": "38px",
         "padding": "32px 56px",
@@ -2575,7 +2575,7 @@
           "width": 2105
         }
       },
-      "layout_LD37AK": {
+      "layout_LB5NRQ": {
         "mode": "column",
         "justifyContent": "flex-end",
         "gap": "134.81202697753906px",
@@ -2593,7 +2593,7 @@
           "height": 256
         }
       },
-      "layout_MVY842": {
+      "layout_2QOP5L": {
         "mode": "none",
         "sizing": {},
         "locationRelativeToParent": {
@@ -2605,7 +2605,7 @@
           "height": 18
         }
       },
-      "style_STLH5H": {
+      "style_G4JO82": {
         "fontFamily": "Helvetica Now Text ",
         "fontWeight": 400,
         "fontSize": 14.773920059204102,
@@ -2618,7 +2618,7 @@
       "Rhino/Taupe gray": [
         "#82828A"
       ],
-      "layout_R50D5L": {
+      "layout_G9C2GC": {
         "mode": "none",
         "sizing": {},
         "locationRelativeToParent": {
@@ -2630,7 +2630,7 @@
           "height": 48
         }
       },
-      "style_63DBD0": {
+      "style_8SZ73D": {
         "fontFamily": "Helvetica Now Text ",
         "fontWeight": 500,
         "fontSize": 40,
@@ -2638,7 +2638,7 @@
         "textAlignHorizontal": "LEFT",
         "textAlignVertical": "TOP"
       },
-      "layout_KCQS2J": {
+      "layout_YOEFO2": {
         "mode": "column",
         "justifyContent": "flex-end",
         "gap": "134.81202697753906px",
@@ -2656,7 +2656,7 @@
           "height": 256
         }
       },
-      "layout_0FVQV8": {
+      "layout_0QEX2Q": {
         "mode": "column",
         "justifyContent": "space-between",
         "gap": "134.81202697753906px",
@@ -2674,7 +2674,7 @@
           "height": 407
         }
       },
-      "layout_B239UU": {
+      "layout_7E8DCN": {
         "mode": "none",
         "sizing": {},
         "dimensions": {
@@ -2682,7 +2682,7 @@
           "height": 1386
         }
       },
-      "layout_BJGKVS": {
+      "layout_D0P27F": {
         "mode": "column",
         "gap": "38px",
         "padding": "32px 56px",
@@ -2698,7 +2698,7 @@
           "width": 1400
         }
       },
-      "layout_LBQKAI": {
+      "layout_W0Y434": {
         "mode": "none",
         "sizing": {},
         "locationRelativeToParent": {
@@ -2710,7 +2710,7 @@
           "height": 24
         }
       },
-      "layout_ONAI3O": {
+      "layout_K72REF": {
         "mode": "none",
         "sizing": {},
         "locationRelativeToParent": {
@@ -2722,7 +2722,7 @@
           "height": 24
         }
       },
-      "layout_SVLH4Y": {
+      "layout_R4DA4O": {
         "mode": "none",
         "sizing": {},
         "locationRelativeToParent": {
@@ -2734,7 +2734,7 @@
           "height": 24
         }
       },
-      "layout_EEBH7S": {
+      "layout_NXVK8Y": {
         "mode": "none",
         "sizing": {},
         "locationRelativeToParent": {
@@ -2746,7 +2746,7 @@
           "height": 24
         }
       },
-      "layout_EHOSCK": {
+      "layout_FWN2ZZ": {
         "mode": "none",
         "sizing": {},
         "locationRelativeToParent": {
@@ -2758,7 +2758,7 @@
           "height": 24
         }
       },
-      "layout_BKP1II": {
+      "layout_XTTDKH": {
         "mode": "none",
         "sizing": {},
         "locationRelativeToParent": {
@@ -2770,7 +2770,7 @@
           "height": 24
         }
       },
-      "layout_OGGUU0": {
+      "layout_PITQJQ": {
         "mode": "none",
         "sizing": {},
         "locationRelativeToParent": {
@@ -2782,7 +2782,7 @@
           "height": 24
         }
       },
-      "layout_KQNJAH": {
+      "layout_NZ1UM0": {
         "mode": "none",
         "sizing": {},
         "locationRelativeToParent": {
@@ -2794,7 +2794,7 @@
           "height": 24
         }
       },
-      "layout_A93MJO": {
+      "layout_TD5TOJ": {
         "mode": "none",
         "sizing": {},
         "locationRelativeToParent": {
@@ -2806,7 +2806,7 @@
           "height": 24
         }
       },
-      "layout_2GARXO": {
+      "layout_T6HXAI": {
         "mode": "none",
         "sizing": {},
         "locationRelativeToParent": {
@@ -2818,7 +2818,7 @@
           "height": 24
         }
       },
-      "layout_5SYWHC": {
+      "layout_DSSA4E": {
         "mode": "none",
         "sizing": {},
         "locationRelativeToParent": {
@@ -2830,7 +2830,7 @@
           "height": 24
         }
       },
-      "layout_T3WPAU": {
+      "layout_E1HVEM": {
         "mode": "none",
         "sizing": {},
         "locationRelativeToParent": {
@@ -2842,7 +2842,7 @@
           "height": 24
         }
       },
-      "layout_S4JYNO": {
+      "layout_63O8AT": {
         "mode": "none",
         "sizing": {},
         "locationRelativeToParent": {
@@ -2854,7 +2854,7 @@
           "height": 24
         }
       },
-      "layout_SA7H8K": {
+      "layout_AYPAT2": {
         "mode": "none",
         "sizing": {},
         "locationRelativeToParent": {
@@ -2866,7 +2866,7 @@
           "height": 24
         }
       },
-      "layout_RRVCX4": {
+      "layout_6VQ4VZ": {
         "mode": "none",
         "sizing": {},
         "locationRelativeToParent": {
@@ -2878,7 +2878,7 @@
           "height": 24
         }
       },
-      "layout_W1EH5S": {
+      "layout_804FBE": {
         "mode": "none",
         "sizing": {},
         "locationRelativeToParent": {
@@ -2890,7 +2890,7 @@
           "height": 24
         }
       },
-      "layout_7894I6": {
+      "layout_DN2F9T": {
         "mode": "none",
         "sizing": {},
         "locationRelativeToParent": {
@@ -2902,7 +2902,7 @@
           "height": 24
         }
       },
-      "layout_04RONE": {
+      "layout_QXA7SW": {
         "mode": "none",
         "sizing": {},
         "locationRelativeToParent": {
@@ -2914,7 +2914,7 @@
           "height": 24
         }
       },
-      "layout_OZ1E85": {
+      "layout_RZEXRJ": {
         "mode": "none",
         "sizing": {},
         "locationRelativeToParent": {
@@ -2926,7 +2926,7 @@
           "height": 24
         }
       },
-      "layout_M5F6HI": {
+      "layout_CRUMW9": {
         "mode": "none",
         "sizing": {},
         "locationRelativeToParent": {
@@ -2938,7 +2938,7 @@
           "height": 24
         }
       },
-      "layout_0AOOCL": {
+      "layout_1J0MY6": {
         "mode": "none",
         "sizing": {},
         "locationRelativeToParent": {
@@ -2950,7 +2950,7 @@
           "height": 24
         }
       },
-      "layout_PBPHI4": {
+      "layout_4R8FU0": {
         "mode": "none",
         "sizing": {},
         "locationRelativeToParent": {
@@ -2962,7 +2962,7 @@
           "height": 24
         }
       },
-      "layout_VBZX6W": {
+      "layout_W96JEO": {
         "mode": "none",
         "sizing": {},
         "locationRelativeToParent": {
@@ -2974,7 +2974,7 @@
           "height": 24
         }
       },
-      "layout_H8RL1K": {
+      "layout_5WOYX9": {
         "mode": "none",
         "sizing": {},
         "locationRelativeToParent": {
@@ -2986,7 +2986,7 @@
           "height": 24
         }
       },
-      "layout_2OBWL5": {
+      "layout_7SGS7I": {
         "mode": "none",
         "sizing": {},
         "locationRelativeToParent": {
@@ -2998,7 +2998,7 @@
           "height": 24
         }
       },
-      "layout_ETRS1F": {
+      "layout_QEUYBL": {
         "mode": "none",
         "sizing": {},
         "locationRelativeToParent": {
@@ -3010,7 +3010,7 @@
           "height": 24
         }
       },
-      "layout_7Q741E": {
+      "layout_B0IDLS": {
         "mode": "none",
         "sizing": {},
         "dimensions": {
@@ -3018,7 +3018,7 @@
           "height": 144
         }
       },
-      "stroke_WPA10Y": {
+      "stroke_TDY2Y4": {
         "colors": [
           "#9747FF"
         ],
@@ -3028,7 +3028,7 @@
           5
         ]
       },
-      "layout_OBXZHW": {
+      "layout_8Y6468": {
         "mode": "column",
         "gap": "18px",
         "padding": "20px 12px 0px",
@@ -3041,7 +3041,7 @@
           "y": 14
         }
       },
-      "layout_B1I9YJ": {
+      "layout_JUV000": {
         "mode": "column",
         "gap": "12px",
         "padding": "20px 12px",
@@ -3054,7 +3054,7 @@
           "y": 82
         }
       },
-      "layout_603OME": {
+      "layout_SBZG4B": {
         "mode": "none",
         "sizing": {},
         "dimensions": {
@@ -3062,7 +3062,7 @@
           "height": 56.05
         }
       },
-      "layout_K3C6CB": {
+      "layout_JDBDVS": {
         "mode": "none",
         "sizing": {},
         "locationRelativeToParent": {
@@ -3074,7 +3074,7 @@
           "height": 56.03
         }
       },
-      "layout_2RI1R8": {
+      "layout_HNU18U": {
         "mode": "none",
         "sizing": {},
         "locationRelativeToParent": {
@@ -3086,7 +3086,7 @@
           "height": 56
         }
       },
-      "layout_MLO439": {
+      "layout_Y0HBM6": {
         "mode": "none",
         "sizing": {},
         "locationRelativeToParent": {
@@ -3098,7 +3098,7 @@
           "height": 55.74
         }
       },
-      "layout_5Y2YZM": {
+      "layout_O65656": {
         "mode": "none",
         "sizing": {},
         "locationRelativeToParent": {
@@ -3110,7 +3110,7 @@
           "height": 55.6
         }
       },
-      "layout_GE27TM": {
+      "layout_021DII": {
         "mode": "none",
         "sizing": {},
         "locationRelativeToParent": {
@@ -3122,7 +3122,7 @@
           "height": 55.58
         }
       },
-      "layout_95KK7N": {
+      "layout_RU6CBC": {
         "mode": "none",
         "sizing": {},
         "locationRelativeToParent": {
@@ -3134,7 +3134,7 @@
           "height": 56.09
         }
       },
-      "layout_2JM54S": {
+      "layout_C5VN9G": {
         "mode": "none",
         "sizing": {},
         "locationRelativeToParent": {
@@ -3146,7 +3146,7 @@
           "height": 56.02
         }
       },
-      "layout_WEB3J9": {
+      "layout_KPM4C0": {
         "mode": "none",
         "sizing": {},
         "locationRelativeToParent": {
@@ -3158,7 +3158,7 @@
           "height": 55.63
         }
       },
-      "layout_T3RZLM": {
+      "layout_Y4ROND": {
         "mode": "column",
         "alignItems": "center",
         "sizing": {
@@ -3169,7 +3169,7 @@
           "width": 1044
         }
       },
-      "layout_PODN59": {
+      "layout_OHFB5A": {
         "mode": "row",
         "justifyContent": "space-between",
         "alignItems": "center",
@@ -3181,7 +3181,7 @@
           "vertical": "hug"
         }
       },
-      "layout_SKXOS5": {
+      "layout_6PGZDP": {
         "mode": "row",
         "justifyContent": "space-between",
         "alignItems": "center",
@@ -3193,7 +3193,7 @@
           "vertical": "hug"
         }
       },
-      "layout_M8AXF4": {
+      "layout_U26BZF": {
         "mode": "row",
         "justifyContent": "center",
         "alignItems": "center",
@@ -3203,7 +3203,7 @@
           "vertical": "hug"
         }
       },
-      "layout_UB9VQ3": {
+      "layout_AW72X0": {
         "mode": "none",
         "sizing": {},
         "dimensions": {
@@ -3211,7 +3211,7 @@
           "height": 228
         }
       },
-      "layout_05NN6D": {
+      "layout_I5HTQK": {
         "mode": "row",
         "justifyContent": "center",
         "alignItems": "center",
@@ -3229,7 +3229,7 @@
           "width": 240
         }
       },
-      "layout_3BBNHZ": {
+      "layout_580JZ1": {
         "mode": "row",
         "justifyContent": "center",
         "alignItems": "center",
@@ -3247,7 +3247,7 @@
           "width": 240
         }
       },
-      "layout_HY51D5": {
+      "layout_PAHBNQ": {
         "mode": "row",
         "justifyContent": "center",
         "alignItems": "center",
@@ -3265,7 +3265,7 @@
           "width": 240
         }
       },
-      "layout_S0MEDF": {
+      "layout_MNBTJG": {
         "mode": "row",
         "justifyContent": "center",
         "alignItems": "center",
@@ -3283,7 +3283,7 @@
           "width": 240
         }
       },
-      "layout_AAREAQ": {
+      "layout_WM31OS": {
         "mode": "row",
         "gap": "12px",
         "sizing": {
@@ -3291,7 +3291,7 @@
           "vertical": "hug"
         }
       },
-      "layout_Q2G4IX": {
+      "layout_DJNGCU": {
         "mode": "none",
         "sizing": {
           "horizontal": "fixed",
@@ -3302,7 +3302,7 @@
           "height": 7
         }
       },
-      "layout_1ZTX2J": {
+      "layout_4AM0ZW": {
         "mode": "none",
         "sizing": {},
         "dimensions": {
@@ -3310,7 +3310,7 @@
           "height": 30
         }
       },
-      "layout_M01NEI": {
+      "layout_Z4E7CC": {
         "mode": "none",
         "sizing": {},
         "locationRelativeToParent": {
@@ -3322,7 +3322,7 @@
           "height": 30
         }
       },
-      "layout_GCR1CF": {
+      "layout_0WZ220": {
         "mode": "none",
         "sizing": {},
         "locationRelativeToParent": {
@@ -3334,7 +3334,7 @@
           "height": 20
         }
       },
-      "layout_Q4A71X": {
+      "layout_SSLCYD": {
         "mode": "column",
         "alignItems": "center",
         "padding": "40px 72px 0px",
@@ -3346,7 +3346,7 @@
           "width": 1400
         }
       },
-      "layout_NK38F4": {
+      "layout_E1W4AP": {
         "mode": "row",
         "alignSelf": "stretch",
         "sizing": {
@@ -3354,7 +3354,7 @@
           "vertical": "hug"
         }
       },
-      "layout_C02RWF": {
+      "layout_4TIQBG": {
         "mode": "column",
         "alignItems": "center",
         "alignSelf": "stretch",
@@ -3365,7 +3365,7 @@
           "vertical": "hug"
         }
       },
-      "layout_OX4Z2Z": {
+      "layout_9H5BWM": {
         "mode": "none",
         "sizing": {},
         "dimensions": {
@@ -3373,7 +3373,7 @@
           "height": 123
         }
       },
-      "layout_OB6MCR": {
+      "layout_R761H2": {
         "mode": "row",
         "justifyContent": "center",
         "alignItems": "center",
@@ -3388,7 +3388,7 @@
           "y": 20
         }
       },
-      "layout_T1ATV0": {
+      "layout_ENF9WK": {
         "mode": "row",
         "justifyContent": "center",
         "alignItems": "center",
@@ -3403,7 +3403,7 @@
           "y": 64
         }
       },
-      "layout_LVQ45B": {
+      "layout_A8BEP6": {
         "mode": "none",
         "sizing": {},
         "dimensions": {
@@ -3411,7 +3411,7 @@
           "height": 100
         }
       },
-      "layout_65XCTR": {
+      "layout_WUB1SS": {
         "mode": "none",
         "sizing": {},
         "locationRelativeToParent": {
@@ -3423,7 +3423,7 @@
           "height": 20
         }
       },
-      "layout_YT0IZW": {
+      "layout_JNOKMR": {
         "mode": "none",
         "sizing": {},
         "locationRelativeToParent": {
@@ -3435,7 +3435,7 @@
           "height": 20
         }
       },
-      "layout_E978K4": {
+      "layout_41N019": {
         "mode": "row",
         "justifyContent": "center",
         "alignItems": "center",
@@ -3446,7 +3446,7 @@
           "vertical": "hug"
         }
       },
-      "layout_USLDFE": {
+      "layout_B8KBWX": {
         "mode": "none",
         "sizing": {
           "horizontal": "hug",
@@ -3462,7 +3462,7 @@
         "textAlignHorizontal": "CENTER",
         "textAlignVertical": "TOP"
       },
-      "layout_2LSAJE": {
+      "layout_F7WDYK": {
         "mode": "row",
         "justifyContent": "center",
         "alignItems": "center",
@@ -3482,7 +3482,7 @@
         "textAlignHorizontal": "CENTER",
         "textAlignVertical": "TOP"
       },
-      "layout_NPJOE7": {
+      "layout_1MFTBK": {
         "mode": "none",
         "sizing": {},
         "dimensions": {
@@ -3490,7 +3490,7 @@
           "height": 636
         }
       },
-      "layout_A70393": {
+      "layout_U0IAOF": {
         "mode": "column",
         "gap": "10px",
         "sizing": {
@@ -3505,7 +3505,7 @@
           "width": 314
         }
       },
-      "layout_9KM3RZ": {
+      "layout_B3UKNA": {
         "mode": "column",
         "gap": "10px",
         "sizing": {
@@ -3520,7 +3520,7 @@
           "width": 314
         }
       },
-      "layout_IPY83Z": {
+      "layout_VYKV79": {
         "mode": "column",
         "gap": "10px",
         "sizing": {
@@ -3535,7 +3535,7 @@
           "width": 314
         }
       },
-      "layout_PNRE39": {
+      "layout_TTK44X": {
         "mode": "column",
         "gap": "10px",
         "sizing": {
@@ -3550,7 +3550,7 @@
           "width": 314
         }
       },
-      "layout_VCEUJV": {
+      "layout_UYEFNC": {
         "mode": "none",
         "sizing": {},
         "dimensions": {
@@ -3558,7 +3558,7 @@
           "height": 124
         }
       },
-      "layout_VS1KKJ": {
+      "layout_N8564N": {
         "mode": "row",
         "alignItems": "center",
         "gap": "8px",
@@ -3574,7 +3574,7 @@
           "width": 82
         }
       },
-      "layout_BHQK42": {
+      "layout_1DLF8D": {
         "mode": "row",
         "alignItems": "center",
         "gap": "8px",
@@ -3590,7 +3590,7 @@
           "width": 82
         }
       },
-      "layout_FWNMZW": {
+      "layout_FH5DTF": {
         "mode": "none",
         "sizing": {},
         "dimensions": {
@@ -3598,7 +3598,7 @@
           "height": 140
         }
       },
-      "layout_9SO3IV": {
+      "layout_B9MYXK": {
         "mode": "row",
         "justifyContent": "center",
         "alignItems": "center",
@@ -3613,7 +3613,7 @@
           "y": 20
         }
       },
-      "layout_9RUJVK": {
+      "layout_AH0D6L": {
         "mode": "row",
         "justifyContent": "center",
         "alignItems": "center",
@@ -3628,7 +3628,7 @@
           "y": 73
         }
       },
-      "layout_QZ98NL": {
+      "layout_O0UASR": {
         "mode": "row",
         "alignItems": "center",
         "gap": "15px",
@@ -3638,7 +3638,7 @@
           "vertical": "hug"
         }
       },
-      "layout_12HS3V": {
+      "layout_6FKB9J": {
         "mode": "none",
         "sizing": {
           "horizontal": "fixed",
@@ -3649,7 +3649,7 @@
           "height": 12
         }
       },
-      "layout_3N3NXP": {
+      "layout_4N43UW": {
         "mode": "none",
         "sizing": {
           "horizontal": "fixed",
@@ -3659,7 +3659,7 @@
           "width": 1
         }
       },
-      "layout_JOU3W9": {
+      "layout_PK8NAT": {
         "mode": "column",
         "sizing": {
           "horizontal": "fixed",
@@ -3673,7 +3673,7 @@
       "Primary/white": [
         "#FFFFFF"
       ],
-      "layout_H3MLCM": {
+      "layout_SA9DAJ": {
         "mode": "column",
         "alignSelf": "stretch",
         "gap": "38px",
@@ -3683,7 +3683,7 @@
           "vertical": "hug"
         }
       },
-      "layout_Y1TPJI": {
+      "layout_FQRV9O": {
         "mode": "column",
         "alignItems": "center",
         "alignSelf": "stretch",
@@ -3694,7 +3694,7 @@
           "vertical": "hug"
         }
       },
-      "layout_2RX7E0": {
+      "layout_74ZJTD": {
         "mode": "none",
         "sizing": {},
         "dimensions": {
@@ -3702,7 +3702,7 @@
           "height": 958
         }
       },
-      "layout_84A2N7": {
+      "layout_2EU0HC": {
         "mode": "none",
         "sizing": {},
         "locationRelativeToParent": {
@@ -3714,13 +3714,13 @@
           "height": 802
         }
       },
-      "fill_SHK7VI": [
+      "fill_RDS8OF": [
         "#F5F5F5"
       ],
-      "effect_NBFJFZ": {
+      "effect_4P17LU": {
         "filter": "blur(200px)"
       },
-      "layout_BPJZL2": {
+      "layout_M4SCJU": {
         "mode": "column",
         "gap": "20px",
         "sizing": {
@@ -3735,7 +3735,7 @@
           "width": 450
         }
       },
-      "layout_NH1SWH": {
+      "layout_QFG0BM": {
         "mode": "column",
         "gap": "6px",
         "sizing": {
@@ -3750,7 +3750,7 @@
           "width": 647
         }
       },
-      "layout_ELEN81": {
+      "layout_AZEA0D": {
         "mode": "column",
         "sizing": {
           "horizontal": "fixed",
@@ -3764,10 +3764,10 @@
           "width": 590
         }
       },
-      "effect_94TBXK": {
+      "effect_VK62ZL": {
         "boxShadow": "0px 0px 0px 1px rgba(0, 0, 0, 0.08), 0px 6px 24px 0px rgba(0, 0, 0, 0.05)"
       },
-      "layout_0D0XVP": {
+      "layout_JWPPDB": {
         "mode": "column",
         "sizing": {
           "horizontal": "fixed",
@@ -3781,10 +3781,10 @@
           "width": 590
         }
       },
-      "effect_R5TQNX": {
+      "effect_UKUJ0Q": {
         "boxShadow": "0px 50px 100px -20px rgba(50, 50, 93, 0.25)"
       },
-      "layout_AM0R01": {
+      "layout_ZXSSL8": {
         "mode": "none",
         "sizing": {},
         "dimensions": {
@@ -3792,7 +3792,7 @@
           "height": 408
         }
       },
-      "layout_P556G9": {
+      "layout_YUPYZR": {
         "mode": "none",
         "sizing": {},
         "locationRelativeToParent": {
@@ -3804,7 +3804,7 @@
           "height": 80
         }
       },
-      "style_GNVO8U": {
+      "style_HRC71I": {
         "fontFamily": "Inter",
         "fontWeight": 700,
         "fontSize": 67,
@@ -3812,7 +3812,7 @@
         "textAlignHorizontal": "LEFT",
         "textAlignVertical": "TOP"
       },
-      "layout_SQAWGA": {
+      "layout_I8QHVC": {
         "mode": "none",
         "sizing": {},
         "locationRelativeToParent": {
@@ -3824,7 +3824,7 @@
           "height": 112
         }
       },
-      "style_81E4R5": {
+      "style_VUZ3UR": {
         "fontFamily": "Inter",
         "fontWeight": 400,
         "fontSize": 40,
@@ -3832,7 +3832,7 @@
         "textAlignHorizontal": "LEFT",
         "textAlignVertical": "TOP"
       },
-      "layout_7TBDZ9": {
+      "layout_W8IKT1": {
         "mode": "row",
         "justifyContent": "center",
         "alignItems": "center",
@@ -3850,10 +3850,10 @@
           "width": 435
         }
       },
-      "effect_YCWMYL": {
+      "effect_BEBIXV": {
         "boxShadow": "0px 4px 4px 0px rgba(0, 0, 0, 0.25)"
       },
-      "layout_W1XUV9": {
+      "layout_SKQKQO": {
         "mode": "none",
         "sizing": {},
         "locationRelativeToParent": {
@@ -3865,13 +3865,13 @@
           "height": 184.49
         }
       },
-      "stroke_X4VDJB": {
+      "stroke_FB5FTX": {
         "colors": [
           "#000000"
         ],
         "strokeWeight": "2px"
       },
-      "layout_PWD3CF": {
+      "layout_9Y2R4Z": {
         "mode": "none",
         "sizing": {},
         "locationRelativeToParent": {

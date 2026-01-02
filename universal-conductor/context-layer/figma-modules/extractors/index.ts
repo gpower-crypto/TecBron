@@ -29,3 +29,11 @@ export {
   collapseSvgContainers,
   SVG_ELIGIBLE_TYPES,
 } from "./built-in.js";
+
+// Skeleton extractor (for planning phase)
+export {
+  extractSkeleton,
+  simplifiedToSkeleton,
+  type SkeletonNode,
+  type SkeletonData,
+} from "./skeleton-extractor.js";

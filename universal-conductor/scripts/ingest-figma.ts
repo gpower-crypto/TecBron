@@ -139,6 +139,14 @@ async function main() {
         console.log(`   ✅ Saved: ${stylesPath}`);
         console.log(`   ✅ Saved: ${fullDataPath} (for inspection)`);
 
+        // NEW: Generate SKELETON for planning (lean JSON)
+        const { simplifiedToSkeleton } = await import("../context-layer/figma-modules/extractors/skeleton-extractor.js");
+        const skeleton = simplifiedToSkeleton(simplified, 3);
+        const skeletonPath = path.join(cacheDir, "skeleton.json");
+        fs.writeFileSync(skeletonPath, JSON.stringify(skeleton, null, 2));
+        const skeletonSizeKB = (fs.statSync(skeletonPath).size / 1024).toFixed(1);
+        console.log(`   ✅ Saved: ${skeletonPath} (${skeletonSizeKB} KB - for planning)`);
+
         // Summary
         console.log("\n✅ Ingestion Complete!");
         console.log("======================");
