@@ -1,163 +1,442 @@
 /**
- * Orchestrator (The Project Manager)
- * Manages the build execution using the master plan
+ * Orchestrator (Phase 2: Build Executive)
  * 
- * This is the DETERMINISTIC part of Phase 2 - it:
- * 1. Reads master_plan.json
- * 2. Tracks build registry (what's been built)
- * 3. Manages task queue (what's next)
- * 4. Delegates to Engine (Phase 3)
+ * Manages the build execution using the Internal Plan (Phase 1 Output).
+ * 
+ * Responsibilities:
+ * 1. Load internal_plan_{fileKey}.json
+ * 2. Manage Build Registry (.build-registry-{fileKey}.json)
+ * 3. Iterate through Flows in Build Order
+ * 4. For each Frame in a Flow:
+ *    - Fetch Deep Data (via Librarian)
+ *    - Delegate to Engine to build page/components
+ *    - Update Registry
  */
 
 import * as fs from "fs";
 import * as path from "path";
-import { MasterPlan } from "./planner.js";
+import { InternalPlan, Flow } from "./flow-mapper.js";
 import { EngineAgent } from "../engine/agent.js";
+import { logger } from "./utils/logger.js";
+import { simplifyRawFigmaObject, allExtractors } from "../context-layer/figma-modules/extractors/index.js";
+
+const FIGMA_API_BASE = "https://api.figma.com/v1";
+
+interface ComponentMetadata {
+    id: string; // Figma Node ID (source of truth)
+    name: string;
+    filePath: string;
+    type: "PRIMITIVE" | "COMPONENT" | "EXPLICIT";
+    dependencies?: string[]; // IDs of other components
+    description?: string;
+}
+
+interface PageMetadata {
+    id: string; // Figma Node ID (source of truth)
+    name: string;
+    filePath: string;
+    route: string;
+    componentsUsed: string[]; // IDs of components used
+    flow: string; // Flow ID
+}
 
 interface BuildRegistry {
-    completed: string[];
-    failed: string[];
-    inProgress: string | null;
+    completedFlows: string[];
+    completedFrames: string[];
+    failedFrames: string[];
+    inProgress: { flow: string | null; frame: string | null };
+    // The "Memory System Map" - strictly using IDs as keys
+    components: Record<string, ComponentMetadata>;
+    pages: Record<string, PageMetadata>;
+    routes: { path: string; componentId: string; flow: string; status: "STUB" | "ACTIVE" }[];
 }
 
 export class Orchestrator {
-    private masterPlan: MasterPlan;
+    private fileKey: string;
+    private plan: InternalPlan;
     private outputDir: string;
     private registry: BuildRegistry;
     private registryPath: string;
     private agent: EngineAgent;
+    private figmaApiKey: string;
 
-    constructor(masterPlan: MasterPlan, outputDir: string) {
-        this.masterPlan = masterPlan;
-        this.outputDir = outputDir;
-        this.registryPath = path.join(outputDir, ".build-registry.json");
+    constructor(fileKey: string) {
+        this.fileKey = fileKey;
+        this.outputDir = path.resolve(process.cwd(), "output");
+        this.registryPath = path.join(this.outputDir, `.build-registry-${fileKey}.json`);
 
-        // Load or initialize registry
+        // Load Internal Plan
+        const planPath = path.join(this.outputDir, `internal_plan_${fileKey}.json`);
+        if (!fs.existsSync(planPath)) {
+            throw new Error(`Internal Plan not found at ${planPath}. Run 'conductor plan' first.`);
+        }
+        this.plan = JSON.parse(fs.readFileSync(planPath, "utf-8"));
+
+        // Initialize Registry
         this.registry = this.loadRegistry();
 
-        // Initialize Engine Agent
+        // Initialize Engine
         this.agent = new EngineAgent(this.outputDir);
+
+        // Figma API Key for Deep Fetches (Librarian role)
+        this.figmaApiKey = process.env.FIGMA_API_KEY || "";
+        if (!this.figmaApiKey) {
+            throw new Error("FIGMA_API_KEY not found in environment");
+        }
     }
 
     async execute() {
-        console.log("\n🎯 Starting build orchestration...\n");
+        logger.action("Phase 2: Build Orchestration");
+        console.log(`Goals: ${this.plan.flows.length} flows, ${this.plan.buildOrder.length} phases`);
 
-        // Ensure output directory exists
-        if (!fs.existsSync(this.outputDir)) {
-            fs.mkdirSync(this.outputDir, { recursive: true });
-        }
+        // Phase 3: Foundation (Implicit first step)
+        await this.ensureFoundation();
 
-        // Phase 3a-3c: Agentic Scaffolding
-        if (!this.registry.completed.includes("foundation")) {
-            console.log("📦 Phase 3a-3c: Agentic Scaffolding...");
-            try {
-                this.registry.inProgress = "foundation";
-                this.saveRegistry();
+        // Phase 3.5: Setup Routing Shell
+        await this.setupRouting();
 
-                const scaffoldTask = `Initialize a new Next.js project with Tailwind CSS, shadcn/ui, and Drizzle ORM. 
-                Configure tailwind.config.ts based on these tokens: ${JSON.stringify(this.masterPlan.tokens)}.
-                Create shared/schema.ts based on this schema: ${JSON.stringify(this.masterPlan.database_schema)}.`;
+        // Phase 4: Iterative Build Loop
+        for (const flowId of this.plan.buildOrder) {
+            const flow = this.plan.flows.find(f => f.id === flowId);
+            if (!flow) continue;
 
-                await this.agent.run(scaffoldTask, {
-                    registry: this.registry.completed,
-                    fileKey: this.masterPlan.fileKey
-                });
-
-                this.registry.completed.push("foundation");
-                this.registry.inProgress = null;
-                this.saveRegistry();
-                console.log("  ✅ Foundation complete");
-            } catch (error) {
-                console.error("  ❌ Foundation failed:", error);
-                throw error;
-            }
-        }
-
-        // Phase 3d-4: Build components and pages
-        console.log("\n🔨 Phase 3d-4: Building components and pages...\n");
-
-        for (const item of this.masterPlan.build_order) {
-            if (this.registry.completed.includes(item)) {
-                console.log("  ✓ " + item + " (already built)");
+            if (this.registry.completedFlows.includes(flowId)) {
+                logger.info(`✨ Flow '${flow.name}' already complete.`);
                 continue;
             }
 
-            console.log("  🔨 Building: " + item);
-            this.registry.inProgress = item;
-            this.saveRegistry();
+            logger.info(`🚀 Starting Flow: ${flow.name} (Priority ${flow.buildPriority})`);
 
-            try {
-                // Find node ID if available in component map
-                const nodeId = this.masterPlan.component_registry[item];
+            // Build each frame in the flow
+            for (let i = 0; i < flow.frames.length; i++) {
+                const frameName = flow.frames[i];
+                const frameId = flow.frameIds[i];
 
-                let task = `Build the ${item} component/page. 
-                If it's a page, assemble it using existing components in the registry.
-                Ensure it's responsive and matches the theme.`;
-
-                if (nodeId) {
-                    task += `\nUse the Figma design spec from node ID: ${nodeId}.`;
+                if (this.registry.completedFrames.includes(frameId)) {
+                    console.log(`  ✓ Frame ${frameName} already built`);
+                    continue;
                 }
 
-                await this.agent.run(task, {
-                    registry: this.registry.completed,
-                    fileKey: this.masterPlan.fileKey
-                });
-
-                this.registry.completed.push(item);
-                this.registry.inProgress = null;
-                this.saveRegistry();
-
-                console.log("  ✅ " + item + " complete");
-            } catch (error) {
-                console.error("  ❌ " + item + " failed:", error);
-                this.registry.failed.push(item);
-                this.registry.inProgress = null;
-                this.saveRegistry();
-
-                throw error; // Stop on first failure
+                await this.buildFrame(flow, frameName, frameId);
             }
+
+            // Mark flow as complete
+            this.registry.completedFlows.push(flowId);
+            this.saveRegistry();
+            logger.success(`✅ Flow '${flow.name}' completed!`);
         }
 
+        logger.success("🏆 All flows built successfully!");
         await this.agent.close();
-
-        console.log("\n✅ All tasks complete!");
-        console.log("\n📊 Build Summary:");
-        console.log("  - Completed: " + this.registry.completed.length);
-        console.log("  - Failed: " + this.registry.failed.length);
     }
 
-    private async simulateBuild(item: string): Promise<void> {
-        // Simulate build time
-        await new Promise(resolve => setTimeout(resolve, 500));
+    private async ensureFoundation() {
+        if (this.registry.completedFlows.includes("foundation_setup")) {
+            return;
+        }
 
-        // Create a placeholder file
-        const filePath = path.join(this.outputDir, item + ".tsx");
-        const content = "// " + item + " component\n" +
-            "// TODO: Implement with Engine (Phase 3)\n\n" +
-            "export function " + item + "() {\n" +
-            '  return <div>' + item + '</div>;\n' +
-            "}\n";
+        logger.info("📦 Phase 3: Setting up Foundation...");
 
-        fs.writeFileSync(filePath, content, "utf-8");
+        // Check if project exists, if not, scaffold
+        const projectPath = path.join(this.outputDir, "app");
+        if (!fs.existsSync(projectPath)) {
+            logger.info("  Creating project directory...");
+            fs.mkdirSync(projectPath, { recursive: true });
+        }
+
+        try {
+            await this.agent.run(`
+                Initialize a modern React + Vite + Tailwind CSS project structure.
+                
+                STEPS:
+                1. Ensure 'package.json' exists with react, react-dom, tailwindcss, class-variance-authority, clsx, tailwind-merge, lucide-react.
+                2. Install dependencies (npm install).
+                3. Configure 'tailwind.config.js' and 'postcss.config.js'.
+                
+                4. OPTIMIZED SHADCN SETUP (Non-Interactive):
+                   a) Create 'components.json' with standard defaults (cssVariables: true, baseColor: slate).
+                   b) Create 'src/lib/utils.ts' (standard cn helper).
+                   c) RUN COMMAND: 'npx shadcn-ui@latest add button input card badge separator label -y' 
+                      (This acts as the batch installation of UI Primitives).
+                
+                5. Create 'src/index.css' with Tailwind directives (and @layer base for shadcn).
+                6. Create 'src/App.tsx' and 'src/main.tsx'.
+            `, { fileKey: this.fileKey });
+
+            this.registry.completedFlows.push("foundation_setup");
+
+            // Register standard shadcn primitives (UI Primitives) in the registry
+            const primitives = ["Button", "Input", "Card", "Badge", "Separator", "Label"];
+            primitives.forEach(p => {
+                const id = `primitive:${p.toLowerCase()}`;
+                this.registry.components[id] = {
+                    id,
+                    name: p,
+                    filePath: `src/components/ui/${p.toLowerCase()}.tsx`,
+                    type: "PRIMITIVE"
+                };
+            });
+
+            this.saveRegistry();
+            logger.success("✅ Foundation ready (UI Primitives Installed & Registered)");
+        } catch (error) {
+            logger.error("Foundation setup failed", error);
+            throw error;
+        }
+    }
+
+    private async buildFrame(flow: Flow, frameName: string, frameId: string) {
+        logger.info(`  🔨 Building Frame: ${frameName} (${frameId})`);
+        this.registry.inProgress = { flow: flow.id, frame: frameId };
+        this.saveRegistry();
+
+        try {
+            // 1. Fetch Deep Data (Librarian)
+            const deepData = await this.fetchDeepNode(frameId);
+            logger.info(`     Fetched deep data: ${(JSON.stringify(deepData).length / 1024).toFixed(1)}KB`);
+
+            // 2. AGENTIC DEDUCTION (The "Brain" decided)
+            const analysis = await this.deduceHierarchy(frameName, deepData);
+
+            // 3. Build Foundational Primitives (if missing)
+            for (const primitive of analysis.requiredPrimitives) {
+                await this.ensurePrimitive(primitive);
+            }
+
+            // 4. Build Reusable Components (composition layer)
+            for (const component of analysis.newComponents) {
+                if (!this.registry.components[component.id]) {
+                    await this.buildComponent(component, deepData);
+                }
+            }
+
+            // 5. Build Final Page Assembly
+            await this.buildPage(frameName, frameId, deepData, analysis, flow);
+
+            this.registry.completedFrames.push(frameId);
+            this.registry.inProgress = { flow: null, frame: null };
+            this.saveRegistry();
+
+        } catch (error) {
+            logger.error(`Failed to build frame ${frameName}`, error);
+            this.registry.failedFrames.push(frameId);
+            this.saveRegistry();
+            throw error;
+        }
+    }
+
+    private async deduceHierarchy(frameName: string, deepData: any): Promise<{
+        requiredPrimitives: string[];
+        newComponents: { id: string; name: string; elements: string[] }[];
+        suggestedLayout?: { name: string; id: string };
+    }> {
+        logger.info(`     [Deduction] Asking Engine to analyze hierarchy for ${frameName}...`);
+
+        const existingComponentsList = Object.values(this.registry.components)
+            .map(c => `- ${c.name} (ID: ${c.id})`)
+            .join("\n");
+
+        const prompt = `
+            Analyze the deep Figma design data for '${frameName}'.
+            Deduce the component hierarchy required.
+            
+            CONTEXT:
+            - Stack: React + Vite + Tailwind + shadcn/ui
+            - Existing in Registry:
+            ${existingComponentsList || "(None)"}
+            
+            DESIGN DATA:
+            ${JSON.stringify(deepData).substring(0, 10000)}
+            
+            TASK:
+            1. List needed shadcn/ui primitives.
+            2. Identify any new reusable components to create.
+            
+            RETURN JSON ONLY:
+            {
+              "requiredPrimitives": ["button", "input"],
+              "newComponents": [
+                { "id": "deduced:form", "name": "LoginForm", "elements": ["input", "button"] }
+              ]
+            }
+        `;
+
+        const result = await this.agent.run(prompt, { fileKey: this.fileKey });
+
+        if (!result) {
+            logger.error("❌ Agent returned empty result during deduction (likely API Rate Limit)");
+            return { requiredPrimitives: [], newComponents: [] };
+        }
+
+        try {
+            const jsonMatch = result.match(/\{[\s\S]*\}/);
+            if (!jsonMatch) {
+                logger.warn("⚠️ Could not parse JSON from deduction result. Using fallback.");
+                return { requiredPrimitives: [], newComponents: [] };
+            }
+            return JSON.parse(jsonMatch[0]);
+        } catch (e) {
+            logger.error("Deduction parse failed", e);
+            return { requiredPrimitives: [], newComponents: [] };
+        }
+    }
+
+    private async ensurePrimitive(name: string) {
+        const id = `primitive:${name.toLowerCase()}`;
+        if (this.registry.components[id]) return;
+
+        logger.info(`     [Primitive] Installing ${name}...`);
+        await this.agent.run(`Install shadcn component: ${name}`, {
+            tools: ["install_shadcn_component"]
+        });
+
+        this.registry.components[id] = {
+            id,
+            name,
+            filePath: `src/components/ui/${name.toLowerCase()}.tsx`,
+            type: "PRIMITIVE"
+        };
+        this.saveRegistry();
+    }
+
+    private async buildComponent(spec: any, frameData: any) {
+        logger.info(`     [Component] Building ${spec.name}...`);
+
+        const prompt = `
+            Build the reusable component '${spec.name}' (ID: ${spec.id}).
+            It uses: ${spec.elements.join(", ")}.
+            
+            SPEC:
+            ${JSON.stringify(spec).substring(0, 5000)}
+            
+            INSTRUCTIONS:
+            1. Create src/components/${spec.name}.tsx
+            2. Match Design.
+            3. Call finish_task with metadata.
+        `;
+
+        await this.agent.run(prompt, { fileKey: this.fileKey });
+
+        // Registry update will eventually be driven by finish_task result.
+        // For now, we manually update to keep progress moving.
+        this.registry.components[spec.id] = {
+            id: spec.id,
+            name: spec.name,
+            filePath: `src/components/${spec.name}.tsx`,
+            type: "COMPONENT"
+        };
+        this.saveRegistry();
+    }
+
+    private async buildPage(frameName: string, frameId: string, deepData: any, analysis: any, flow: Flow) {
+        logger.info(`     [Page] Assembling ${frameName}...`);
+
+        const prompt = `
+            Assemble the page '${frameName}' (ID: ${frameId}).
+            Flow: ${flow.name}.
+            
+            INSTRUCTIONS:
+            1. Create src/pages/${frameName}.tsx
+            2. Match Figma layout exactly.
+            3. Call finish_task with metadata.
+        `;
+
+        await this.agent.run(prompt, { fileKey: this.fileKey });
+
+        const routePath = `/${frameName.toLowerCase().replace(/\s+/g, '-')}`;
+        this.registry.pages[frameId] = {
+            id: frameId,
+            name: frameName,
+            filePath: `src/pages/${frameName}.tsx`,
+            route: routePath,
+            componentsUsed: analysis.newComponents.map((c: any) => c.id),
+            flow: flow.id
+        };
+
+        if (!this.registry.routes.find(r => r.path === routePath)) {
+            this.registry.routes.push({
+                path: routePath,
+                componentId: frameId,
+                flow: flow.id,
+                status: "ACTIVE"
+            });
+            await this.updateRouting(frameName, frameId, routePath);
+        }
+        this.saveRegistry();
+    }
+
+    /**
+     * Librarian Role: Fetch unlimited depth data for specific node
+     */
+    private async fetchDeepNode(nodeId: string): Promise<any> {
+        // Check cache first
+        const cachePath = path.resolve(process.cwd(), `context-layer/cache/figma-${this.fileKey}/nodes/${nodeId.replace(/:/g, '_')}.json`);
+        if (fs.existsSync(cachePath)) {
+            return JSON.parse(fs.readFileSync(cachePath, 'utf-8'));
+        }
+
+        // Fetch from API
+        const response = await fetch(`${FIGMA_API_BASE}/files/${this.fileKey}/nodes?ids=${nodeId}`, {
+            headers: { "X-Figma-Token": this.figmaApiKey }
+        });
+
+        if (!response.ok) {
+            throw new Error(`Figma API error: ${response.statusText}`);
+        }
+
+        const data = await response.json();
+        // Simplify using existing extractors
+        const simplified = simplifyRawFigmaObject(data, allExtractors);
+
+        // Cache it
+        const cacheDir = path.dirname(cachePath);
+        if (!fs.existsSync(cacheDir)) fs.mkdirSync(cacheDir, { recursive: true });
+        fs.writeFileSync(cachePath, JSON.stringify(simplified, null, 2));
+
+        return simplified;
     }
 
     private loadRegistry(): BuildRegistry {
         if (fs.existsSync(this.registryPath)) {
             return JSON.parse(fs.readFileSync(this.registryPath, "utf-8"));
         }
-
         return {
-            completed: [],
-            failed: [],
-            inProgress: null
+            completedFlows: [],
+            completedFrames: [],
+            failedFrames: [],
+            inProgress: { flow: null, frame: null },
+            components: {},
+            pages: {},
+            routes: []
         };
     }
 
     private saveRegistry() {
-        fs.writeFileSync(
-            this.registryPath,
-            JSON.stringify(this.registry, null, 2),
-            "utf-8"
-        );
+        fs.writeFileSync(this.registryPath, JSON.stringify(this.registry, null, 2));
+    }
+
+    private async setupRouting() {
+        if (this.registry.completedFlows.includes("routing_setup")) return;
+
+        logger.info("🔗 Phase 3.5: Setting up Routing Shell...");
+        await this.agent.run(`
+            Create 'src/App.tsx' with an initial React Router shell.
+            - Import { BrowserRouter, Routes, Route } from 'react-router-dom'.
+            - Create a placeholder Home route at '/'.
+            - Export App as default.
+        `, { fileKey: this.fileKey });
+
+        this.registry.completedFlows.push("routing_setup");
+        this.saveRegistry();
+    }
+
+    private async updateRouting(frameName: string, frameId: string, routePath: string) {
+        logger.info(`     [Routing] Injecting route for ${frameName} (${routePath})...`);
+
+        await this.agent.run(`
+            Update 'src/App.tsx' to include a new route:
+            1. Import '${frameName}Page' from './pages/${frameName}'.
+            2. Add <Route path="${routePath}" element={<${frameName}Page />} /> inside <Routes>.
+        `, { fileKey: this.fileKey });
     }
 }

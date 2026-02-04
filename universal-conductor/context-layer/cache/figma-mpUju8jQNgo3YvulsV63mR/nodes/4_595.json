@@ -1,0 +1,660 @@
+{
+  "name": "Fashion E-commerce Website (Community)",
+  "nodes": [
+    {
+      "id": "4:595",
+      "name": "Footer",
+      "type": "COMPONENT",
+      "layout": "layout_YCQBUU",
+      "fills": "100",
+      "children": [
+        {
+          "id": "4:556",
+          "name": "Frame 1",
+          "type": "FRAME",
+          "layout": "layout_PMRIPP",
+          "children": [
+            {
+              "id": "4:535",
+              "name": "Frame 1",
+              "type": "FRAME",
+              "layout": "layout_SMOGJZ",
+              "children": [
+                {
+                  "id": "4:530",
+                  "name": "Acount",
+                  "type": "TEXT",
+                  "layout": "layout_MUDJ34",
+                  "text": "Acount",
+                  "textStyle": "Text/400 - demi",
+                  "fills": "500"
+                },
+                {
+                  "id": "4:534",
+                  "name": "Frame 1",
+                  "type": "FRAME",
+                  "layout": "layout_B4I6Y8",
+                  "children": [
+                    {
+                      "id": "4:531",
+                      "name": "Log In",
+                      "type": "TEXT",
+                      "layout": "layout_MUDJ34",
+                      "text": "Log In",
+                      "textStyle": "Text/300",
+                      "fills": "300"
+                    },
+                    {
+                      "id": "4:533",
+                      "name": "Sign Up",
+                      "type": "TEXT",
+                      "layout": "layout_MUDJ34",
+                      "text": "Sign Up",
+                      "textStyle": "Text/300",
+                      "fills": "300"
+                    },
+                    {
+                      "id": "4:581",
+                      "name": "Redeem a Gift Card",
+                      "type": "TEXT",
+                      "layout": "layout_MUDJ34",
+                      "text": "Redeem a Gift Card",
+                      "textStyle": "Text/300",
+                      "fills": "300"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "4:541",
+              "name": "Frame 2",
+              "type": "FRAME",
+              "layout": "layout_SMOGJZ",
+              "children": [
+                {
+                  "id": "4:542",
+                  "name": "Company",
+                  "type": "TEXT",
+                  "layout": "layout_MUDJ34",
+                  "text": "Company",
+                  "textStyle": "Text/400 - demi",
+                  "fills": "500"
+                },
+                {
+                  "id": "4:543",
+                  "name": "Frame 1",
+                  "type": "FRAME",
+                  "layout": "layout_B4I6Y8",
+                  "children": [
+                    {
+                      "id": "4:544",
+                      "name": "About",
+                      "type": "TEXT",
+                      "layout": "layout_MUDJ34",
+                      "text": "About",
+                      "textStyle": "Text/300",
+                      "fills": "300"
+                    },
+                    {
+                      "id": "4:545",
+                      "name": "Environmental Initiatives",
+                      "type": "TEXT",
+                      "layout": "layout_MUDJ34",
+                      "text": "Environmental Initiatives",
+                      "textStyle": "Text/300",
+                      "fills": "300"
+                    },
+                    {
+                      "id": "4:582",
+                      "name": "Factories",
+                      "type": "TEXT",
+                      "layout": "layout_MUDJ34",
+                      "text": "Factories",
+                      "textStyle": "Text/300",
+                      "fills": "300"
+                    },
+                    {
+                      "id": "4:583",
+                      "name": "DEI",
+                      "type": "TEXT",
+                      "layout": "layout_MUDJ34",
+                      "text": "DEI",
+                      "textStyle": "Text/300",
+                      "fills": "300"
+                    },
+                    {
+                      "id": "4:584",
+                      "name": "Careers",
+                      "type": "TEXT",
+                      "layout": "layout_MUDJ34",
+                      "text": "Careers",
+                      "textStyle": "Text/300",
+                      "fills": "300"
+                    },
+                    {
+                      "id": "4:585",
+                      "name": "International",
+                      "type": "TEXT",
+                      "layout": "layout_MUDJ34",
+                      "text": "International",
+                      "textStyle": "Text/300",
+                      "fills": "300"
+                    },
+                    {
+                      "id": "4:586",
+                      "name": "Accessibility",
+                      "type": "TEXT",
+                      "layout": "layout_MUDJ34",
+                      "text": "Accessibility",
+                      "textStyle": "Text/300",
+                      "fills": "300"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "4:546",
+              "name": "Frame 3",
+              "type": "FRAME",
+              "layout": "layout_SMOGJZ",
+              "children": [
+                {
+                  "id": "4:547",
+                  "name": "Get Help",
+                  "type": "TEXT",
+                  "layout": "layout_MUDJ34",
+                  "text": "Get Help",
+                  "textStyle": "Text/400 - demi",
+                  "fills": "500"
+                },
+                {
+                  "id": "4:548",
+                  "name": "Frame 1",
+                  "type": "FRAME",
+                  "layout": "layout_B4I6Y8",
+                  "children": [
+                    {
+                      "id": "4:549",
+                      "name": "Help Center",
+                      "type": "TEXT",
+                      "layout": "layout_MUDJ34",
+                      "text": "Help Center",
+                      "textStyle": "Text/300",
+                      "fills": "300"
+                    },
+                    {
+                      "id": "4:550",
+                      "name": "Return Policy",
+                      "type": "TEXT",
+                      "layout": "layout_MUDJ34",
+                      "text": "Return Policy",
+                      "textStyle": "Text/300",
+                      "fills": "300"
+                    },
+                    {
+                      "id": "4:588",
+                      "name": "Shipping Info",
+                      "type": "TEXT",
+                      "layout": "layout_MUDJ34",
+                      "text": "Shipping Info",
+                      "textStyle": "Text/300",
+                      "fills": "300"
+                    },
+                    {
+                      "id": "4:589",
+                      "name": "Bulk Orders",
+                      "type": "TEXT",
+                      "layout": "layout_MUDJ34",
+                      "text": "Bulk Orders",
+                      "textStyle": "Text/300",
+                      "fills": "300"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "4:551",
+              "name": "Frame 4",
+              "type": "FRAME",
+              "layout": "layout_SMOGJZ",
+              "children": [
+                {
+                  "id": "4:552",
+                  "name": "Connect",
+                  "type": "TEXT",
+                  "layout": "layout_MUDJ34",
+                  "text": "Connect",
+                  "textStyle": "Text/400 - demi",
+                  "fills": "500"
+                },
+                {
+                  "id": "4:553",
+                  "name": "Frame 1",
+                  "type": "FRAME",
+                  "layout": "layout_B4I6Y8",
+                  "children": [
+                    {
+                      "id": "4:554",
+                      "name": "Facebook",
+                      "type": "TEXT",
+                      "layout": "layout_MUDJ34",
+                      "text": "Facebook",
+                      "textStyle": "Text/300",
+                      "fills": "300"
+                    },
+                    {
+                      "id": "4:555",
+                      "name": "Instagram",
+                      "type": "TEXT",
+                      "layout": "layout_MUDJ34",
+                      "text": "Instagram",
+                      "textStyle": "Text/300",
+                      "fills": "300"
+                    },
+                    {
+                      "id": "4:590",
+                      "name": "Twitter",
+                      "type": "TEXT",
+                      "layout": "layout_MUDJ34",
+                      "text": "Twitter",
+                      "textStyle": "Text/300",
+                      "fills": "300"
+                    },
+                    {
+                      "id": "4:591",
+                      "name": "Affiliates",
+                      "type": "TEXT",
+                      "layout": "layout_MUDJ34",
+                      "text": "Affiliates",
+                      "textStyle": "Text/300",
+                      "fills": "300"
+                    },
+                    {
+                      "id": "4:592",
+                      "name": "Out Stores",
+                      "type": "TEXT",
+                      "layout": "layout_MUDJ34",
+                      "text": "Out Stores",
+                      "textStyle": "Text/300",
+                      "fills": "300"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "4:565",
+              "name": "Frame 1",
+              "type": "FRAME",
+              "layout": "layout_7JVDRG",
+              "children": [
+                {
+                  "id": "4:558",
+                  "name": "Frame 1",
+                  "type": "FRAME",
+                  "layout": "layout_5LPR67",
+                  "fills": "white",
+                  "strokes": "200",
+                  "strokeWeight": "1px",
+                  "children": [
+                    {
+                      "id": "4:557",
+                      "name": "Email Address",
+                      "type": "TEXT",
+                      "layout": "layout_2ULOMN",
+                      "text": "Email Address",
+                      "textStyle": "Text/300",
+                      "fills": "300"
+                    }
+                  ]
+                },
+                {
+                  "id": "4:564",
+                  "name": "Frame 19",
+                  "type": "FRAME",
+                  "layout": "layout_O83OUJ",
+                  "fills": "500",
+                  "strokes": "500",
+                  "strokeWeight": "1px",
+                  "children": [
+                    {
+                      "id": "4:560",
+                      "name": "ArrowRight",
+                      "type": "INSTANCE",
+                      "layout": "layout_G8Q2FX",
+                      "componentId": "4:55",
+                      "children": [
+                        {
+                          "id": "I4:560;4:52",
+                          "name": "Vector",
+                          "type": "IMAGE-SVG",
+                          "layout": "layout_A50ENT"
+                        },
+                        {
+                          "id": "I4:560;4:53",
+                          "name": "Vector",
+                          "type": "IMAGE-SVG",
+                          "layout": "layout_TH94RB",
+                          "strokes": "white",
+                          "strokeWeight": "1px"
+                        },
+                        {
+                          "id": "I4:560;4:54",
+                          "name": "Vector",
+                          "type": "IMAGE-SVG",
+                          "layout": "layout_B7249O",
+                          "strokes": "white",
+                          "strokeWeight": "1px"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "4:577",
+          "name": "Frame 1",
+          "type": "FRAME",
+          "layout": "layout_OOJ83B",
+          "children": [
+            {
+              "id": "4:571",
+              "name": "Frame 1",
+              "type": "FRAME",
+              "layout": "layout_14G3I3",
+              "children": [
+                {
+                  "id": "4:566",
+                  "name": "Privacy Policy",
+                  "type": "TEXT",
+                  "layout": "layout_2ULOMN",
+                  "text": "Privacy Policy",
+                  "textStyle": "Text/200",
+                  "fills": "300"
+                },
+                {
+                  "id": "4:570",
+                  "name": "Terms of Service",
+                  "type": "TEXT",
+                  "layout": "layout_2ULOMN",
+                  "text": "Terms of Service",
+                  "textStyle": "Text/200",
+                  "fills": "300"
+                },
+                {
+                  "id": "4:572",
+                  "name": "Do Not Sell or Share My Personal Information",
+                  "type": "TEXT",
+                  "layout": "layout_2ULOMN",
+                  "text": "Do Not Sell or Share My Personal Information",
+                  "textStyle": "Text/200",
+                  "fills": "300"
+                },
+                {
+                  "id": "4:573",
+                  "name": "CS Supply Chain Transparency",
+                  "type": "TEXT",
+                  "layout": "layout_2ULOMN",
+                  "text": "CS Supply Chain Transparency",
+                  "textStyle": "Text/200",
+                  "fills": "300"
+                },
+                {
+                  "id": "4:574",
+                  "name": "Vendor Code of Conduct",
+                  "type": "TEXT",
+                  "layout": "layout_2ULOMN",
+                  "text": "Vendor Code of Conduct",
+                  "textStyle": "Text/200",
+                  "fills": "300"
+                },
+                {
+                  "id": "4:575",
+                  "name": "Sitemap Pages",
+                  "type": "TEXT",
+                  "layout": "layout_2ULOMN",
+                  "text": "Sitemap Pages",
+                  "textStyle": "Text/200",
+                  "fills": "300"
+                },
+                {
+                  "id": "4:594",
+                  "name": "Sitemap Products",
+                  "type": "TEXT",
+                  "layout": "layout_2ULOMN",
+                  "text": "Sitemap Products",
+                  "textStyle": "Text/200",
+                  "fills": "300"
+                }
+              ]
+            },
+            {
+              "id": "4:576",
+              "name": "© 2023 All Rights Reserved",
+              "type": "TEXT",
+              "layout": "layout_MUDJ34",
+              "text": "© 2023 All Rights Reserved",
+              "textStyle": "Text/200",
+              "fills": "300"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "components": {
+    "4:595": {
+      "id": "4:595",
+      "key": "6008abd76e3d393cf9ebedc8e75ee644e8ff76bd",
+      "name": "Footer"
+    },
+    "4:55": {
+      "id": "4:55",
+      "key": "f17475f25bd935f04a8383781aee5aab117f6937",
+      "name": "ArrowRight"
+    }
+  },
+  "componentSets": {},
+  "globalVars": {
+    "styles": {
+      "100": [
+        "#F5F4F4"
+      ],
+      "200": [
+        "#DDDBDC"
+      ],
+      "300": [
+        "#737373"
+      ],
+      "500": [
+        "#262626"
+      ],
+      "layout_YCQBUU": {
+        "mode": "column",
+        "alignItems": "center",
+        "padding": "40px 72px 0px",
+        "sizing": {
+          "horizontal": "fixed",
+          "vertical": "hug"
+        },
+        "dimensions": {
+          "width": 1400
+        }
+      },
+      "layout_PMRIPP": {
+        "mode": "row",
+        "alignSelf": "stretch",
+        "sizing": {
+          "horizontal": "fill",
+          "vertical": "hug"
+        }
+      },
+      "layout_SMOGJZ": {
+        "mode": "column",
+        "gap": "20px",
+        "padding": "20px",
+        "sizing": {
+          "horizontal": "fill",
+          "vertical": "hug"
+        }
+      },
+      "layout_MUDJ34": {
+        "mode": "none",
+        "sizing": {
+          "horizontal": "fill",
+          "vertical": "hug"
+        }
+      },
+      "Text/400 - demi": {
+        "fontFamily": "Maison Neue",
+        "fontWeight": 600,
+        "fontSize": 16,
+        "lineHeight": "1.5em",
+        "letterSpacing": "1.2500000186264515%",
+        "textAlignHorizontal": "LEFT",
+        "textAlignVertical": "TOP"
+      },
+      "layout_B4I6Y8": {
+        "mode": "column",
+        "alignSelf": "stretch",
+        "gap": "10px",
+        "sizing": {
+          "horizontal": "fill",
+          "vertical": "hug"
+        }
+      },
+      "Text/300": {
+        "fontFamily": "Maison Neue",
+        "fontWeight": 400,
+        "fontSize": 14,
+        "lineHeight": "1.1999999455043249em",
+        "letterSpacing": "9.999999829701014%",
+        "textAlignHorizontal": "LEFT",
+        "textAlignVertical": "TOP"
+      },
+      "layout_7JVDRG": {
+        "mode": "row",
+        "padding": "20px",
+        "sizing": {
+          "horizontal": "hug",
+          "vertical": "hug"
+        }
+      },
+      "layout_5LPR67": {
+        "mode": "row",
+        "alignItems": "center",
+        "gap": "10px",
+        "padding": "18px 15px",
+        "sizing": {
+          "horizontal": "fixed",
+          "vertical": "hug"
+        },
+        "dimensions": {
+          "width": 388
+        }
+      },
+      "white": [
+        "#FFFFFF"
+      ],
+      "layout_2ULOMN": {
+        "mode": "none",
+        "sizing": {
+          "horizontal": "hug",
+          "vertical": "hug"
+        }
+      },
+      "layout_O83OUJ": {
+        "mode": "row",
+        "gap": "10px",
+        "padding": "14.5px 14px",
+        "sizing": {
+          "horizontal": "hug",
+          "vertical": "hug"
+        }
+      },
+      "layout_G8Q2FX": {
+        "mode": "none",
+        "sizing": {
+          "horizontal": "fixed",
+          "vertical": "fixed"
+        },
+        "dimensions": {
+          "width": 24,
+          "height": 24
+        }
+      },
+      "layout_A50ENT": {
+        "mode": "none",
+        "sizing": {},
+        "locationRelativeToParent": {
+          "x": 0,
+          "y": 0
+        },
+        "dimensions": {
+          "width": 24,
+          "height": 24
+        }
+      },
+      "layout_TH94RB": {
+        "mode": "none",
+        "sizing": {},
+        "locationRelativeToParent": {
+          "x": 3.75,
+          "y": 12
+        },
+        "dimensions": {
+          "width": 16.5,
+          "height": 0
+        }
+      },
+      "layout_B7249O": {
+        "mode": "none",
+        "sizing": {},
+        "locationRelativeToParent": {
+          "x": 13.5,
+          "y": 5.25
+        },
+        "dimensions": {
+          "width": 6.75,
+          "height": 13.5
+        }
+      },
+      "layout_OOJ83B": {
+        "mode": "column",
+        "alignItems": "center",
+        "alignSelf": "stretch",
+        "gap": "16px",
+        "padding": "16px 0px",
+        "sizing": {
+          "horizontal": "fill",
+          "vertical": "hug"
+        }
+      },
+      "layout_14G3I3": {
+        "mode": "row",
+        "justifyContent": "center",
+        "alignSelf": "stretch",
+        "gap": "24px",
+        "sizing": {
+          "horizontal": "fill",
+          "vertical": "hug"
+        }
+      },
+      "Text/200": {
+        "fontFamily": "Maison Neue",
+        "fontWeight": 400,
+        "fontSize": 12,
+        "lineHeight": "1.3333333333333333em",
+        "letterSpacing": "1.6666666915019352%",
+        "textAlignHorizontal": "CENTER",
+        "textAlignVertical": "TOP"
+      }
+    }
+  }
+}

@@ -93,5 +93,56 @@ export function createTools(outputDir: string) {
         }
     );
 
-    return [writeFile, readFile, listFiles, runCommand];
+    const installShadcnComponent = tool(
+        async ({ componentName }) => {
+            try {
+                const cmd = `npx shadcn-ui@latest add ${componentName} -y`;
+                console.log(`Installing component: ${cmd}`);
+                execSync(cmd, {
+                    cwd: absoluteOutputDir,
+                    encoding: "utf-8",
+                    stdio: "pipe"
+                });
+                return `Successfully installed shadcn component: ${componentName}`;
+            } catch (error: any) {
+                // This is the CRITICAL feedback loop mechanism
+                return `Error: Component "${componentName}" failed to install. shadcn CLI output: ${error.stderr || error.message}. Try again with a valid shadcn component name (e.g. use 'dialog' instead of 'modal').`;
+            }
+        },
+        {
+            name: "install_shadcn_component",
+            description: "Installs a shadcn/ui component. If it fails, the error will tell you why so you can correct the name.",
+            schema: z.object({
+                componentName: z.string().describe("The name of the component to install (e.g. 'button', 'card')")
+            })
+        }
+    );
+
+    const finishTask = tool(
+        async ({ filesCreated, exports }) => {
+            // Validation: Ensure claimed files actually exist
+            for (const file of filesCreated) {
+                const fullPath = path.join(absoluteOutputDir, file);
+                if (!fs.existsSync(fullPath)) {
+                    return `Error: You claimed to create ${file} but it does not exist in the output directory.`;
+                }
+            }
+            return `Task completed successfully. Files registered: ${filesCreated.join(", ")}`;
+        },
+        {
+            name: "finish_task",
+            description: "CRITICAL: Call this tool when your task is complete. Report all files created and their primary exports (with Figma Node IDs if applicable).",
+            schema: z.object({
+                filesCreated: z.array(z.string()).describe("List of relative paths to files created or modified"),
+                exports: z.array(z.object({
+                    id: z.string().describe("The Figma Node ID this export corresponds to (if applicable)"),
+                    name: z.string().describe("The name of the exported component/page"),
+                    type: z.enum(["component", "page", "util"]),
+                    path: z.string().describe("Relative path to the file containing this export")
+                })).describe("List of primary exports and their metadata")
+            })
+        }
+    );
+
+    return [writeFile, readFile, listFiles, runCommand, installShadcnComponent, finishTask];
 }

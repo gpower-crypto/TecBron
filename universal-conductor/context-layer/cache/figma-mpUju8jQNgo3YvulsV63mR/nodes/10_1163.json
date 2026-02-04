@@ -1,0 +1,2643 @@
+{
+  "name": "Fashion E-commerce Website (Community)",
+  "nodes": [
+    {
+      "id": "10:1163",
+      "name": "Blog",
+      "type": "FRAME",
+      "layout": "layout_KBR8N3",
+      "fills": "white",
+      "children": [
+        {
+          "id": "10:1039",
+          "name": "Header",
+          "type": "INSTANCE",
+          "layout": "layout_1339YQ",
+          "fills": "white",
+          "componentId": "4:69",
+          "children": [
+            {
+              "id": "I10:1039;4:44",
+              "name": "Frame 1",
+              "type": "FRAME",
+              "layout": "layout_OD79XH",
+              "fills": "600",
+              "children": [
+                {
+                  "id": "I10:1039;4:67",
+                  "name": "Frame 1",
+                  "type": "FRAME",
+                  "layout": "layout_MX1MPH",
+                  "children": [
+                    {
+                      "id": "I10:1039;3:139",
+                      "name": "Get early access on launches and offers.",
+                      "type": "TEXT",
+                      "layout": "layout_GA96YN",
+                      "text": "Get early access on launches and offers.",
+                      "textStyle": "Text/200 - demi",
+                      "fills": "white"
+                    },
+                    {
+                      "id": "I10:1039;4:34",
+                      "name": "Sign Up For Texts",
+                      "type": "TEXT",
+                      "layout": "layout_GA96YN",
+                      "text": "Sign Up For Texts",
+                      "textStyle": "Text/200 underline",
+                      "fills": "white"
+                    },
+                    {
+                      "id": "I10:1039;4:41",
+                      "name": "ArrowRight",
+                      "type": "INSTANCE",
+                      "layout": "layout_O6M1RP",
+                      "componentId": "4:55",
+                      "children": [
+                        {
+                          "id": "I10:1039;4:41;4:52",
+                          "name": "Vector",
+                          "type": "IMAGE-SVG",
+                          "layout": "layout_U1BBPC"
+                        },
+                        {
+                          "id": "I10:1039;4:41;4:53",
+                          "name": "Vector",
+                          "type": "IMAGE-SVG",
+                          "layout": "layout_4JQOJX",
+                          "strokes": "white",
+                          "strokeWeight": "1px"
+                        },
+                        {
+                          "id": "I10:1039;4:41;4:54",
+                          "name": "Vector",
+                          "type": "IMAGE-SVG",
+                          "layout": "layout_MGFFGX",
+                          "strokes": "white",
+                          "strokeWeight": "1px"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "I10:1039;4:66",
+                  "name": "Frame 1",
+                  "type": "FRAME",
+                  "layout": "layout_MK6GW1",
+                  "children": [
+                    {
+                      "id": "I10:1039;10:3469",
+                      "name": "us 1",
+                      "type": "FRAME",
+                      "layout": "layout_T03IQW",
+                      "fills": "white",
+                      "children": [
+                        {
+                          "id": "I10:1039;10:3470",
+                          "name": "Group",
+                          "type": "GROUP",
+                          "layout": "layout_JIQTTW",
+                          "children": [
+                            {
+                              "id": "I10:1039;10:3471",
+                              "name": "Vector",
+                              "type": "IMAGE-SVG",
+                              "layout": "layout_JIQTTW",
+                              "fills": "fill_YXJDYE"
+                            },
+                            {
+                              "id": "I10:1039;10:3472",
+                              "name": "Vector",
+                              "type": "IMAGE-SVG",
+                              "layout": "layout_JIQTTW",
+                              "fills": "fill_6NZMPX"
+                            },
+                            {
+                              "id": "I10:1039;10:3473",
+                              "name": "Vector",
+                              "type": "IMAGE-SVG",
+                              "layout": "layout_J2TIZQ",
+                              "fills": "fill_9LH62D"
+                            },
+                            {
+                              "id": "I10:1039;10:3474",
+                              "name": "Vector",
+                              "type": "IMAGE-SVG",
+                              "layout": "layout_R9QD75",
+                              "fills": "fill_YXJDYE"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "id": "I10:1039;4:60",
+                      "name": "USD",
+                      "type": "TEXT",
+                      "layout": "layout_GA96YN",
+                      "text": "USD",
+                      "textStyle": "Text/200",
+                      "fills": "white"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "I10:1039;3:110",
+              "name": "Frame 1",
+              "type": "FRAME",
+              "layout": "layout_TT940N",
+              "strokes": "200",
+              "strokeWeight": "0px 0px 1px",
+              "children": [
+                {
+                  "id": "I10:1039;3:28",
+                  "name": "Frame 1",
+                  "type": "FRAME",
+                  "layout": "layout_AY8KIM",
+                  "children": [
+                    {
+                      "id": "I10:1039;3:19",
+                      "name": "Tab/text",
+                      "type": "INSTANCE",
+                      "layout": "layout_BI2JU7",
+                      "componentId": "3:16",
+                      "componentProperties": [
+                        {
+                          "name": "active",
+                          "value": "off",
+                          "type": "VARIANT"
+                        }
+                      ],
+                      "children": [
+                        {
+                          "id": "I10:1039;3:19;3:17",
+                          "name": "Women",
+                          "type": "TEXT",
+                          "layout": "layout_GA96YN",
+                          "text": "Women",
+                          "textStyle": "Text/200",
+                          "fills": "500"
+                        }
+                      ]
+                    },
+                    {
+                      "id": "I10:1039;3:21",
+                      "name": "Tab/text",
+                      "type": "INSTANCE",
+                      "layout": "layout_BI2JU7",
+                      "componentId": "3:16",
+                      "componentProperties": [
+                        {
+                          "name": "active",
+                          "value": "off",
+                          "type": "VARIANT"
+                        }
+                      ],
+                      "children": [
+                        {
+                          "id": "I10:1039;3:21;3:17",
+                          "name": "Women",
+                          "type": "TEXT",
+                          "layout": "layout_GA96YN",
+                          "text": "Men",
+                          "textStyle": "Text/200",
+                          "fills": "500"
+                        }
+                      ]
+                    },
+                    {
+                      "id": "I10:1039;3:24",
+                      "name": "Tab/text",
+                      "type": "INSTANCE",
+                      "layout": "layout_BI2JU7",
+                      "componentId": "3:16",
+                      "componentProperties": [
+                        {
+                          "name": "active",
+                          "value": "off",
+                          "type": "VARIANT"
+                        }
+                      ],
+                      "children": [
+                        {
+                          "id": "I10:1039;3:24;3:17",
+                          "name": "Women",
+                          "type": "TEXT",
+                          "layout": "layout_GA96YN",
+                          "text": "About",
+                          "textStyle": "Text/200",
+                          "fills": "500"
+                        }
+                      ]
+                    },
+                    {
+                      "id": "I10:1039;3:26",
+                      "name": "Tab/text",
+                      "type": "INSTANCE",
+                      "layout": "layout_A170X7",
+                      "componentId": "3:6",
+                      "componentProperties": [
+                        {
+                          "name": "active",
+                          "value": "on",
+                          "type": "VARIANT"
+                        }
+                      ],
+                      "children": [
+                        {
+                          "id": "I10:1039;3:26;3:3",
+                          "name": "Women",
+                          "type": "TEXT",
+                          "layout": "layout_GA96YN",
+                          "text": "Everworld Stories",
+                          "textStyle": "Text/200",
+                          "fills": "500"
+                        },
+                        {
+                          "id": "I10:1039;3:26;3:4",
+                          "name": "Rectangle 1",
+                          "type": "RECTANGLE",
+                          "layout": "layout_MDU4AH",
+                          "fills": "500"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "I10:1039;3:90",
+                  "name": "Frame 1",
+                  "type": "FRAME",
+                  "layout": "layout_HYDBVB",
+                  "children": [
+                    {
+                      "id": "I10:1039;3:79",
+                      "name": "Frame 1",
+                      "type": "FRAME",
+                      "layout": "layout_D72NY1",
+                      "children": [
+                        {
+                          "id": "I10:1039;3:75",
+                          "name": "MagnifyingGlass",
+                          "type": "INSTANCE",
+                          "layout": "layout_X1J6KB",
+                          "componentId": "3:70",
+                          "children": [
+                            {
+                              "id": "I10:1039;3:75;3:31",
+                              "name": "Vector",
+                              "type": "IMAGE-SVG",
+                              "layout": "layout_OTDWVZ"
+                            },
+                            {
+                              "id": "I10:1039;3:75;11:3257",
+                              "name": "Vector",
+                              "type": "IMAGE-SVG",
+                              "layout": "layout_8HA86C",
+                              "strokes": "500",
+                              "strokeWeight": "2px"
+                            },
+                            {
+                              "id": "I10:1039;3:75;11:3258",
+                              "name": "Vector",
+                              "type": "IMAGE-SVG",
+                              "layout": "layout_021GMY",
+                              "strokes": "500",
+                              "strokeWeight": "2px"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "id": "I10:1039;3:80",
+                      "name": "Frame 2",
+                      "type": "FRAME",
+                      "layout": "layout_D72NY1",
+                      "children": [
+                        {
+                          "id": "I10:1039;3:81",
+                          "name": "User",
+                          "type": "INSTANCE",
+                          "layout": "layout_X1J6KB",
+                          "componentId": "3:74",
+                          "children": [
+                            {
+                              "id": "I10:1039;3:81;3:35",
+                              "name": "Vector",
+                              "type": "IMAGE-SVG",
+                              "layout": "layout_OTDWVZ"
+                            },
+                            {
+                              "id": "I10:1039;3:81;11:2977",
+                              "name": "Vector",
+                              "type": "IMAGE-SVG",
+                              "layout": "layout_YM525L",
+                              "strokes": "500",
+                              "strokeWeight": "2px"
+                            },
+                            {
+                              "id": "I10:1039;3:81;11:2978",
+                              "name": "Vector",
+                              "type": "IMAGE-SVG",
+                              "layout": "layout_JTJPJH",
+                              "strokes": "500",
+                              "strokeWeight": "2px"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "id": "I10:1039;3:85",
+                      "name": "Frame 3",
+                      "type": "FRAME",
+                      "layout": "layout_D72NY1",
+                      "children": [
+                        {
+                          "id": "I10:1039;3:86",
+                          "name": "ShoppingCartSimple",
+                          "type": "INSTANCE",
+                          "layout": "layout_X1J6KB",
+                          "componentId": "3:72",
+                          "children": [
+                            {
+                              "id": "I10:1039;3:86;3:39",
+                              "name": "Vector",
+                              "type": "IMAGE-SVG",
+                              "layout": "layout_OTDWVZ"
+                            },
+                            {
+                              "id": "I10:1039;3:86;11:3067",
+                              "name": "Vector",
+                              "type": "IMAGE-SVG",
+                              "layout": "layout_OZNMGZ",
+                              "strokes": "500",
+                              "strokeWeight": "2px"
+                            },
+                            {
+                              "id": "I10:1039;3:86;11:3068",
+                              "name": "Vector",
+                              "type": "IMAGE-SVG",
+                              "layout": "layout_PDT9YE",
+                              "strokes": "500",
+                              "strokeWeight": "2px"
+                            },
+                            {
+                              "id": "I10:1039;3:86;11:3069",
+                              "name": "Vector",
+                              "type": "IMAGE-SVG",
+                              "layout": "layout_T2YOX4",
+                              "strokes": "500",
+                              "strokeWeight": "2px"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "I10:1039;3:101",
+                  "name": "Logo",
+                  "type": "INSTANCE",
+                  "layout": "layout_EFM6V4",
+                  "componentId": "3:100",
+                  "children": [
+                    {
+                      "id": "I10:1039;3:101;3:92",
+                      "name": "Vector",
+                      "type": "IMAGE-SVG",
+                      "layout": "layout_TSG1AN",
+                      "fills": "500"
+                    },
+                    {
+                      "id": "I10:1039;3:101;3:93",
+                      "name": "Vector",
+                      "type": "IMAGE-SVG",
+                      "layout": "layout_S7JYDH",
+                      "fills": "500"
+                    },
+                    {
+                      "id": "I10:1039;3:101;3:94",
+                      "name": "Vector",
+                      "type": "IMAGE-SVG",
+                      "layout": "layout_YXUOVF",
+                      "fills": "500"
+                    },
+                    {
+                      "id": "I10:1039;3:101;3:95",
+                      "name": "Vector",
+                      "type": "IMAGE-SVG",
+                      "layout": "layout_6V4JAE",
+                      "fills": "500"
+                    },
+                    {
+                      "id": "I10:1039;3:101;3:96",
+                      "name": "Vector",
+                      "type": "IMAGE-SVG",
+                      "layout": "layout_QUAMBK",
+                      "fills": "500"
+                    },
+                    {
+                      "id": "I10:1039;3:101;3:97",
+                      "name": "Vector",
+                      "type": "IMAGE-SVG",
+                      "layout": "layout_8ZMJLP",
+                      "fills": "500"
+                    },
+                    {
+                      "id": "I10:1039;3:101;3:98",
+                      "name": "Vector",
+                      "type": "IMAGE-SVG",
+                      "layout": "layout_2K0AY7",
+                      "fills": "500"
+                    },
+                    {
+                      "id": "I10:1039;3:101;3:99",
+                      "name": "Vector",
+                      "type": "IMAGE-SVG",
+                      "layout": "layout_0IVG7V",
+                      "fills": "500"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "10:915",
+          "name": "Section 01",
+          "type": "FRAME",
+          "layout": "layout_LCYERT",
+          "children": [
+            {
+              "id": "10:914",
+              "name": "Rectangle 3",
+              "type": "RECTANGLE",
+              "layout": "layout_NO1NJO",
+              "fills": "500"
+            },
+            {
+              "id": "10:913",
+              "name": "Frame 1",
+              "type": "FRAME",
+              "layout": "layout_2DVUSM",
+              "children": [
+                {
+                  "id": "10:910",
+                  "name": "everworld",
+                  "type": "TEXT",
+                  "layout": "layout_IWEP9F",
+                  "text": "everworld",
+                  "textStyle": "Display/900 - demi",
+                  "fills": "600"
+                },
+                {
+                  "id": "10:912",
+                  "name": "We’re on a mission to clean up a dirty industry. These are the people, stories, and ideas that will help us get there.",
+                  "type": "TEXT",
+                  "layout": "layout_IWEP9F",
+                  "text": "We’re on a mission to clean up a dirty industry.\nThese are the people, stories, and ideas that will help us get there.",
+                  "textStyle": "Display/100",
+                  "fills": "600"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "10:976",
+          "name": "Section 02",
+          "type": "FRAME",
+          "layout": "layout_ZRH25M",
+          "children": [
+            {
+              "id": "10:916",
+              "name": "The Latest",
+              "type": "TEXT",
+              "layout": "layout_IWEP9F",
+              "text": "The Latest",
+              "textStyle": "Display/600 -demi",
+              "fills": "600"
+            },
+            {
+              "id": "10:975",
+              "name": "Frame 1",
+              "type": "FRAME",
+              "layout": "layout_32IW5G",
+              "children": [
+                {
+                  "id": "10:962",
+                  "name": "Frame 1",
+                  "type": "FRAME",
+                  "layout": "layout_WC5O8Z",
+                  "children": [
+                    {
+                      "id": "10:942",
+                      "name": "Frame 1",
+                      "type": "FRAME",
+                      "layout": "layout_XKVRAJ",
+                      "children": [
+                        {
+                          "id": "10:918",
+                          "name": "Frame 3",
+                          "type": "FRAME",
+                          "layout": "layout_CHVXD4",
+                          "children": [
+                            {
+                              "id": "10:919",
+                              "name": "image",
+                              "type": "RECTANGLE",
+                              "layout": "layout_OX2JYR",
+                              "fills": "fill_CT4FCD"
+                            },
+                            {
+                              "id": "10:920",
+                              "name": "Frame 2",
+                              "type": "FRAME",
+                              "layout": "layout_0QHLDR",
+                              "children": [
+                                {
+                                  "id": "10:922",
+                                  "name": "How To Style Winter Whites",
+                                  "type": "TEXT",
+                                  "layout": "layout_IWEP9F",
+                                  "text": "How To Style Winter Whites",
+                                  "textStyle": "Display/200",
+                                  "fills": "600"
+                                },
+                                {
+                                  "id": "10:928",
+                                  "name": "Tag/category",
+                                  "type": "INSTANCE",
+                                  "layout": "layout_S4MQ5S",
+                                  "strokes": "200",
+                                  "strokeWeight": "1px",
+                                  "borderRadius": "30px",
+                                  "componentId": "10:926",
+                                  "componentProperties": [
+                                    {
+                                      "name": "Color",
+                                      "value": "black",
+                                      "type": "VARIANT"
+                                    }
+                                  ],
+                                  "children": [
+                                    {
+                                      "id": "I10:928;10:923",
+                                      "name": "Tag",
+                                      "type": "TEXT",
+                                      "layout": "layout_GA96YN",
+                                      "text": "Style",
+                                      "textStyle": "Text/200 - demi",
+                                      "fills": "600"
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "id": "10:930",
+                          "name": "Frame 4",
+                          "type": "FRAME",
+                          "layout": "layout_CHVXD4",
+                          "children": [
+                            {
+                              "id": "10:931",
+                              "name": "image",
+                              "type": "RECTANGLE",
+                              "layout": "layout_OX2JYR",
+                              "fills": "fill_WW3G9H"
+                            },
+                            {
+                              "id": "10:932",
+                              "name": "Frame 2",
+                              "type": "FRAME",
+                              "layout": "layout_0QHLDR",
+                              "children": [
+                                {
+                                  "id": "10:933",
+                                  "name": "We Won A Glossy Award",
+                                  "type": "TEXT",
+                                  "layout": "layout_IWEP9F",
+                                  "text": "We Won A Glossy Award",
+                                  "textStyle": "Display/200",
+                                  "fills": "600"
+                                },
+                                {
+                                  "id": "10:934",
+                                  "name": "Tag/category",
+                                  "type": "INSTANCE",
+                                  "layout": "layout_S4MQ5S",
+                                  "strokes": "200",
+                                  "strokeWeight": "1px",
+                                  "borderRadius": "30px",
+                                  "componentId": "10:926",
+                                  "componentProperties": [
+                                    {
+                                      "name": "Color",
+                                      "value": "black",
+                                      "type": "VARIANT"
+                                    }
+                                  ],
+                                  "children": [
+                                    {
+                                      "id": "I10:934;10:923",
+                                      "name": "Tag",
+                                      "type": "TEXT",
+                                      "layout": "layout_GA96YN",
+                                      "text": "Transparency",
+                                      "textStyle": "Text/200 - demi",
+                                      "fills": "600"
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "id": "10:936",
+                          "name": "Frame 5",
+                          "type": "FRAME",
+                          "layout": "layout_CHVXD4",
+                          "children": [
+                            {
+                              "id": "10:937",
+                              "name": "image",
+                              "type": "RECTANGLE",
+                              "layout": "layout_OX2JYR",
+                              "fills": "fill_JR301A"
+                            },
+                            {
+                              "id": "10:938",
+                              "name": "Frame 2",
+                              "type": "FRAME",
+                              "layout": "layout_0QHLDR",
+                              "children": [
+                                {
+                                  "id": "10:939",
+                                  "name": "Coordinate Your Style: Matching Outfits for Everyone",
+                                  "type": "TEXT",
+                                  "layout": "layout_IWEP9F",
+                                  "text": "Coordinate Your Style: Matching Outfits for Everyone",
+                                  "textStyle": "Display/200",
+                                  "fills": "600"
+                                },
+                                {
+                                  "id": "10:940",
+                                  "name": "Tag/category",
+                                  "type": "INSTANCE",
+                                  "layout": "layout_S4MQ5S",
+                                  "strokes": "200",
+                                  "strokeWeight": "1px",
+                                  "borderRadius": "30px",
+                                  "componentId": "10:926",
+                                  "componentProperties": [
+                                    {
+                                      "name": "Color",
+                                      "value": "black",
+                                      "type": "VARIANT"
+                                    }
+                                  ],
+                                  "children": [
+                                    {
+                                      "id": "I10:940;10:923",
+                                      "name": "Tag",
+                                      "type": "TEXT",
+                                      "layout": "layout_GA96YN",
+                                      "text": "Style",
+                                      "textStyle": "Text/200 - demi",
+                                      "fills": "600"
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "id": "10:943",
+                      "name": "Frame 2",
+                      "type": "FRAME",
+                      "layout": "layout_XKVRAJ",
+                      "children": [
+                        {
+                          "id": "10:944",
+                          "name": "Frame 3",
+                          "type": "FRAME",
+                          "layout": "layout_CHVXD4",
+                          "children": [
+                            {
+                              "id": "10:945",
+                              "name": "image",
+                              "type": "RECTANGLE",
+                              "layout": "layout_OX2JYR",
+                              "fills": "fill_20VJJL"
+                            },
+                            {
+                              "id": "10:946",
+                              "name": "Frame 2",
+                              "type": "FRAME",
+                              "layout": "layout_0QHLDR",
+                              "children": [
+                                {
+                                  "id": "10:947",
+                                  "name": "Black Friday Fund 2023",
+                                  "type": "TEXT",
+                                  "layout": "layout_IWEP9F",
+                                  "text": "Black Friday Fund 2023",
+                                  "textStyle": "Display/200",
+                                  "fills": "600"
+                                },
+                                {
+                                  "id": "10:948",
+                                  "name": "Tag/category",
+                                  "type": "INSTANCE",
+                                  "layout": "layout_S4MQ5S",
+                                  "strokes": "200",
+                                  "strokeWeight": "1px",
+                                  "borderRadius": "30px",
+                                  "componentId": "10:926",
+                                  "componentProperties": [
+                                    {
+                                      "name": "Color",
+                                      "value": "black",
+                                      "type": "VARIANT"
+                                    }
+                                  ],
+                                  "children": [
+                                    {
+                                      "id": "I10:948;10:923",
+                                      "name": "Tag",
+                                      "type": "TEXT",
+                                      "layout": "layout_GA96YN",
+                                      "text": "Transparency",
+                                      "textStyle": "Text/200 - demi",
+                                      "fills": "600"
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "id": "10:949",
+                          "name": "Frame 4",
+                          "type": "FRAME",
+                          "layout": "layout_CHVXD4",
+                          "children": [
+                            {
+                              "id": "10:950",
+                              "name": "image",
+                              "type": "RECTANGLE",
+                              "layout": "layout_OX2JYR",
+                              "fills": "fill_M18YPY"
+                            },
+                            {
+                              "id": "10:951",
+                              "name": "Frame 2",
+                              "type": "FRAME",
+                              "layout": "layout_0QHLDR",
+                              "children": [
+                                {
+                                  "id": "10:952",
+                                  "name": "What to Wear this Season: Holiday Outfits & Ideas",
+                                  "type": "TEXT",
+                                  "layout": "layout_IWEP9F",
+                                  "text": "What to Wear this Season: Holiday Outfits & Ideas",
+                                  "textStyle": "Display/200",
+                                  "fills": "600"
+                                },
+                                {
+                                  "id": "10:953",
+                                  "name": "Tag/category",
+                                  "type": "INSTANCE",
+                                  "layout": "layout_S4MQ5S",
+                                  "strokes": "200",
+                                  "strokeWeight": "1px",
+                                  "borderRadius": "30px",
+                                  "componentId": "10:926",
+                                  "componentProperties": [
+                                    {
+                                      "name": "Color",
+                                      "value": "black",
+                                      "type": "VARIANT"
+                                    }
+                                  ],
+                                  "children": [
+                                    {
+                                      "id": "I10:953;10:923",
+                                      "name": "Tag",
+                                      "type": "TEXT",
+                                      "layout": "layout_GA96YN",
+                                      "text": "Style",
+                                      "textStyle": "Text/200 - demi",
+                                      "fills": "600"
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "id": "10:954",
+                          "name": "Frame 5",
+                          "type": "FRAME",
+                          "layout": "layout_CHVXD4",
+                          "children": [
+                            {
+                              "id": "10:955",
+                              "name": "image",
+                              "type": "RECTANGLE",
+                              "layout": "layout_OX2JYR",
+                              "fills": "fill_CMV1V6"
+                            },
+                            {
+                              "id": "10:956",
+                              "name": "Frame 2",
+                              "type": "FRAME",
+                              "layout": "layout_0QHLDR",
+                              "children": [
+                                {
+                                  "id": "10:957",
+                                  "name": "Thanksgiving Outfit Ideas",
+                                  "type": "TEXT",
+                                  "layout": "layout_IWEP9F",
+                                  "text": "Thanksgiving Outfit Ideas",
+                                  "textStyle": "Display/200",
+                                  "fills": "600"
+                                },
+                                {
+                                  "id": "10:958",
+                                  "name": "Tag/category",
+                                  "type": "INSTANCE",
+                                  "layout": "layout_S4MQ5S",
+                                  "strokes": "200",
+                                  "strokeWeight": "1px",
+                                  "borderRadius": "30px",
+                                  "componentId": "10:926",
+                                  "componentProperties": [
+                                    {
+                                      "name": "Color",
+                                      "value": "black",
+                                      "type": "VARIANT"
+                                    }
+                                  ],
+                                  "children": [
+                                    {
+                                      "id": "I10:958;10:923",
+                                      "name": "Tag",
+                                      "type": "TEXT",
+                                      "layout": "layout_GA96YN",
+                                      "text": "Style",
+                                      "textStyle": "Text/200 - demi",
+                                      "fills": "600"
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "10:963",
+                  "name": "Button",
+                  "type": "INSTANCE",
+                  "layout": "layout_5NAHR5",
+                  "fills": "500",
+                  "borderRadius": "8px",
+                  "componentId": "10:971",
+                  "componentProperties": [
+                    {
+                      "name": "hover",
+                      "value": "off",
+                      "type": "VARIANT"
+                    },
+                    {
+                      "name": "size",
+                      "value": "lg",
+                      "type": "VARIANT"
+                    }
+                  ],
+                  "children": [
+                    {
+                      "id": "I10:963;10:972",
+                      "name": "SHOP NOW",
+                      "type": "TEXT",
+                      "layout": "layout_GA96YN",
+                      "text": "Load more Articals",
+                      "textStyle": "Text/300 - demi",
+                      "fills": "white"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "13:1762",
+          "name": "image",
+          "type": "RECTANGLE",
+          "layout": "layout_9C4WJA",
+          "fills": "fill_DWWHYQ"
+        },
+        {
+          "id": "10:978",
+          "name": "Section 03",
+          "type": "FRAME",
+          "layout": "layout_ZRH25M",
+          "children": [
+            {
+              "id": "10:979",
+              "name": "Our Progress",
+              "type": "TEXT",
+              "layout": "layout_IWEP9F",
+              "text": "Our Progress",
+              "textStyle": "Display/600 -demi",
+              "fills": "600"
+            },
+            {
+              "id": "10:982",
+              "name": "Frame 1",
+              "type": "FRAME",
+              "layout": "layout_XKVRAJ",
+              "children": [
+                {
+                  "id": "10:983",
+                  "name": "Frame 3",
+                  "type": "FRAME",
+                  "layout": "layout_I0REPS",
+                  "children": [
+                    {
+                      "id": "10:984",
+                      "name": "image",
+                      "type": "RECTANGLE",
+                      "layout": "layout_2RMFY0",
+                      "fills": "fill_U8DY0D"
+                    },
+                    {
+                      "id": "10:986",
+                      "name": "Carbon Commitment",
+                      "type": "TEXT",
+                      "layout": "layout_IWEP9F",
+                      "text": "Carbon Commitment",
+                      "textStyle": "Display/200",
+                      "fills": "600"
+                    }
+                  ]
+                },
+                {
+                  "id": "10:1022",
+                  "name": "Frame 6",
+                  "type": "FRAME",
+                  "layout": "layout_I0REPS",
+                  "children": [
+                    {
+                      "id": "10:1023",
+                      "name": "image",
+                      "type": "RECTANGLE",
+                      "layout": "layout_2RMFY0",
+                      "fills": "fill_D7FWLL"
+                    },
+                    {
+                      "id": "10:1024",
+                      "name": "Environmental Initiatives",
+                      "type": "TEXT",
+                      "layout": "layout_IWEP9F",
+                      "text": "Environmental Initiatives",
+                      "textStyle": "Display/200",
+                      "fills": "600"
+                    }
+                  ]
+                },
+                {
+                  "id": "10:1025",
+                  "name": "Frame 7",
+                  "type": "FRAME",
+                  "layout": "layout_I0REPS",
+                  "children": [
+                    {
+                      "id": "10:1026",
+                      "name": "image",
+                      "type": "RECTANGLE",
+                      "layout": "layout_2RMFY0",
+                      "fills": "fill_1DVRXF"
+                    },
+                    {
+                      "id": "10:1027",
+                      "name": "Better Factories",
+                      "type": "TEXT",
+                      "layout": "layout_IWEP9F",
+                      "text": "Better Factories",
+                      "textStyle": "Display/200",
+                      "fills": "600"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "10:1038",
+          "name": "Section 04",
+          "type": "FRAME",
+          "layout": "layout_MOJBA8",
+          "fills": "600",
+          "children": [
+            {
+              "id": "10:1028",
+              "name": "Follow us on social for more",
+              "type": "TEXT",
+              "layout": "layout_IWEP9F",
+              "text": "Follow us on social for more",
+              "textStyle": "Display/600 -demi",
+              "fills": "white"
+            },
+            {
+              "id": "10:1033",
+              "name": "Button",
+              "type": "INSTANCE",
+              "layout": "layout_5NAHR5",
+              "fills": "white",
+              "borderRadius": "8px",
+              "componentId": "10:967",
+              "componentProperties": [
+                {
+                  "name": "hover",
+                  "value": "on",
+                  "type": "VARIANT"
+                },
+                {
+                  "name": "size",
+                  "value": "lg",
+                  "type": "VARIANT"
+                }
+              ],
+              "children": [
+                {
+                  "id": "I10:1033;10:968",
+                  "name": "SHOP NOW",
+                  "type": "TEXT",
+                  "layout": "layout_GA96YN",
+                  "text": "@Everlane Instagram",
+                  "textStyle": "Text/300 - demi",
+                  "fills": "600"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "10:1109",
+          "name": "Footer",
+          "type": "INSTANCE",
+          "layout": "layout_NLAVN7",
+          "fills": "100",
+          "componentId": "4:595",
+          "children": [
+            {
+              "id": "I10:1109;4:556",
+              "name": "Frame 1",
+              "type": "FRAME",
+              "layout": "layout_5AS4J4",
+              "children": [
+                {
+                  "id": "I10:1109;4:535",
+                  "name": "Frame 1",
+                  "type": "FRAME",
+                  "layout": "layout_CJERRP",
+                  "children": [
+                    {
+                      "id": "I10:1109;4:530",
+                      "name": "Acount",
+                      "type": "TEXT",
+                      "layout": "layout_IWEP9F",
+                      "text": "Acount",
+                      "textStyle": "Text/400 - demi",
+                      "fills": "500"
+                    },
+                    {
+                      "id": "I10:1109;4:534",
+                      "name": "Frame 1",
+                      "type": "FRAME",
+                      "layout": "layout_0B24PC",
+                      "children": [
+                        {
+                          "id": "I10:1109;4:531",
+                          "name": "Log In",
+                          "type": "TEXT",
+                          "layout": "layout_IWEP9F",
+                          "text": "Log In",
+                          "textStyle": "Text/300",
+                          "fills": "300"
+                        },
+                        {
+                          "id": "I10:1109;4:533",
+                          "name": "Sign Up",
+                          "type": "TEXT",
+                          "layout": "layout_IWEP9F",
+                          "text": "Sign Up",
+                          "textStyle": "Text/300",
+                          "fills": "300"
+                        },
+                        {
+                          "id": "I10:1109;4:581",
+                          "name": "Redeem a Gift Card",
+                          "type": "TEXT",
+                          "layout": "layout_IWEP9F",
+                          "text": "Redeem a Gift Card",
+                          "textStyle": "Text/300",
+                          "fills": "300"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "I10:1109;4:541",
+                  "name": "Frame 2",
+                  "type": "FRAME",
+                  "layout": "layout_CJERRP",
+                  "children": [
+                    {
+                      "id": "I10:1109;4:542",
+                      "name": "Company",
+                      "type": "TEXT",
+                      "layout": "layout_IWEP9F",
+                      "text": "Company",
+                      "textStyle": "Text/400 - demi",
+                      "fills": "500"
+                    },
+                    {
+                      "id": "I10:1109;4:543",
+                      "name": "Frame 1",
+                      "type": "FRAME",
+                      "layout": "layout_0B24PC",
+                      "children": [
+                        {
+                          "id": "I10:1109;4:544",
+                          "name": "About",
+                          "type": "TEXT",
+                          "layout": "layout_IWEP9F",
+                          "text": "About",
+                          "textStyle": "Text/300",
+                          "fills": "300"
+                        },
+                        {
+                          "id": "I10:1109;4:545",
+                          "name": "Environmental Initiatives",
+                          "type": "TEXT",
+                          "layout": "layout_IWEP9F",
+                          "text": "Environmental Initiatives",
+                          "textStyle": "Text/300",
+                          "fills": "300"
+                        },
+                        {
+                          "id": "I10:1109;4:582",
+                          "name": "Factories",
+                          "type": "TEXT",
+                          "layout": "layout_IWEP9F",
+                          "text": "Factories",
+                          "textStyle": "Text/300",
+                          "fills": "300"
+                        },
+                        {
+                          "id": "I10:1109;4:583",
+                          "name": "DEI",
+                          "type": "TEXT",
+                          "layout": "layout_IWEP9F",
+                          "text": "DEI",
+                          "textStyle": "Text/300",
+                          "fills": "300"
+                        },
+                        {
+                          "id": "I10:1109;4:584",
+                          "name": "Careers",
+                          "type": "TEXT",
+                          "layout": "layout_IWEP9F",
+                          "text": "Careers",
+                          "textStyle": "Text/300",
+                          "fills": "300"
+                        },
+                        {
+                          "id": "I10:1109;4:585",
+                          "name": "International",
+                          "type": "TEXT",
+                          "layout": "layout_IWEP9F",
+                          "text": "International",
+                          "textStyle": "Text/300",
+                          "fills": "300"
+                        },
+                        {
+                          "id": "I10:1109;4:586",
+                          "name": "Accessibility",
+                          "type": "TEXT",
+                          "layout": "layout_IWEP9F",
+                          "text": "Accessibility",
+                          "textStyle": "Text/300",
+                          "fills": "300"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "I10:1109;4:546",
+                  "name": "Frame 3",
+                  "type": "FRAME",
+                  "layout": "layout_CJERRP",
+                  "children": [
+                    {
+                      "id": "I10:1109;4:547",
+                      "name": "Get Help",
+                      "type": "TEXT",
+                      "layout": "layout_IWEP9F",
+                      "text": "Get Help",
+                      "textStyle": "Text/400 - demi",
+                      "fills": "500"
+                    },
+                    {
+                      "id": "I10:1109;4:548",
+                      "name": "Frame 1",
+                      "type": "FRAME",
+                      "layout": "layout_0B24PC",
+                      "children": [
+                        {
+                          "id": "I10:1109;4:549",
+                          "name": "Help Center",
+                          "type": "TEXT",
+                          "layout": "layout_IWEP9F",
+                          "text": "Help Center",
+                          "textStyle": "Text/300",
+                          "fills": "300"
+                        },
+                        {
+                          "id": "I10:1109;4:550",
+                          "name": "Return Policy",
+                          "type": "TEXT",
+                          "layout": "layout_IWEP9F",
+                          "text": "Return Policy",
+                          "textStyle": "Text/300",
+                          "fills": "300"
+                        },
+                        {
+                          "id": "I10:1109;4:588",
+                          "name": "Shipping Info",
+                          "type": "TEXT",
+                          "layout": "layout_IWEP9F",
+                          "text": "Shipping Info",
+                          "textStyle": "Text/300",
+                          "fills": "300"
+                        },
+                        {
+                          "id": "I10:1109;4:589",
+                          "name": "Bulk Orders",
+                          "type": "TEXT",
+                          "layout": "layout_IWEP9F",
+                          "text": "Bulk Orders",
+                          "textStyle": "Text/300",
+                          "fills": "300"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "I10:1109;4:551",
+                  "name": "Frame 4",
+                  "type": "FRAME",
+                  "layout": "layout_CJERRP",
+                  "children": [
+                    {
+                      "id": "I10:1109;4:552",
+                      "name": "Connect",
+                      "type": "TEXT",
+                      "layout": "layout_IWEP9F",
+                      "text": "Connect",
+                      "textStyle": "Text/400 - demi",
+                      "fills": "500"
+                    },
+                    {
+                      "id": "I10:1109;4:553",
+                      "name": "Frame 1",
+                      "type": "FRAME",
+                      "layout": "layout_0B24PC",
+                      "children": [
+                        {
+                          "id": "I10:1109;4:554",
+                          "name": "Facebook",
+                          "type": "TEXT",
+                          "layout": "layout_IWEP9F",
+                          "text": "Facebook",
+                          "textStyle": "Text/300",
+                          "fills": "300"
+                        },
+                        {
+                          "id": "I10:1109;4:555",
+                          "name": "Instagram",
+                          "type": "TEXT",
+                          "layout": "layout_IWEP9F",
+                          "text": "Instagram",
+                          "textStyle": "Text/300",
+                          "fills": "300"
+                        },
+                        {
+                          "id": "I10:1109;4:590",
+                          "name": "Twitter",
+                          "type": "TEXT",
+                          "layout": "layout_IWEP9F",
+                          "text": "Twitter",
+                          "textStyle": "Text/300",
+                          "fills": "300"
+                        },
+                        {
+                          "id": "I10:1109;4:591",
+                          "name": "Affiliates",
+                          "type": "TEXT",
+                          "layout": "layout_IWEP9F",
+                          "text": "Affiliates",
+                          "textStyle": "Text/300",
+                          "fills": "300"
+                        },
+                        {
+                          "id": "I10:1109;4:592",
+                          "name": "Out Stores",
+                          "type": "TEXT",
+                          "layout": "layout_IWEP9F",
+                          "text": "Out Stores",
+                          "textStyle": "Text/300",
+                          "fills": "300"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "I10:1109;4:565",
+                  "name": "Frame 1",
+                  "type": "FRAME",
+                  "layout": "layout_DVUDCL",
+                  "children": [
+                    {
+                      "id": "I10:1109;4:558",
+                      "name": "Frame 1",
+                      "type": "FRAME",
+                      "layout": "layout_3KMXNA",
+                      "fills": "white",
+                      "strokes": "200",
+                      "strokeWeight": "1px",
+                      "children": [
+                        {
+                          "id": "I10:1109;4:557",
+                          "name": "Email Address",
+                          "type": "TEXT",
+                          "layout": "layout_GA96YN",
+                          "text": "Email Address",
+                          "textStyle": "Text/300",
+                          "fills": "300"
+                        }
+                      ]
+                    },
+                    {
+                      "id": "I10:1109;4:564",
+                      "name": "Frame 19",
+                      "type": "FRAME",
+                      "layout": "layout_XU7U3S",
+                      "fills": "500",
+                      "strokes": "500",
+                      "strokeWeight": "1px",
+                      "children": [
+                        {
+                          "id": "I10:1109;4:560",
+                          "name": "ArrowRight",
+                          "type": "INSTANCE",
+                          "layout": "layout_L8LZA0",
+                          "componentId": "4:55",
+                          "children": [
+                            {
+                              "id": "I10:1109;4:560;4:52",
+                              "name": "Vector",
+                              "type": "IMAGE-SVG",
+                              "layout": "layout_3EPQPD"
+                            },
+                            {
+                              "id": "I10:1109;4:560;4:53",
+                              "name": "Vector",
+                              "type": "IMAGE-SVG",
+                              "layout": "layout_KPZ6J1",
+                              "strokes": "white",
+                              "strokeWeight": "1px"
+                            },
+                            {
+                              "id": "I10:1109;4:560;4:54",
+                              "name": "Vector",
+                              "type": "IMAGE-SVG",
+                              "layout": "layout_FQF9U6",
+                              "strokes": "white",
+                              "strokeWeight": "1px"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "I10:1109;4:577",
+              "name": "Frame 1",
+              "type": "FRAME",
+              "layout": "layout_OVTAAY",
+              "children": [
+                {
+                  "id": "I10:1109;4:571",
+                  "name": "Frame 1",
+                  "type": "FRAME",
+                  "layout": "layout_1ZKJSZ",
+                  "children": [
+                    {
+                      "id": "I10:1109;4:566",
+                      "name": "Privacy Policy",
+                      "type": "TEXT",
+                      "layout": "layout_GA96YN",
+                      "text": "Privacy Policy",
+                      "textStyle": "Text/200",
+                      "fills": "300"
+                    },
+                    {
+                      "id": "I10:1109;4:570",
+                      "name": "Terms of Service",
+                      "type": "TEXT",
+                      "layout": "layout_GA96YN",
+                      "text": "Terms of Service",
+                      "textStyle": "Text/200",
+                      "fills": "300"
+                    },
+                    {
+                      "id": "I10:1109;4:572",
+                      "name": "Do Not Sell or Share My Personal Information",
+                      "type": "TEXT",
+                      "layout": "layout_GA96YN",
+                      "text": "Do Not Sell or Share My Personal Information",
+                      "textStyle": "Text/200",
+                      "fills": "300"
+                    },
+                    {
+                      "id": "I10:1109;4:573",
+                      "name": "CS Supply Chain Transparency",
+                      "type": "TEXT",
+                      "layout": "layout_GA96YN",
+                      "text": "CS Supply Chain Transparency",
+                      "textStyle": "Text/200",
+                      "fills": "300"
+                    },
+                    {
+                      "id": "I10:1109;4:574",
+                      "name": "Vendor Code of Conduct",
+                      "type": "TEXT",
+                      "layout": "layout_GA96YN",
+                      "text": "Vendor Code of Conduct",
+                      "textStyle": "Text/200",
+                      "fills": "300"
+                    },
+                    {
+                      "id": "I10:1109;4:575",
+                      "name": "Sitemap Pages",
+                      "type": "TEXT",
+                      "layout": "layout_GA96YN",
+                      "text": "Sitemap Pages",
+                      "textStyle": "Text/200",
+                      "fills": "300"
+                    },
+                    {
+                      "id": "I10:1109;4:594",
+                      "name": "Sitemap Products",
+                      "type": "TEXT",
+                      "layout": "layout_GA96YN",
+                      "text": "Sitemap Products",
+                      "textStyle": "Text/200",
+                      "fills": "300"
+                    }
+                  ]
+                },
+                {
+                  "id": "I10:1109;4:576",
+                  "name": "© 2023 All Rights Reserved",
+                  "type": "TEXT",
+                  "layout": "layout_IWEP9F",
+                  "text": "© 2023 All Rights Reserved",
+                  "textStyle": "Text/200",
+                  "fills": "300"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "components": {
+    "4:69": {
+      "id": "4:69",
+      "key": "84038efc6bad3607ad872e2a1c83d2040f7d59b6",
+      "name": "Header"
+    },
+    "4:55": {
+      "id": "4:55",
+      "key": "f17475f25bd935f04a8383781aee5aab117f6937",
+      "name": "ArrowRight"
+    },
+    "3:16": {
+      "id": "3:16",
+      "key": "f2741032840705199c2c6865236d6d9e5ec7a91a",
+      "name": "active=off",
+      "componentSetId": "3:7"
+    },
+    "3:6": {
+      "id": "3:6",
+      "key": "8f6a388210dcc9fe4920faec8eda1c5c7557f708",
+      "name": "active=on",
+      "componentSetId": "3:7"
+    },
+    "3:70": {
+      "id": "3:70",
+      "key": "08ef2ae9ec2456f1ade6941b35d950b9369f2eeb",
+      "name": "MagnifyingGlass"
+    },
+    "3:74": {
+      "id": "3:74",
+      "key": "dd8c1128ab32ed24e7d549e6faadbaf3e75c676f",
+      "name": "User"
+    },
+    "3:72": {
+      "id": "3:72",
+      "key": "570664b329aed3a75775ab080bfa1e3ce8c02111",
+      "name": "ShoppingCartSimple"
+    },
+    "3:100": {
+      "id": "3:100",
+      "key": "1486bed7309751c68bc8d6b0cf104d315ace37d2",
+      "name": "Logo"
+    },
+    "10:926": {
+      "id": "10:926",
+      "key": "9663e8629a56e388512d35183be4747cbec54ef2",
+      "name": "Color=black",
+      "componentSetId": "10:1174"
+    },
+    "10:971": {
+      "id": "10:971",
+      "key": "f47d1405b9720672859734e038450b1676af249a",
+      "name": "hover=off, size=lg",
+      "componentSetId": "4:102"
+    },
+    "10:967": {
+      "id": "10:967",
+      "key": "4977d5e8decb642bb09149a9c3902b89dd893438",
+      "name": "hover=on, size=lg",
+      "componentSetId": "4:102"
+    },
+    "4:595": {
+      "id": "4:595",
+      "key": "6008abd76e3d393cf9ebedc8e75ee644e8ff76bd",
+      "name": "Footer"
+    }
+  },
+  "componentSets": {
+    "3:7": {
+      "id": "3:7",
+      "key": "5e7cb138ca6362a30a48ff3eac9ff1c7253195a2",
+      "name": "Tab/text",
+      "description": ""
+    },
+    "10:1174": {
+      "id": "10:1174",
+      "key": "71388462af391eb0c8e23bb746c7ac7cb08b9787",
+      "name": "Tag/category",
+      "description": ""
+    },
+    "4:102": {
+      "id": "4:102",
+      "key": "94f9144bfa301a32933250270a13801598141f61",
+      "name": "Button",
+      "description": ""
+    }
+  },
+  "globalVars": {
+    "styles": {
+      "100": [
+        "#F5F4F4"
+      ],
+      "200": [
+        "#DDDBDC"
+      ],
+      "300": [
+        "#737373"
+      ],
+      "500": [
+        "#262626"
+      ],
+      "600": [
+        "#000000"
+      ],
+      "layout_KBR8N3": {
+        "mode": "column",
+        "justifyContent": "flex-end",
+        "sizing": {
+          "horizontal": "fixed",
+          "vertical": "hug"
+        },
+        "dimensions": {
+          "width": 1400
+        }
+      },
+      "white": [
+        "#FFFFFF"
+      ],
+      "layout_1339YQ": {
+        "mode": "column",
+        "alignItems": "center",
+        "alignSelf": "stretch",
+        "sizing": {
+          "horizontal": "fill",
+          "vertical": "hug"
+        }
+      },
+      "layout_OD79XH": {
+        "mode": "row",
+        "justifyContent": "stretch",
+        "alignItems": "stretch",
+        "alignSelf": "stretch",
+        "gap": "4px",
+        "padding": "7px 30px",
+        "sizing": {
+          "horizontal": "fill",
+          "vertical": "hug"
+        }
+      },
+      "layout_MX1MPH": {
+        "mode": "row",
+        "justifyContent": "center",
+        "alignItems": "center",
+        "gap": "4px",
+        "sizing": {
+          "horizontal": "fill",
+          "vertical": "hug"
+        }
+      },
+      "layout_GA96YN": {
+        "mode": "none",
+        "sizing": {
+          "horizontal": "hug",
+          "vertical": "hug"
+        }
+      },
+      "Text/200 - demi": {
+        "fontFamily": "Maison Neue",
+        "fontWeight": 600,
+        "fontSize": 12,
+        "lineHeight": "1.3333333333333333em",
+        "letterSpacing": "1.6666666915019352%",
+        "textAlignHorizontal": "CENTER",
+        "textAlignVertical": "TOP"
+      },
+      "Text/200 underline": {
+        "fontFamily": "Maison Neue",
+        "fontWeight": 400,
+        "fontSize": 12,
+        "lineHeight": "1.3333333333333333em",
+        "letterSpacing": "1.6666666915019352%",
+        "textAlignHorizontal": "CENTER",
+        "textAlignVertical": "TOP"
+      },
+      "layout_O6M1RP": {
+        "mode": "none",
+        "sizing": {
+          "horizontal": "fixed",
+          "vertical": "fixed"
+        },
+        "dimensions": {
+          "width": 14,
+          "height": 14
+        }
+      },
+      "layout_U1BBPC": {
+        "mode": "none",
+        "sizing": {},
+        "locationRelativeToParent": {
+          "x": 0,
+          "y": 0
+        },
+        "dimensions": {
+          "width": 14,
+          "height": 14
+        }
+      },
+      "layout_4JQOJX": {
+        "mode": "none",
+        "sizing": {},
+        "locationRelativeToParent": {
+          "x": 2.19,
+          "y": 7
+        },
+        "dimensions": {
+          "width": 9.63,
+          "height": 0
+        }
+      },
+      "layout_MGFFGX": {
+        "mode": "none",
+        "sizing": {},
+        "locationRelativeToParent": {
+          "x": 7.88,
+          "y": 3.06
+        },
+        "dimensions": {
+          "width": 3.94,
+          "height": 7.88
+        }
+      },
+      "layout_MK6GW1": {
+        "mode": "row",
+        "alignItems": "center",
+        "gap": "12px",
+        "sizing": {
+          "horizontal": "hug",
+          "vertical": "hug"
+        },
+        "position": "absolute",
+        "locationRelativeToParent": {
+          "x": 1313,
+          "y": 7
+        }
+      },
+      "layout_T03IQW": {
+        "mode": "none",
+        "sizing": {
+          "horizontal": "fixed",
+          "vertical": "fixed"
+        },
+        "dimensions": {
+          "width": 21,
+          "height": 15
+        }
+      },
+      "layout_JIQTTW": {
+        "mode": "none",
+        "sizing": {},
+        "locationRelativeToParent": {
+          "x": 0,
+          "y": 0
+        },
+        "dimensions": {
+          "width": 21,
+          "height": 15
+        }
+      },
+      "fill_YXJDYE": [
+        {
+          "type": "GRADIENT_LINEAR",
+          "gradient": "linear-gradient(180deg, rgba(255, 255, 255, 1) 0%, rgba(240, 240, 240, 1) 100%)"
+        }
+      ],
+      "fill_6NZMPX": [
+        {
+          "type": "GRADIENT_LINEAR",
+          "gradient": "linear-gradient(180deg, rgba(208, 47, 68, 1) 0%, rgba(177, 37, 55, 1) 100%)"
+        }
+      ],
+      "layout_J2TIZQ": {
+        "mode": "none",
+        "sizing": {},
+        "locationRelativeToParent": {
+          "x": 0,
+          "y": 0
+        },
+        "dimensions": {
+          "width": 9,
+          "height": 7
+        }
+      },
+      "fill_9LH62D": [
+        {
+          "type": "GRADIENT_LINEAR",
+          "gradient": "linear-gradient(180deg, rgba(70, 70, 127, 1) 0%, rgba(60, 60, 109, 1) 100%)"
+        }
+      ],
+      "layout_R9QD75": {
+        "mode": "none",
+        "sizing": {},
+        "locationRelativeToParent": {
+          "x": 1,
+          "y": 1
+        },
+        "dimensions": {
+          "width": 7,
+          "height": 5
+        }
+      },
+      "Text/200": {
+        "fontFamily": "Maison Neue",
+        "fontWeight": 400,
+        "fontSize": 12,
+        "lineHeight": "1.3333333333333333em",
+        "letterSpacing": "1.6666666915019352%",
+        "textAlignHorizontal": "CENTER",
+        "textAlignVertical": "TOP"
+      },
+      "layout_TT940N": {
+        "mode": "row",
+        "justifyContent": "space-between",
+        "alignItems": "center",
+        "alignSelf": "stretch",
+        "gap": "15px",
+        "padding": "0px 68px",
+        "sizing": {
+          "horizontal": "fill",
+          "vertical": "hug"
+        }
+      },
+      "layout_AY8KIM": {
+        "mode": "row",
+        "sizing": {
+          "horizontal": "hug",
+          "vertical": "hug"
+        }
+      },
+      "layout_BI2JU7": {
+        "mode": "column",
+        "gap": "12px",
+        "padding": "20px 12px",
+        "sizing": {
+          "horizontal": "hug",
+          "vertical": "hug"
+        }
+      },
+      "layout_A170X7": {
+        "mode": "column",
+        "gap": "18px",
+        "padding": "20px 12px 0px",
+        "sizing": {
+          "horizontal": "hug",
+          "vertical": "hug"
+        }
+      },
+      "layout_MDU4AH": {
+        "mode": "none",
+        "sizing": {
+          "horizontal": "fill",
+          "vertical": "fixed"
+        },
+        "dimensions": {
+          "height": 2
+        }
+      },
+      "layout_HYDBVB": {
+        "mode": "row",
+        "justifyContent": "flex-end",
+        "alignItems": "center",
+        "sizing": {
+          "horizontal": "hug",
+          "vertical": "hug"
+        }
+      },
+      "layout_D72NY1": {
+        "mode": "row",
+        "justifyContent": "center",
+        "alignItems": "center",
+        "gap": "10px",
+        "padding": "12px",
+        "sizing": {
+          "horizontal": "hug",
+          "vertical": "hug"
+        }
+      },
+      "layout_X1J6KB": {
+        "mode": "none",
+        "sizing": {
+          "horizontal": "fixed",
+          "vertical": "fixed"
+        },
+        "dimensions": {
+          "width": 16,
+          "height": 16
+        }
+      },
+      "layout_OTDWVZ": {
+        "mode": "none",
+        "sizing": {},
+        "locationRelativeToParent": {
+          "x": 0,
+          "y": 0
+        },
+        "dimensions": {
+          "width": 16,
+          "height": 16
+        }
+      },
+      "layout_8HA86C": {
+        "mode": "none",
+        "sizing": {},
+        "locationRelativeToParent": {
+          "x": 2,
+          "y": 2
+        },
+        "dimensions": {
+          "width": 10.67,
+          "height": 10.67
+        }
+      },
+      "layout_021GMY": {
+        "mode": "none",
+        "sizing": {},
+        "locationRelativeToParent": {
+          "x": 11.1,
+          "y": 11.1
+        },
+        "dimensions": {
+          "width": 2.9,
+          "height": 2.9
+        }
+      },
+      "layout_YM525L": {
+        "mode": "none",
+        "sizing": {},
+        "locationRelativeToParent": {
+          "x": 2.67,
+          "y": 10
+        },
+        "dimensions": {
+          "width": 10.67,
+          "height": 4
+        }
+      },
+      "layout_JTJPJH": {
+        "mode": "none",
+        "sizing": {},
+        "locationRelativeToParent": {
+          "x": 5.33,
+          "y": 2
+        },
+        "dimensions": {
+          "width": 5.33,
+          "height": 5.33
+        }
+      },
+      "layout_OZNMGZ": {
+        "mode": "none",
+        "sizing": {},
+        "locationRelativeToParent": {
+          "x": 5.33,
+          "y": 13.33
+        },
+        "dimensions": {
+          "width": 1.33,
+          "height": 1.33
+        }
+      },
+      "layout_PDT9YE": {
+        "mode": "none",
+        "sizing": {},
+        "locationRelativeToParent": {
+          "x": 12.67,
+          "y": 13.33
+        },
+        "dimensions": {
+          "width": 1.33,
+          "height": 1.33
+        }
+      },
+      "layout_T2YOX4": {
+        "mode": "none",
+        "sizing": {},
+        "locationRelativeToParent": {
+          "x": 0.67,
+          "y": 0.67
+        },
+        "dimensions": {
+          "width": 14.67,
+          "height": 10
+        }
+      },
+      "layout_EFM6V4": {
+        "mode": "none",
+        "sizing": {
+          "horizontal": "fixed",
+          "vertical": "fixed"
+        },
+        "position": "absolute",
+        "locationRelativeToParent": {
+          "x": 636,
+          "y": 21
+        },
+        "dimensions": {
+          "width": 127.62,
+          "height": 14
+        }
+      },
+      "layout_TSG1AN": {
+        "mode": "none",
+        "sizing": {},
+        "locationRelativeToParent": {
+          "x": 49.52,
+          "y": 0
+        },
+        "dimensions": {
+          "width": 12.23,
+          "height": 14
+        }
+      },
+      "layout_S7JYDH": {
+        "mode": "none",
+        "sizing": {},
+        "locationRelativeToParent": {
+          "x": 98.33,
+          "y": 0.01
+        },
+        "dimensions": {
+          "width": 12.45,
+          "height": 13.99
+        }
+      },
+      "layout_YXUOVF": {
+        "mode": "none",
+        "sizing": {},
+        "locationRelativeToParent": {
+          "x": 32.82,
+          "y": 0.03
+        },
+        "dimensions": {
+          "width": 11.03,
+          "height": 13.92
+        }
+      },
+      "layout_6V4JAE": {
+        "mode": "none",
+        "sizing": {},
+        "locationRelativeToParent": {
+          "x": 116.59,
+          "y": 0.07
+        },
+        "dimensions": {
+          "width": 11.04,
+          "height": 13.89
+        }
+      },
+      "layout_QUAMBK": {
+        "mode": "none",
+        "sizing": {},
+        "locationRelativeToParent": {
+          "x": 0,
+          "y": 0.05
+        },
+        "dimensions": {
+          "width": 11.06,
+          "height": 13.88
+        }
+      },
+      "layout_8ZMJLP": {
+        "mode": "none",
+        "sizing": {},
+        "locationRelativeToParent": {
+          "x": 80.2,
+          "y": -0.01
+        },
+        "dimensions": {
+          "width": 13.94,
+          "height": 14.01
+        }
+      },
+      "layout_2K0AY7": {
+        "mode": "none",
+        "sizing": {},
+        "locationRelativeToParent": {
+          "x": 14.91,
+          "y": 0.01
+        },
+        "dimensions": {
+          "width": 14.02,
+          "height": 13.99
+        }
+      },
+      "layout_0IVG7V": {
+        "mode": "none",
+        "sizing": {},
+        "locationRelativeToParent": {
+          "x": 67.05,
+          "y": 0.05
+        },
+        "dimensions": {
+          "width": 10.09,
+          "height": 13.9
+        }
+      },
+      "layout_LCYERT": {
+        "mode": "column",
+        "alignSelf": "stretch",
+        "gap": "8px",
+        "padding": "64px 60px",
+        "sizing": {
+          "horizontal": "fill",
+          "vertical": "hug"
+        }
+      },
+      "layout_NO1NJO": {
+        "mode": "none",
+        "sizing": {
+          "horizontal": "fill",
+          "vertical": "fixed"
+        },
+        "dimensions": {
+          "height": 14
+        }
+      },
+      "layout_2DVUSM": {
+        "mode": "column",
+        "alignSelf": "stretch",
+        "sizing": {
+          "horizontal": "fill",
+          "vertical": "hug"
+        }
+      },
+      "layout_IWEP9F": {
+        "mode": "none",
+        "sizing": {
+          "horizontal": "fill",
+          "vertical": "hug"
+        }
+      },
+      "Display/900 - demi": {
+        "fontFamily": "Maison Neue",
+        "fontWeight": 600,
+        "fontSize": 160,
+        "lineHeight": "1.1em",
+        "textAlignHorizontal": "LEFT",
+        "textAlignVertical": "TOP"
+      },
+      "Display/100": {
+        "fontFamily": "Maison Neue",
+        "fontWeight": 400,
+        "fontSize": 24,
+        "lineHeight": "1.3850000699361165em",
+        "textAlignHorizontal": "LEFT",
+        "textAlignVertical": "TOP"
+      },
+      "layout_ZRH25M": {
+        "mode": "column",
+        "alignSelf": "stretch",
+        "gap": "12px",
+        "padding": "120px 60px",
+        "sizing": {
+          "horizontal": "fill",
+          "vertical": "hug"
+        }
+      },
+      "Display/600 -demi": {
+        "fontFamily": "Maison Neue",
+        "fontWeight": 600,
+        "fontSize": 54,
+        "lineHeight": "1.3333333333333333em",
+        "textAlignHorizontal": "LEFT",
+        "textAlignVertical": "TOP"
+      },
+      "layout_32IW5G": {
+        "mode": "column",
+        "alignItems": "center",
+        "alignSelf": "stretch",
+        "gap": "40px",
+        "sizing": {
+          "horizontal": "fill",
+          "vertical": "hug"
+        }
+      },
+      "layout_WC5O8Z": {
+        "mode": "column",
+        "alignSelf": "stretch",
+        "gap": "120px",
+        "sizing": {
+          "horizontal": "fill",
+          "vertical": "hug"
+        }
+      },
+      "layout_XKVRAJ": {
+        "mode": "row",
+        "justifyContent": "stretch",
+        "alignItems": "stretch",
+        "alignSelf": "stretch",
+        "gap": "24px",
+        "sizing": {
+          "horizontal": "fill",
+          "vertical": "hug"
+        }
+      },
+      "layout_CHVXD4": {
+        "mode": "column",
+        "gap": "20px",
+        "sizing": {
+          "horizontal": "fill",
+          "vertical": "hug"
+        }
+      },
+      "layout_OX2JYR": {
+        "mode": "none",
+        "sizing": {
+          "horizontal": "fill",
+          "vertical": "fixed"
+        },
+        "dimensions": {
+          "height": 413
+        }
+      },
+      "fill_CT4FCD": [
+        {
+          "type": "IMAGE",
+          "imageRef": "53526d2a444fc98f74649b9f01c8b2950081bd21",
+          "scaleMode": "FILL",
+          "objectFit": "cover",
+          "isBackground": false,
+          "imageDownloadArguments": {
+            "needsCropping": false,
+            "requiresImageDimensions": false
+          }
+        }
+      ],
+      "layout_0QHLDR": {
+        "mode": "column",
+        "alignSelf": "stretch",
+        "gap": "12px",
+        "sizing": {
+          "horizontal": "fill",
+          "vertical": "hug"
+        }
+      },
+      "Display/200": {
+        "fontFamily": "Maison Neue",
+        "fontWeight": 400,
+        "fontSize": 32,
+        "lineHeight": "1.25em",
+        "textAlignHorizontal": "LEFT",
+        "textAlignVertical": "TOP"
+      },
+      "layout_S4MQ5S": {
+        "mode": "row",
+        "justifyContent": "center",
+        "alignItems": "center",
+        "gap": "10px",
+        "padding": "4px 20px",
+        "sizing": {
+          "horizontal": "hug",
+          "vertical": "hug"
+        }
+      },
+      "fill_WW3G9H": [
+        {
+          "type": "IMAGE",
+          "imageRef": "7fb638f40a7dc026d72639cbe2727b5d28d998d3",
+          "scaleMode": "FILL",
+          "objectFit": "cover",
+          "isBackground": false,
+          "imageDownloadArguments": {
+            "needsCropping": false,
+            "requiresImageDimensions": false
+          }
+        }
+      ],
+      "fill_JR301A": [
+        {
+          "type": "IMAGE",
+          "imageRef": "1f5a2cc9e0b604efa32662811a16273b79776bdd",
+          "scaleMode": "FILL",
+          "objectFit": "cover",
+          "isBackground": false,
+          "imageDownloadArguments": {
+            "needsCropping": false,
+            "requiresImageDimensions": false
+          }
+        }
+      ],
+      "fill_20VJJL": [
+        {
+          "type": "IMAGE",
+          "imageRef": "44b777b0da0885bdd356293010e68940720b6d9f",
+          "scaleMode": "FILL",
+          "objectFit": "cover",
+          "isBackground": false,
+          "imageDownloadArguments": {
+            "needsCropping": false,
+            "requiresImageDimensions": false
+          }
+        }
+      ],
+      "fill_M18YPY": [
+        {
+          "type": "IMAGE",
+          "imageRef": "1434fd26b2d08509e61dc6fc1dcdbe8c6877eb7d",
+          "scaleMode": "FILL",
+          "objectFit": "cover",
+          "isBackground": false,
+          "imageDownloadArguments": {
+            "needsCropping": false,
+            "requiresImageDimensions": false
+          }
+        }
+      ],
+      "fill_CMV1V6": [
+        {
+          "type": "IMAGE",
+          "imageRef": "65431c24e157ef436333834e9fb7ebdc0a13d16d",
+          "scaleMode": "FILL",
+          "objectFit": "cover",
+          "isBackground": false,
+          "imageDownloadArguments": {
+            "needsCropping": false,
+            "requiresImageDimensions": false
+          }
+        }
+      ],
+      "layout_5NAHR5": {
+        "mode": "row",
+        "justifyContent": "center",
+        "alignItems": "center",
+        "gap": "10px",
+        "padding": "20px 100px",
+        "sizing": {
+          "horizontal": "fixed",
+          "vertical": "hug"
+        },
+        "dimensions": {
+          "width": 240
+        }
+      },
+      "Text/300 - demi": {
+        "fontFamily": "Maison Neue",
+        "fontWeight": 600,
+        "fontSize": 14,
+        "lineHeight": "1.5em",
+        "letterSpacing": "2.999999906335558%",
+        "textAlignHorizontal": "CENTER",
+        "textAlignVertical": "TOP"
+      },
+      "layout_9C4WJA": {
+        "mode": "none",
+        "sizing": {
+          "horizontal": "fill",
+          "vertical": "fixed"
+        },
+        "dimensions": {
+          "height": 225
+        }
+      },
+      "fill_DWWHYQ": [
+        {
+          "type": "IMAGE",
+          "imageRef": "fa9574f90495b9f95996689f94450fe3dc442609",
+          "scaleMode": "FILL",
+          "objectFit": "cover",
+          "isBackground": false,
+          "imageDownloadArguments": {
+            "needsCropping": false,
+            "requiresImageDimensions": false
+          }
+        }
+      ],
+      "layout_I0REPS": {
+        "mode": "column",
+        "gap": "12px",
+        "sizing": {
+          "horizontal": "fill",
+          "vertical": "hug"
+        }
+      },
+      "layout_2RMFY0": {
+        "mode": "none",
+        "sizing": {
+          "horizontal": "fill",
+          "vertical": "fixed"
+        },
+        "dimensions": {
+          "height": 306
+        }
+      },
+      "fill_U8DY0D": [
+        {
+          "type": "IMAGE",
+          "imageRef": "7848c45112aa4fb2dc6e4596aa7747739d702861",
+          "scaleMode": "FILL",
+          "objectFit": "cover",
+          "isBackground": false,
+          "imageDownloadArguments": {
+            "needsCropping": false,
+            "requiresImageDimensions": false
+          }
+        }
+      ],
+      "fill_D7FWLL": [
+        {
+          "type": "IMAGE",
+          "imageRef": "fbaa6cc1b6cee223a0c34ad52db8efdbaa955fae",
+          "scaleMode": "FILL",
+          "objectFit": "cover",
+          "isBackground": false,
+          "imageDownloadArguments": {
+            "needsCropping": false,
+            "requiresImageDimensions": false
+          }
+        }
+      ],
+      "fill_1DVRXF": [
+        {
+          "type": "IMAGE",
+          "imageRef": "324d795eb2bb6b4e581d284d2c1fd50bb22d322d",
+          "scaleMode": "FILL",
+          "objectFit": "cover",
+          "isBackground": false,
+          "imageDownloadArguments": {
+            "needsCropping": false,
+            "requiresImageDimensions": false
+          }
+        }
+      ],
+      "layout_MOJBA8": {
+        "mode": "column",
+        "alignSelf": "stretch",
+        "gap": "32px",
+        "padding": "90px 60px",
+        "sizing": {
+          "horizontal": "fill",
+          "vertical": "hug"
+        }
+      },
+      "layout_NLAVN7": {
+        "mode": "column",
+        "alignItems": "center",
+        "alignSelf": "stretch",
+        "padding": "40px 72px 0px",
+        "sizing": {
+          "horizontal": "fill",
+          "vertical": "hug"
+        }
+      },
+      "layout_5AS4J4": {
+        "mode": "row",
+        "alignSelf": "stretch",
+        "sizing": {
+          "horizontal": "fill",
+          "vertical": "hug"
+        }
+      },
+      "layout_CJERRP": {
+        "mode": "column",
+        "gap": "20px",
+        "padding": "20px",
+        "sizing": {
+          "horizontal": "fill",
+          "vertical": "hug"
+        }
+      },
+      "Text/400 - demi": {
+        "fontFamily": "Maison Neue",
+        "fontWeight": 600,
+        "fontSize": 16,
+        "lineHeight": "1.5em",
+        "letterSpacing": "1.2500000186264515%",
+        "textAlignHorizontal": "LEFT",
+        "textAlignVertical": "TOP"
+      },
+      "layout_0B24PC": {
+        "mode": "column",
+        "alignSelf": "stretch",
+        "gap": "10px",
+        "sizing": {
+          "horizontal": "fill",
+          "vertical": "hug"
+        }
+      },
+      "Text/300": {
+        "fontFamily": "Maison Neue",
+        "fontWeight": 400,
+        "fontSize": 14,
+        "lineHeight": "1.1999999455043249em",
+        "letterSpacing": "9.999999829701014%",
+        "textAlignHorizontal": "LEFT",
+        "textAlignVertical": "TOP"
+      },
+      "layout_DVUDCL": {
+        "mode": "row",
+        "padding": "20px",
+        "sizing": {
+          "horizontal": "hug",
+          "vertical": "hug"
+        }
+      },
+      "layout_3KMXNA": {
+        "mode": "row",
+        "alignItems": "center",
+        "gap": "10px",
+        "padding": "18px 15px",
+        "sizing": {
+          "horizontal": "fixed",
+          "vertical": "hug"
+        },
+        "dimensions": {
+          "width": 388
+        }
+      },
+      "layout_XU7U3S": {
+        "mode": "row",
+        "gap": "10px",
+        "padding": "14.5px 14px",
+        "sizing": {
+          "horizontal": "hug",
+          "vertical": "hug"
+        }
+      },
+      "layout_L8LZA0": {
+        "mode": "none",
+        "sizing": {
+          "horizontal": "fixed",
+          "vertical": "fixed"
+        },
+        "dimensions": {
+          "width": 24,
+          "height": 24
+        }
+      },
+      "layout_3EPQPD": {
+        "mode": "none",
+        "sizing": {},
+        "locationRelativeToParent": {
+          "x": 0,
+          "y": 0
+        },
+        "dimensions": {
+          "width": 24,
+          "height": 24
+        }
+      },
+      "layout_KPZ6J1": {
+        "mode": "none",
+        "sizing": {},
+        "locationRelativeToParent": {
+          "x": 3.75,
+          "y": 12
+        },
+        "dimensions": {
+          "width": 16.5,
+          "height": 0
+        }
+      },
+      "layout_FQF9U6": {
+        "mode": "none",
+        "sizing": {},
+        "locationRelativeToParent": {
+          "x": 13.5,
+          "y": 5.25
+        },
+        "dimensions": {
+          "width": 6.75,
+          "height": 13.5
+        }
+      },
+      "layout_OVTAAY": {
+        "mode": "column",
+        "alignItems": "center",
+        "alignSelf": "stretch",
+        "gap": "16px",
+        "padding": "16px 0px",
+        "sizing": {
+          "horizontal": "fill",
+          "vertical": "hug"
+        }
+      },
+      "layout_1ZKJSZ": {
+        "mode": "row",
+        "justifyContent": "center",
+        "alignSelf": "stretch",
+        "gap": "24px",
+        "sizing": {
+          "horizontal": "fill",
+          "vertical": "hug"
+        }
+      }
+    }
+  }
+}

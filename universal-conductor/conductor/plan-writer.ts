@@ -1,84 +1,88 @@
-/**
- * Plan Writer (Phase 1.5)
- * 
- * Converts technical internal_plan.json into user-friendly narrative (build_plan.md).
- * Uses a template-based approach for deterministic output, enriched with LLM summaries if needed.
- */
-
+import { GoogleGenerativeAI } from "@google/generative-ai";
 import * as fs from "fs";
 import * as path from "path";
 import { logger } from "./utils/logger.js";
-import type { InternalPlan, Flow } from "./flow-mapper.js";
+import type { InternalPlan } from "./flow-mapper.js";
+
+const genAI = new GoogleGenerativeAI(process.env.GOOGLE_API_KEY || "");
 
 export class PlanWriter {
+    private llm: any;
 
-    async generate(fileKey: string, plan: InternalPlan, userDescription: string): Promise<string> {
-        logger.action("Phase 1.5: Generating Narrative Plan");
+    constructor() {
+        const apiKey = process.env.GOOGLE_API_KEY;
+        if (apiKey) {
+            this.llm = genAI.getGenerativeModel({
+                model: "gemini-2.5-flash-lite",
+            });
+        }
+    }
 
-        const markdown = this.buildMarkdown(plan, userDescription);
+    async generate(fileKey: string, plan: InternalPlan, userDescription: string, userRequirements: any): Promise<string> {
+        logger.action("Phase 1.5: Generating Agentic User Plan");
 
-        // Save to artifacts directory (this is what the UI will read)
+        // 1. Build the prompt for the Architecture Plan
+        const prompt = `You are an expert AI Software Architect.
+Create a clean, structured implementation plan based on the user's request and the technical analysis.
+
+USER REQUEST:
+"${userDescription}"
+
+TECHNICAL ANALYSIS:
+${JSON.stringify({
+            flows: plan.flows.map(f => ({
+                name: f.name,
+                phase: f.buildPriority,
+                features: f.provides,
+                screens: f.frames
+            })),
+            stack: userRequirements.techStack
+        }, null, 2)}
+
+TASK:
+Write a "Project Implementation Plan" in Markdown.
+Target Audience: A pragmatic developer ("vibe coder") who wants to see the roadmap clearly.
+
+STRUCTURE:
+1. **Executive Summary**: 1-2 sentences on what we are building.
+2. **Architecture Overview**: Brief bullet points on the stack (${userRequirements.techStack.frontend.framework}) and key technical decisions.
+3. **Phased Build Roadmap**: Group the flows by phase. For each phase:
+   - Clear Heading (e.g., "Phase 1: Foundation")
+   - Bullet points of what will be built and *why* (value/function).
+   - Mention key screens involved.
+4. **Conclusion**: A brief "Ready to build" statement.
+
+TONE: Helpful, clear, technical but accessible. Avoid corporate speak or "PM fluff". 
+OUTPUT: Pure Markdown.
+`;
+
+        // 2. Generate content
+        let markdown = "";
+        try {
+            const result = await this.llm.generateContent(prompt);
+            markdown = result.response.text();
+        } catch (error) {
+            logger.error("Failed to generate agentic plan, falling back to static template", error);
+            markdown = this.fallbackBuildMarkdown(plan, userDescription);
+        }
+
+        // 3. Save to artifacts
         this.savePlanArtifact(fileKey, markdown);
 
         return markdown;
     }
 
-    private buildMarkdown(plan: InternalPlan, userDescription: string): string {
+    private fallbackBuildMarkdown(plan: InternalPlan, userDescription: string): string {
+        // ... (Original Code for fallback) ...
         const timestamp = new Date().toLocaleString();
-
-        let md = `# Build Plan: ${userDescription}\n\n`;
-        md += `> Generated on ${timestamp}\n\n`;
-
-        md += `## 🏗️ Execution Strategy\n`;
-        md += `We have analyzed your Figma design and identified **${plan.flows.length} distinct flows**. `;
-        md += `We will build these iteratively, starting from the foundation and moving to complex features.\n\n`;
-
-        md += `## 🚀 Build Sequence\n\n`;
-
-        // specific icons for flow types
-        const icons: Record<string, string> = {
-            'auth': '🔐',
-            'design': '🎨',
-            'nav': '🧭',
-            'cart': '🛒',
-            'product': '🛍️',
-            'profile': '👤',
-            'admin': '🛡️',
-            'default': '📦'
-        };
-
+        let md = `# Build Plan: ${userDescription}\n\n> Generated on ${timestamp}\n\n`;
+        md += `## 🏗️ Execution Strategy\nWe have identified **${plan.flows.length} distinct flows**.\n\n`;
         plan.flows.sort((a, b) => a.buildPriority - b.buildPriority).forEach(flow => {
-            const icon = this.getIconForFlow(flow.id, icons);
-            md += `### ${icon} Phase ${flow.buildPriority}: ${flow.name}\n`;
-
-            if (flow.dependencies.length > 0) {
-                md += `*Depends on: ${flow.dependencies.map(d => `\`${d}\``).join(', ')}*\n\n`;
-            }
-
-            md += `**Goal:** Implement ${flow.provides.join(', ')}.\n\n`;
-
-            md += `**Frames to Build:**\n`;
-            flow.frames.forEach(frame => {
-                md += `- [ ] **${frame}**\n`;
-            });
-            md += `\n---\n\n`;
+            md += `### Phase ${flow.buildPriority}: ${flow.name}\n`;
+            md += `**Goal:** ${flow.provides.join(', ')}.\n`;
+            md += `**Frames:** ${flow.frames.join(', ')}\n\n`;
         });
-
-        md += `## 🧩 Reusable Components\n`;
-        md += `The following components were detected across multiple frames and will be built as shared components:\n\n`;
-
-        plan.explicitComponents.forEach(comp => {
-            md += `- **${comp.name}** (Used in ${comp.usedInFrames} frames)\n`;
-        });
-
         return md;
-    }
-
-    private getIconForFlow(id: string, icons: Record<string, string>): string {
-        for (const key in icons) {
-            if (id.includes(key)) return icons[key];
-        }
-        return icons['default'];
     }
 
     private savePlanArtifact(fileKey: string, content: string) {
@@ -86,7 +90,6 @@ export class PlanWriter {
         if (!fs.existsSync(outputDir)) {
             fs.mkdirSync(outputDir, { recursive: true });
         }
-
         const filePath = path.join(outputDir, `build_plan_${fileKey}.md`);
         fs.writeFileSync(filePath, content);
         logger.success(`Narrative plan saved: ${filePath}`);

@@ -1,0 +1,5 @@
+[2026-02-04T08:43:35.082Z] [ACTION] Phase 1: Flow Mapping
+[2026-02-04T08:43:35.085Z] [INFO] Loaded skeleton: Fashion E-commerce Website (Community)
+[2026-02-04T08:43:35.086Z] [INFO] Found 16 frames
+[2026-02-04T08:43:35.087Z] [INFO] Detected 2 reusable components
+[2026-02-04T08:43:35.089Z] [INFO] Analyzing flows with LLM...

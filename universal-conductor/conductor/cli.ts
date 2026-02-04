@@ -8,6 +8,18 @@ import { exec } from 'child_process';
 import { promisify } from 'util';
 import * as path from 'path';
 import { fileURLToPath } from 'url';
+import { readFileSync, existsSync } from 'fs';
+import { config } from 'dotenv';
+
+// Load environment variables
+config();
+
+// Phase 1 Components
+import { FlowMapper } from './flow-mapper.js';
+import { PlanWriter } from './plan-writer.js';
+
+// Phase 2 Components
+import { Orchestrator } from './orchestrator.js';
 
 const execAsync = promisify(exec);
 const __filename = fileURLToPath(import.meta.url);
@@ -35,90 +47,99 @@ async function runCommand(cmd: string, cwd: string = projectRoot) {
     }
 }
 
-switch (command) {
-    case 'ingest':
-        const fileKey = args[0];
-        if (!fileKey) {
-            console.error('❌ Error: Missing Figma file key');
-            console.log('Usage: conductor ingest <figma-file-key>');
-            process.exit(1);
-        }
-        await runCommand(`npx tsx scripts/ingest-figma.ts ${fileKey}`);
-        console.log('\n✅ Ingestion complete!');
-        console.log(`📂 Check: context-layer/cache/figma-${fileKey}/`);
-        break;
+async function main() {
+    switch (command) {
+        case 'ingest':
+            const ingestKey = args[0];
+            if (!ingestKey) {
+                console.error('❌ Error: Missing Figma file key');
+                console.log('Usage: conductor ingest <figma-file-key>');
+                process.exit(1);
+            }
+            await runCommand(`npx tsx scripts/ingest-figma.ts ${ingestKey}`);
+            console.log('\n✅ Ingestion complete!');
+            break;
 
-    case 'plan':
-        const planFileKey = args[0];
-        if (!planFileKey) {
-            console.error('❌ Error: Missing Figma file key');
-            console.log('Usage: conductor plan <figma-file-key>');
-            process.exit(1);
-        }
-        console.log('🔄 Phase 1: Generating plan...');
-        await runCommand(`npx tsx -e "
-            import { Planner } from './conductor/planner.js';
-            const planner = new Planner();
-            const plan = await planner.analyze('${planFileKey}');
-            const planPath = await planner.saveMasterPlan(plan);
-            console.log('✅ Plan saved to:', planPath);
-        "`);
-        break;
+        case 'plan':
+            const planFileKey = args[0];
+            const promptIndex = args.indexOf('--prompt');
+            const userPrompt = promptIndex !== -1 ? args[promptIndex + 1] : "Web application based on design";
 
-    case 'build':
-        console.log('🚧 Phase 2: Build not yet implemented');
-        console.log('💡 This will use orchestrator.ts to execute the plan');
-        break;
+            if (!planFileKey) {
+                console.error('❌ Error: Missing Figma file key');
+                console.log('Usage: conductor plan <figma-file-key> --prompt "User description"');
+                process.exit(1);
+            }
 
-    case 'full':
-        const fullFileKey = args[0];
-        if (!fullFileKey) {
-            console.error('❌ Error: Missing Figma file key');
-            console.log('Usage: conductor full <figma-file-key>');
-            process.exit(1);
-        }
-        console.log('🚀 Running full pipeline...\n');
+            try {
+                // 1. Load User Requirements
+                const reqPath = path.resolve(process.cwd(), 'context-layer/cache/user_requirements.json');
+                if (!existsSync(reqPath)) {
+                    throw new Error("Requirements not found. Run Phase 0.5 first (or ensure default requirements exist).");
+                }
+                const userRequirements = JSON.parse(readFileSync(reqPath, 'utf-8'));
 
-        // Phase 0: Ingest
-        console.log('📥 Phase 0: Ingesting Figma...');
-        await runCommand(`npx tsx scripts/ingest-figma.ts ${fullFileKey}`);
+                console.log(`\n🔄 Phase 1: Generating Internal Plan (Flow Mapping) for ${planFileKey}...`);
+                const mapper = new FlowMapper();
+                const internalPlan = await mapper.analyze(planFileKey, userRequirements);
 
-        // Phase 1: Plan
-        console.log('\n🧠 Phase 1: Generating plan...');
-        await runCommand(`npx tsx -e "
-            import { Planner } from './conductor/planner.js';
-            const planner = new Planner();
-            const plan = await planner.analyze('${fullFileKey}');
-            const planPath = await planner.saveMasterPlan(plan);
-            console.log('✅ Plan saved to:', planPath);
-        "`);
+                console.log('\n📝 Phase 1.5: Writing User Plan...');
+                const writer = new PlanWriter();
+                await writer.generate(planFileKey, internalPlan, userPrompt, userRequirements);
 
-        console.log('\n🎉 Full pipeline complete!');
-        break;
+                console.log('\n✅ Planning Phase Complete!');
+            } catch (error) {
+                console.error("❌ Planning Failed:", error);
+                process.exit(1);
+            }
+            break;
 
-    case 'help':
-    default:
-        console.log(`
+        case 'build':
+            const buildFileKey = args[0];
+            if (!buildFileKey) {
+                console.error('❌ Error: Missing Figma file key');
+                console.log('Usage: conductor build <figma-file-key>');
+                process.exit(1);
+            }
+
+            console.log(`\n🚧 Phase 2: Orchestrating Build for ${buildFileKey}...`);
+            try {
+                // Note: Orchestrator needs to be refactored to support new plan format first!
+                // This is a placeholder for the next step.
+                const orchestrator = new Orchestrator(buildFileKey);
+                await orchestrator.execute();
+            } catch (error) {
+                console.error("❌ Build Failed:", error);
+                process.exit(1);
+            }
+            break;
+
+        case 'full':
+            console.log("Full pipeline not yet fully connected. Run steps individually.");
+            break;
+
+        case 'help':
+        default:
+            console.log(`
 📚 Available Commands:
 
   conductor ingest <file-key>
     → Phase 0: Fetch and cache Figma design data
     
-  conductor plan <file-key>
-    → Phase 1: Generate master plan from cached data
+  conductor plan <file-key> --prompt "Description"
+    → Phase 1: Generate plans (Direct Execution - Fast & Robust)
     
   conductor build <file-key>
-    → Phase 2: Execute the plan (coming soon)
-    
-  conductor full <file-key>
-    → Run complete pipeline (ingest → plan → build)
+    → Phase 2: Execute the build
     
   conductor help
     → Show this help message
-
-Examples:
-  conductor ingest mpUju8jQNgo3YvulsV63mR
-  conductor full mpUju8jQNgo3YvulsV63mR
 `);
-        break;
+            break;
+    }
 }
+
+main().catch(err => {
+    console.error("Fatal Error:", err);
+    process.exit(1);
+});

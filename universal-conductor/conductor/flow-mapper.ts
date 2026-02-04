@@ -221,54 +221,50 @@ export class FlowMapper {
         skeleton: SkeletonData,
         frames: Array<{ id: string; name: string }>,
         components: Array<{ name: string; id: string; usedInFrames: number }>,
-        userRequirements: any
+        userRequirements: any,
+        userInput: string = ""
     ): string {
-        return `You are a technical architect. Analyze this Figma design structure and group frames into semantic flows.
+        return `You are a Senior Technical Architect. Analyze this Figma design structure and User Intent to create a structured build plan.
 
-PROJECT CONTEXT:
-- User Description: "${userRequirements.description || 'Web application'}"
-- Project Type: ${userRequirements.projectType}
-- Tech Stack: ${JSON.stringify(userRequirements.techStack)}
+INPUT CONTEXT:
+1. USER INTENT (The "North Star"):
+   "${userInput}"
+   - Requirements: ${JSON.stringify(userRequirements)}
 
-FRAMES FOUND:
-${frames.map(f => `- ${f.name} (${f.id})`).join('\n')}
+2. FIGMA ARCHITECTURE:
+   - Frames: ${frames.map(f => `- ${f.name} (${f.id})`).join('\n')}
+   - Reusable Components: ${components.map(c => `- ${c.name} (${c.usedInFrames} uses)`).join('\n')}
 
-REUSABLE COMPONENTS DETECTED:
-${components.map(c => `- ${c.name} (used in ${c.usedInFrames} frames)`).join('\n')}
-
-STRUCTURE (Skeleton):
-${JSON.stringify(skeleton, null, 2).substring(0, 5000)}... (truncated)
+3. RAW SKELETON SNIPPET:
+   ${JSON.stringify(skeleton, null, 2).substring(0, 5000)}... (truncated)
 
 TASK:
-Group these frames into semantic user flows. Consider:
-1. Common naming patterns (Login/Signup → Auth flow)
-2. Similar component usage (frames with same header/footer)
-3. User journey logic (Browse → Detail → Cart → Checkout)
-4. Dependencies (Auth must come before Profile)
+Map these frames into logical "User Flows" for development.
+- Group related frames (e.g. Login + Signup -> "Auth Flow")
+- Determine dependencies (e.g. "Checkout" depends on "Cart" and "Auth")
+- Set build priority (Foundation first, then core features)
+- IGNORE frames marked as skipped in requirements: ${JSON.stringify(userRequirements.framesToSkip || [])}
 
 OUTPUT FORMAT (strict JSON):
 {
   "flows": [
     {
-      "id": "auth",  // lowercase, no spaces
-      "name": "Authentication",  // Human readable
-      "frames": ["Login", "Signup"],  // Frame names
+      "id": "auth",
+      "name": "Authentication",
+      "frames": ["Login", "Signup"],
       "frameIds": ["6:1", "6:2"],
-      "buildPriority": 1,  // Lower = build first
-      "dependencies": [],  // Flow IDs this depends on
+      "buildPriority": 1,
+      "dependencies": [],
       "provides": ["user session", "authentication state"]
-    },
-    ...
+    }
   ]
 }
 
 RULES:
-- Assign buildPriority based on dependencies (independent flows = 1)
 - Keep flow IDs short and descriptive
 - List what each flow "provides" for other flows
-- If frames look like design docs (Typography, Icons), mention in separate flow with low priority
-
-Generate the flow mapping now:`;
+- Ensure every visible frame is assigned to a Flow
+- Respect the User Intent in your grouping logic`;
     }
 
     /**

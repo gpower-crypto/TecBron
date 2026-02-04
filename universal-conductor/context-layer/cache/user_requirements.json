@@ -1,0 +1,26 @@
+{
+    "projectType": "frontend-only",
+    "description": "E-commerce fashion website frontend",
+    "techStack": {
+        "frontend": {
+            "framework": "react-vite",
+            "styling": "tailwind",
+            "uiLibrary": "shadcn"
+        },
+        "backend": null
+    },
+    "criticalDecisions": {
+        "auth": {
+            "provider": "custom-jwt"
+        },
+        "payments": null,
+        "emailService": null
+    },
+    "schemaApproach": "none",
+    "framesToSkip": [
+        "Typography",
+        "Color Palette",
+        "Icons",
+        "License"
+    ]
+}

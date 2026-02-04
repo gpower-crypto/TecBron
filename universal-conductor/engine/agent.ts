@@ -4,37 +4,55 @@
  */
 
 import { createReactAgent } from "@langchain/langgraph/prebuilt";
-import { ChatAnthropic } from "@langchain/anthropic";
 import { createTools as createProjectTools } from "./tools.js";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import { ChatGoogleGenerativeAI } from "@langchain/google-genai";
 import { tool, StructuredTool } from "@langchain/core/tools";
 import { z } from "zod";
 import * as path from "path";
+import { logger } from "../conductor/utils/logger.js";
 
 export class EngineAgent {
     private agent: any;
     private figmaClient: Client | null = null;
     private initialized: boolean = false;
     private outputDir: string;
-    private model: ChatAnthropic;
+    private model: ChatGoogleGenerativeAI;
+    private lastCallTime: number = 0;
+    private minDelayMs: number = 5000; // 5 second delay between API calls
 
     constructor(outputDir: string) {
         this.outputDir = outputDir;
-        this.model = new ChatAnthropic({
-            modelName: "claude-3-5-sonnet-20240620",
-            temperature: 0
+        const apiKey = process.env.GOOGLE_API_KEY || "AIzaSyC6DuIr546Gibqfz4XI1Vir5GyvBvtA8_Y";
+        if (!apiKey) {
+            throw new Error("GOOGLE_API_KEY or GEMINI_API_KEY not found in environment variables");
+        }
+        this.model = new ChatGoogleGenerativeAI({
+            model: "gemini-2.5-flash-lite",
+            temperature: 0,
+            apiKey: apiKey
         });
+    }
+
+    private async rateLimit() {
+        const now = Date.now();
+        const timeSinceLastCall = now - this.lastCallTime;
+        if (timeSinceLastCall < this.minDelayMs) {
+            const delay = this.minDelayMs - timeSinceLastCall;
+            console.log(`⏱️  Rate limiting: waiting ${delay}ms...`);
+            await new Promise(resolve => setTimeout(resolve, delay));
+        }
+        this.lastCallTime = Date.now();
     }
 
     private async initialize() {
         if (this.initialized) return;
 
         const projectTools = createProjectTools(this.outputDir);
-        const figmaTools = await this.getFigmaTools();
 
         // Use a broad type to avoid Zod schema mismatch issues in the array
-        const allTools: StructuredTool[] = [...projectTools, ...figmaTools];
+        const allTools: StructuredTool[] = [...projectTools];
 
         this.agent = createReactAgent({
             llm: this.model,
@@ -47,6 +65,9 @@ export class EngineAgent {
     async run(task: string, context: { registry?: string[]; fileKey?: string } = {}) {
         await this.initialize();
 
+        // Rate limit to avoid overwhelming API
+        await this.rateLimit();
+
         console.log(`🤖 Engine Agent starting task: ${task}`);
 
         const systemPrompt = this.buildSystemPrompt(context);
@@ -56,16 +77,41 @@ export class EngineAgent {
             { role: "user", content: task }
         ];
 
-        try {
-            const result = await this.agent.invoke({
-                messages: inputMessages,
-            });
+        let retries = 3;
+        let attempt = 0;
 
-            const lastMessage = result.messages[result.messages.length - 1];
-            return lastMessage.content;
-        } catch (error) {
-            console.error("Engine Agent Error:", error);
-            throw error;
+        while (attempt < retries) {
+            try {
+                const result = await this.agent.invoke({
+                    messages: inputMessages,
+                });
+
+                const journeyData = {
+                    task: task.substring(0, 50),
+                    fullJourney: result.messages.map((m: any) => ({
+                        role: typeof m.getType === 'function' ? m.getType() : (m._getType ? m._getType() : m.constructor.name),
+                        content: m.content,
+                        tool_calls: m.tool_calls
+                    }))
+                };
+                logger.info(`Journey: ${JSON.stringify(journeyData, null, 2)}`);
+
+                const lastMessage = result.messages[result.messages.length - 1];
+                return lastMessage.content;
+            } catch (error: any) {
+                attempt++;
+                console.warn(`Engine Agent attempt ${attempt} failed:`, error.message);
+
+                if (attempt >= retries) {
+                    console.error("Engine Agent failed after all retries.");
+                    throw error;
+                }
+
+                // Exponential backoff: 2s, 4s, 8s
+                const delay = Math.pow(2, attempt) * 1000;
+                console.log(`Waiting ${delay}ms before retry...`);
+                await new Promise(resolve => setTimeout(resolve, delay));
+            }
         }
     }
 
@@ -105,7 +151,7 @@ When building UI, use the existing "Bricks" from the registry whenever possible 
         }
 
         // Bridge Phase 1 MCP tools to LangChain tools
-        const serverPath = path.resolve(process.cwd(), "context-layer/figma-mcp.ts");
+        const serverPath = path.resolve(process.cwd(), "context-layer/fs-mcp.ts");
 
         const transport = new StdioClientTransport({
             command: "npx",
@@ -139,7 +185,8 @@ When building UI, use the existing "Bricks" from the registry whenever possible 
                 );
             });
         } catch (error) {
-            console.error("Failed to connect to Figma MCP:", error);
+            console.warn("⚠️ Figma MCP connection failed. Figma tools will be disabled.");
+            console.warn("   The Orchestrator will handle Figma fetching with caching.");
             return [];
         }
     }
