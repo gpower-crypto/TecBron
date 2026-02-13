@@ -13,7 +13,7 @@ export class PlanWriter {
         const apiKey = process.env.GOOGLE_API_KEY;
         if (apiKey) {
             this.llm = genAI.getGenerativeModel({
-                model: "gemini-2.5-flash-lite",
+                model: "gemini-3-flash-preview",
             });
         }
     }

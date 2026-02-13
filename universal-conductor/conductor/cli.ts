@@ -98,15 +98,21 @@ async function main() {
             const buildFileKey = args[0];
             if (!buildFileKey) {
                 console.error('❌ Error: Missing Figma file key');
-                console.log('Usage: conductor build <figma-file-key>');
+                console.log('Usage: conductor build <figma-file-key> [--output <output-dir>]');
                 process.exit(1);
+            }
+
+            // Check for --output flag to resume from existing build
+            const outputIndex = args.indexOf('--output');
+            const outputDir = outputIndex !== -1 ? args[outputIndex + 1] : undefined;
+
+            if (outputDir) {
+                console.log(`\n🔄 Resuming build from: ${outputDir}`);
             }
 
             console.log(`\n🚧 Phase 2: Orchestrating Build for ${buildFileKey}...`);
             try {
-                // Note: Orchestrator needs to be refactored to support new plan format first!
-                // This is a placeholder for the next step.
-                const orchestrator = new Orchestrator(buildFileKey);
+                const orchestrator = new Orchestrator(buildFileKey, outputDir);
                 await orchestrator.execute();
             } catch (error) {
                 console.error("❌ Build Failed:", error);
@@ -125,13 +131,14 @@ async function main() {
 
   conductor ingest <file-key>
     → Phase 0: Fetch and cache Figma design data
-    
+
   conductor plan <file-key> --prompt "Description"
     → Phase 1: Generate plans (Direct Execution - Fast & Robust)
-    
-  conductor build <file-key>
+
+  conductor build <file-key> [--output <output-dir>]
     → Phase 2: Execute the build
-    
+    → Use --output to resume from an existing build directory
+
   conductor help
     → Show this help message
 `);

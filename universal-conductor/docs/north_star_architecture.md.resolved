@@ -1,0 +1,532 @@
+# Universal Conductor: North Star Architecture
+**Version:** 3.0 FINAL  
+**Date:** 2026-01-03  
+**Status:** Production Blueprint - The Definitive Guide
+
+---
+
+## 0. Core Insight (The Foundation of Everything)
+
+> **"Planning maps the WHAT (flows). Building discovers the HOW (components)."**
+
+**What This Means:**
+- Phase 1 (Planning): Semantic flow mapping - WHO uses WHAT screens, in what ORDER (Auth → Browse → Purchase)
+- Phase 4 (Building): Agentic component extraction + assembly - Build primitives → components → pages
+
+**What We DO NOT Do:**
+- ❌ Predict all components upfront (impossible at depth-3)
+- ❌ Build pages top-to-bottom without hierarchy
+- ❌ Leave routing to chance
+- ❌ Trust assumptions about what was created
+
+---
+
+## 1. The 4 Roles (Brain, Legs, Eyes, Memory)
+
+| Role | Type | Implementation | Responsibility |
+|------|------|----------------|----------------|
+| **Brain (Orchestrator)** | Deterministic | Custom TypeScript (~300 lines) | State machine: decides "what's next", manages registry, coordinates phases |
+| **Legs (Engine)** | Agentic | LangGraph `createReactAgent` | ReAct loop: writes code, runs checks, self-corrects |
+| **Eyes (Librarian)** | Deterministic | MCP Server + Figma API | Surgical context: fetches specific nodes on-demand |
+| **Memory (Registry)** | Deterministic | JSON file `.build-registry.json` | Tracks built components, pages, routes, failures |
+
+---
+
+## 2. The Complete Pipeline (8 Phases)
+
+### Phase 0: Ingestion
+**Goal:** Cache lightweight structure  
+**Strategy:** Depth-3 fetch (1 API call)  
+**Output:** [structure.json](file:///c:/Users/Mohan%20Krishna/.gemini/antigravity/scratch/universal-conductor/context-layer/cache/figma-mpUju8jQNgo3YvulsV63mR/structure.json), `styles.json`, [full-simplified-data.json](file:///c:/Users/Mohan%20Krishna/.gemini/antigravity/scratch/universal-conductor/context-layer/cache/figma-mpUju8jQNgo3YvulsV63mR/full-simplified-data.json)
+
+```bash
+Figma file → depth=3 API call → Strip vectors/images → Cache
+```
+
+---
+
+### Phase 0.5: User Intent (Optional Conversational Agent)
+**Goal:** Understand project scope  
+**Output:**  [user_requirements.json](file:///c:/Users/Mohan%20Krishna/.gemini/antigravity/scratch/universal-conductor/context-layer/cache/user_requirements.json)
+
+```json
+{
+  "projectType": "fullstack",
+  "techStack": { "frontend": "nextjs", "backend": "api-routes", "db": "postgresql" },
+  "auth": "nextauth",
+  "payments": "stripe",
+  "framesToSkip": ["Typography", "Icons"]
+}
+```
+
+---
+
+### Phase 1: Flow Mapping (Internal Planning)
+**Goal:** Semantic grouping + build order  
+**Agentic:** ✅ Yes (LLM)  
+**Input:** Depth-3 cache + user requirements  
+**Output:** `internal_plan.json`
+
+```json
+{
+  "flows": [
+    {
+      "id": "auth",
+      "name": "Authentication",
+      "frames": ["Login", "Signup"],
+      "frameIds": ["6:1", "6:2"],
+      "buildPriority": 1,
+      "dependencies": [],
+      "provides": ["user session"]
+    }
+  ],
+  "buildOrder": ["auth", "browse", "purchase"],
+  "explicitComponents": [
+    { "name": "Header", "id": "4:69", "usedInFrames": 8 },
+    { "name": "Footer", "id": "4:595", "usedInFrames": 6 }
+  ]
+}
+```
+
+**What Flow Mapper Does:**
+- ✅ Groups frames by semantic purpose
+- ✅ Detects explicit component instances (Header/Footer)
+- ✅ Determines dependency order
+- ❌ **Does NOT** predict mini-components (Buttons, Inputs)
+- ❌ **Does NOT** infer database schema
+- ❌ **Does NOT** map API routes
+
+---
+
+### Phase 1.5: User-Facing Plan Generation
+**Goal:** Narrative explanation for user approval  
+**Output:** `build_plan.md`
+
+---
+
+### Phase 2: Foundation Setup
+**Goal:** Scaffold shell + install primitives  
+**Agentic:** ✅ Yes (for robustness)
+
+```typescript
+// Orchestrator triggers Engine:
+await engine.run(`
+  1. Initialize Vite + React + Tailwind
+  2. Write components.json (non-interactive)
+  3. npm install (shadcn dependencies)
+  4. npx shadcn-ui add button input card badge separator label -y
+  5. Create src/App.tsx (with React Router setup)
+  6. Create src/main.tsx
+`);
+```
+
+**Critical Addition (MISSING FROM CURRENT):**
+After foundation, Orchestrator must:
+```typescript
+// Create routing shell
+await engine.run(`
+  Create src/App.tsx with React Router:
+  - Import { Routes, Route, BrowserRouter }
+  - Add placeholder routes for all flows from internal_plan.json
+  - Example: <Route path="/login" element={<LoginPage />} />
+`);
+```
+
+**Registry Update:**
+```json
+{
+  "completedFlows": ["foundation_setup"],
+  "components": {
+    "Button": { "name": "Button", "filePath": "src/components/ui/button.tsx", "type": "PRIMITIVE" },
+    "Input": { "name": "Input", "filePath": "src/components/ui/input.tsx", "type": "PRIMITIVE" }
+  },
+  "routes": [
+    { "path": "/login", "component": "LoginPage", "status": "STUB" },
+    { "path": "/signup", "component": "SignupPage", "status": "STUB" }
+  ]
+}
+```
+
+---
+
+### Phase 4: Iterative Builder (THE CORE)
+
+**Goal:** Build pages hierarchically (Primitives → Composition → Assembly)  
+**Depth Strategy:** UNLIMITED per frame  
+**Discovery Method:** Agentic Deduction (LLM-driven)
+
+#### Step 4.1: Agentic Deduction (The "Brain" Analyzes)
+
+Before building, the Orchestrator delegates a **Discovery Task** to the Agent. Instead of brittle hardcoded rules, the Agent uses its vision/reasoning to deduce the component structure.
+
+```typescript
+async function buildFrame(flow: Flow, frameName: string, frameId: string) {
+  // 1. Fetch deep data (eyes)
+  const deepData = await fetchDeepNode(frameId);
+  
+  // 2. AGENTIC DEDUCTION (The "Brain" decides)
+  // Instead of isButtonLike(), we ask the LLM:
+  const analysis = await agent.deduceHierarchy(deepData, registry.getExisting());
+  /* 
+    The Agent looks at the nodes and returns:
+    {
+      requiredPrimitives: ["shadcn/button", "shadcn/input"],
+      newComponents: [
+        { id: "102:45", name: "ProductCard", elements: ["Image", "PriceTag", "AddToCartButton"] }
+      ],
+      suggestedLayout: { name: "MainSidebarLayout", id: "4:12" }
+    }
+  */
+  
+  // 3. Hierarchical Execution
+  // [Primitives -> Components -> Page]
+}
+```
+
+**Why Agentic Discovery wins:**
+- ✅ **Context Awareness:** Understands that a "Rectangle with text" is a "Submit Button" in one frame but a "Tab Indicator" in another.
+- ✅ **Intent Recognition:** Can identify "ghost components" that aren't officially Figma components but serve a clear reusable purpose.
+- ✅ **Resiliency:** Handles varied design styles that programmatic heuristics would miss.
+
+#### Step 4.2: Build Reusable Component (Engine Delegation)
+
+```typescript
+async function buildComponent(spec: ComponentSpec, frameData: FigmaNode) {
+  const prompt = `
+Build the '${spec.name}' component.
+
+CONTEXT:
+- This is a REUSABLE composite component.
+- Figma Node ID: ${spec.id}
+- It uses these existing primitives/components: ${spec.uses.join(", ")}
+- File path: src/components/${spec.name}.tsx
+
+DESIGN SPEC:
+${JSON.stringify(spec.spec, null, 2)}
+
+INSTRUCTIONS:
+1. Import required components/primitives from registry
+2. Match the layout from spec
+3. Use Tailwind for styling
+4. Export as default
+
+RETURN (JSON):
+{ "id": "${spec.id}", "filePath": "...", "exports": "...", "imports": ["..."] }
+`;
+
+  const result = await engine.run(prompt, {
+    fileKey: this.fileKey,
+    registry: Object.keys(this.registry.components)
+  });
+  
+  // CRITICAL: Parse structured response (not assumption!)
+  const parsed = parseEngineResponse(result);
+  
+  registry.components[spec.id] = {
+    id: spec.id,
+    name: spec.name,
+    filePath: parsed.filePath,
+    type: "COMPONENT",
+    dependencies: spec.uses
+  };
+}
+```
+
+#### Step 4.3: Build Page (Engine Assembly)
+
+```typescript
+async function buildPage(frameName: string, deepData: FigmaNode, analysis: FrameAnalysis) {
+  const prompt = `
+Build the '${frameName}' page.
+
+CONTEXT:
+- Available components: ${analysis.newComponents.map(m => m.name).join(", ")}
+- Available primitives: ${analysis.requiredPrimitives.join(", ")}
+- Layout: ${analysis.layout || "None"}
+
+DESIGN SPEC (${deepData.id}):
+${JSON.stringify(deepData).substring(0, 10000)}
+
+INSTRUCTIONS:
+1. Create file: src/pages/${frameName}.tsx
+2. Import components from registry
+3. Assemble the page using the identified components
+4. If layout detected, wrap in <${analysis.layout}>
+
+RETURN (JSON):
+{ "id": "${deepData.id}", "filePath": "...", "route": "...", "componentsUsed": ["..."] }
+`;
+
+  const result = await engine.run(prompt);
+  const parsed = parseEngineResponse(result);
+  
+  registry.pages[deepData.id] = {
+    id: deepData.id,
+    name: frameName,
+    filePath: parsed.filePath,
+    route: parsed.route,
+    componentsUsed: parsed.componentsUsed
+  };
+}
+```
+
+#### Step 4.4: Update Routing (Orchestrator Post-Processing)
+
+```typescript
+async function updateRouting(frameName: string, flow: Flow) {
+  // Read current App.tsx
+  const appTsx = fs.readFileSync("src/App.tsx", "utf-8");
+  
+  // Determine route path
+  const routePath = deriveRoutePath(frameName, flow);
+  // e.g., Login → "/login", ProductDetail → "/product/:id"
+  
+  // Check if route already exists
+  if (!appTsx.includes(routePath)) {
+    await engine.run(`
+      Update src/App.tsx:
+      - Import ${frameName}Page from 'src/pages/${frameName}'
+      - Add route: <Route path="${routePath}" element={<${frameName}Page />} />
+    `);
+  }
+  
+  registry.routes.push({
+    path: routePath,
+    component: frameName,
+    flow: flow.id,
+    status: "ACTIVE"
+  });
+}
+```
+
+---
+
+### Phase 5: Registry Feedback Loop (CRITICAL FIX)
+
+**Problem:** Current implementation ASSUMES what was created  
+**Solution:** Engine returns structured data
+
+#### Engine Response Schema
+
+```typescript
+interface EngineResponse {
+  success: boolean;
+  filesCreated: string[];  // ["src/components/LoginForm.tsx", "src/pages/Login.tsx"]
+  exports: {
+    id: string; // The Figma Node ID
+    name: string;
+    type: "component" | "page" | "util";
+    path: string;
+  }[];
+  errors?: string[];
+}
+```
+
+#### Updated Tool: `finish_task`
+
+Add a new tool to the Engine:
+
+```typescript
+const finishTask = tool(
+  async ({ filesCreated, exports }) => {
+    // Validation
+    for (const file of filesCreated) {
+      if (!fs.existsSync(file)) {
+        return `Error: Claimed to create ${file} but it doesn't exist`;
+      }
+    }
+    return "Task completed successfully";
+  },
+  {
+    name: "finish_task",
+    description: "Call this when task is complete. Report all files created and exports.",
+    schema: z.object({
+      filesCreated: z.array(z.string()),
+      exports: z.array(z.object({
+        id: z.string(),
+        name: z.string(),
+        type: z.enum(["component", "page", "util"]),
+        path: z.string()
+      }))
+    })
+  }
+);
+```
+
+---
+
+## 3. Updated Orchestrator Flow (Complete)
+
+```typescript
+class Orchestrator {
+  async execute() {
+    // Phase 2: Foundation
+    await this.ensureFoundation();
+    await this.setupRouting(); // NEW!
+    
+    // Phase 4: Build loop
+    for (const flowId of this.plan.buildOrder) {
+      const flow = this.plan.flows.find(f => f.id === flowId);
+      
+      for (let i = 0; i < flow.frames.length; i++) {
+        const frameName = flow.frames[i];
+        const frameId = flow.frameIds[i];
+        
+        // 1. Fetch deep (eyes)
+        const deepData = await this.fetchDeepNode(frameId);
+        
+        // 2. AGENTIC DEDUCTION (The "Brain" decides)
+        // Agent analyzes deep nodes and returns required hierarchy
+        const analysis = await this.agent.deduceHierarchy(deepData);
+        
+        // 3. Build Foundational Primitives (if missing)
+        for (const primitive of analysis.requiredPrimitives) {
+          if (!this.registry.components[primitive]) {
+            await this.ensurePrimitive(primitive);
+          }
+        }
+        
+        // 4. Build Reusable Components (hierarchically)
+        for (const component of analysis.newComponents) {
+          if (!this.registry.components[component.id]) {
+            await this.buildComponent(component, deepData);
+          }
+        }
+        
+        // 5. Build page (assembly)
+        await this.buildPage(frameName, deepData, analysis);
+        
+        // 6. Update routing (NEW!)
+        await this.updateRouting(frameName, flow);
+      }
+      
+      this.registry.completedFlows.push(flowId);
+      this.saveRegistry();
+    }
+  }
+}
+```
+
+---
+
+## 4. The Memory System (Enhanced Registry)
+
+```json
+{
+  "completedFlows": ["foundation_setup", "auth"],
+  "completedFrames": ["6:1", "6:2"],
+  "failedFrames": [],
+  "inProgress": { "flow": null, "frame": null },
+  
+  "components": {
+    "102:45": {
+      "id": "102:45",
+      "name": "LoginForm",
+      "filePath": "src/components/LoginForm.tsx",
+      "type": "COMPONENT",
+      "dependencies": ["Button", "Input"],
+      "built": true
+    },
+    "4:69": {
+      "id": "4:69",
+      "name": "Header",
+      "filePath": "src/components/Header.tsx",
+      "type": "EXPLICIT",
+      "built": true
+    }
+  },
+  
+  "pages": {
+    "6:1": {
+      "id": "6:1",
+      "name": "Login",
+      "filePath": "src/pages/Login.tsx",
+      "route": "/login",
+      "componentsUsed": ["102:45", "4:69", "4:595"],
+      "flow": "auth",
+      "built": true
+    }
+  },
+  
+  "routes": [
+    { "path": "/login", "component": "Login", "flow": "auth", "status": "ACTIVE" },
+    { "path": "/signup", "component": "Signup", "flow": "auth", "status": "ACTIVE" }
+  ]
+}
+```
+
+---
+
+## 5. Key Differences from Previous (What We Fixed)
+
+| Issue | Old | New (North Star) |
+|-------|-----|------------------|
+| **Component Discovery** | Agentic guessing | **Agentic Deduction** (LLM-driven per frame) |
+| **Build Order** | Frame-by-frame flat | **Hierarchical**: primitives → components → pages |
+| **Routing** | ❌ Not handled | ✅ Explicitly managed by Orchestrator |
+| **Registry Truth** | Assumptions | ✅ Engine returns structured data via `finish_task` |
+| **Layout Detection** | ❌ Missed | ✅ Detected agentically, applied via wrapping |
+| **Progress Tracking** | Frames only | ✅ Components + Pages + Routes |
+
+---
+
+## 6. The Complete Stack
+
+```
+Frontend Output:
+  src/
+    components/
+      ui/              # shadcn primitives
+      Header.tsx       # Explicit components
+      Footer.tsx
+      LoginForm.tsx    # Discovered molecules
+      ProductCard.tsx
+    pages/
+      Login.tsx        # Assembled from molecules
+      ProductDetail.tsx
+    App.tsx            # React Router with all routes
+    main.tsx
+
+Backend (if fullstack):
+  app/
+    api/
+      auth/route.ts
+      products/route.ts
+
+Shared:
+  shared/
+    schema.ts          # Drizzle types
+    routes.ts          # API contract
+```
+
+---
+
+## 7. Execution Timeline (16-frame app)
+
+```
+Phase 0: Ingestion           → 5 seconds (1 API call)
+Phase 1: Flow Mapping        → 10 seconds (LLM call)
+Phase 1.5: Plan Writing      → 5 seconds (LLM call)
+Phase 2: Foundation          → 60 seconds (npm install)
+Phase 4: Build (16 frames)   → ~20 min
+  - Frame 1 (Login):         → 2 min (builds LoginForm, Login page)
+  - Frame 2 (Signup):        → 30s (reuses LoginForm)
+  - Frame 3-16:              → Average 1 min each (increasing reuse)
+  
+Total: ~22 minutes
+```
+
+---
+
+## 8. Success Criteria
+
+✅ Every page is accessible via a route  
+✅ No hardcoded component paths (registry drives imports)  
+✅ Components built before pages that use them  
+✅ Registry reflects ACTUAL files created (not assumptions)  
+✅ Header/Footer used via layout wrappers (not duplicated)  
+✅ Can resume from any failure (checkpointing)
+
+---
+
+**This is the North Star. All implementation decisions reference this document.**

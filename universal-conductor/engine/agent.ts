@@ -9,6 +9,7 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { ChatGoogleGenerativeAI } from "@langchain/google-genai";
 import { tool, StructuredTool } from "@langchain/core/tools";
+import { SystemMessage, HumanMessage } from "@langchain/core/messages";
 import { z } from "zod";
 import * as path from "path";
 import { logger } from "../conductor/utils/logger.js";
@@ -20,7 +21,7 @@ export class EngineAgent {
     private outputDir: string;
     private model: ChatGoogleGenerativeAI;
     private lastCallTime: number = 0;
-    private minDelayMs: number = 5000; // 5 second delay between API calls
+    private minDelayMs: number = 2000; // 2 second delay between API calls
 
     constructor(outputDir: string) {
         this.outputDir = outputDir;
@@ -29,7 +30,7 @@ export class EngineAgent {
             throw new Error("GOOGLE_API_KEY or GEMINI_API_KEY not found in environment variables");
         }
         this.model = new ChatGoogleGenerativeAI({
-            model: "gemini-2.5-flash-lite",
+            model: "gemini-3-flash-preview",
             temperature: 0,
             apiKey: apiKey
         });
@@ -57,6 +58,7 @@ export class EngineAgent {
         this.agent = createReactAgent({
             llm: this.model,
             tools: allTools,
+            messageModifier: `You are a code generation assistant. Complete the task efficiently and call finish_task when done. Do not run verification commands like 'ls' or 'cat' unless absolutely necessary.`
         });
 
         this.initialized = true;
@@ -72,9 +74,11 @@ export class EngineAgent {
 
         const systemPrompt = this.buildSystemPrompt(context);
 
+        // Combine system prompt with task for ReAct agent compatibility
+        const combinedTask = `${systemPrompt}\n\n---\n\n${task}`;
+
         const inputMessages = [
-            { role: "system", content: systemPrompt },
-            { role: "user", content: task }
+            new HumanMessage(combinedTask)
         ];
 
         let retries = 3;
@@ -84,6 +88,8 @@ export class EngineAgent {
             try {
                 const result = await this.agent.invoke({
                     messages: inputMessages,
+                }, {
+                    recursionLimit: 150  // Allow complex components to complete (increased from 50)
                 });
 
                 const journeyData = {
@@ -97,6 +103,16 @@ export class EngineAgent {
                 logger.info(`Journey: ${JSON.stringify(journeyData, null, 2)}`);
 
                 const lastMessage = result.messages[result.messages.length - 1];
+
+                // Handle array content (from Gemini) - extract text
+                if (Array.isArray(lastMessage.content)) {
+                    const textParts = lastMessage.content
+                        .filter((part: any) => part.type === 'text')
+                        .map((part: any) => part.text)
+                        .join('\n');
+                    return textParts;
+                }
+
                 return lastMessage.content;
             } catch (error: any) {
                 attempt++;
@@ -119,25 +135,54 @@ export class EngineAgent {
         const registry = context.registry ? context.registry.join(", ") : "none";
         const fileKey = context.fileKey || "unknown";
 
-        return `You are an expert Fullstack Engineer specialized in Next.js, Tailwind CSS, shadcn/ui, and Drizzle ORM.
+        return `You are an expert Fullstack Engineer specialized in React, Vite, Tailwind CSS, shadcn/ui, and TypeScript.
 Your goal is to implement the requested task with high quality, ensuring the code follows best practices and is type-safe.
 
 **Project Context:**
-- **Framework:** Next.js (App Router)
+- **Framework:** Vite + React + React Router (NOT Next.js)
 - **Styling:** Tailwind CSS + shadcn/ui
-- **Database:** Drizzle ORM
 - **Figma File Key:** ${fileKey}
 - **Bricks in the Bucket (Existing Components):** ${registry}
 
 **Your Workflow:**
 1. **Analyze:** Understand the task and existing code.
-2. **Execute:** Write the necessary files.
-3. **Verify:** Run type-checks or build commands if necessary.
-4. **Reflect:** If errors occur, fix them iteratively.
+2. **Execute:** Write the necessary files using write_file tool.
+3. **Finish:** Call finish_task when all files are written. DO NOT run verification commands like 'ls' or 'cat' after writing files.
 
-**Figma Access:**
-You have tools to fetch design data. Always use the provided File Key (${fileKey}) when calling figma tools. 
-If a task mentions a Node ID, use figma_fetch_node with the fileKey and nodeId.
+**IMPORTANT:** Once you've written all required files, immediately call finish_task. Do not verify or inspect your work - trust that the files were written correctly.
+
+**CRITICAL RULES:**
+
+**1. Framework-Specific Code:**
+- ❌ NEVER use Next.js imports (next/image, next/link, next/router)
+- ✅ USE standard React patterns:
+  - Images: <img src="..." alt="..." /> (NOT Next.js Image)
+  - Links: <Link to="..."> from react-router-dom (NOT next/link)
+  - Routing: useNavigate() from react-router-dom (NOT next/router)
+
+**2. Modern React Imports:**
+- ❌ DO NOT import React unnecessarily: import React from 'react';
+- ✅ Only import what you use: import { useState, useEffect } from 'react';
+- Exception: Only import React if using React.* APIs directly
+
+**3. shadcn/ui Component Dependencies:**
+**CRITICAL: Before using ANY shadcn component, you MUST:**
+1. Check if it exists in the "Bricks in the Bucket" registry above
+2. If NOT in registry, call install_shadcn_component tool FIRST
+3. Only use components you've explicitly installed or that exist in registry
+
+Common components that need explicit installation:
+- radio-group (for color/size pickers)
+- avatar (for user profiles)
+- pagination (for lists)
+- toast (for notifications)
+
+**4. File Naming:**
+- Use PascalCase without spaces: ProductDetail.tsx (NOT "Product Detail.tsx")
+- Remove all spaces from filenames automatically
+
+**Design Data:**
+All necessary design data from Figma is provided directly in the task context. DO NOT attempt to fetch additional data - everything you need is already included in the prompt.
 
 Always use relative paths from the project root.
 When building UI, use the existing "Bricks" from the registry whenever possible to maintain consistency and reduce duplication.`;

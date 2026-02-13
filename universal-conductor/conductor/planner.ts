@@ -111,7 +111,7 @@ export class Planner {
 
     this.figmaApiKey = figmaApiKey;
     const genAI = new GoogleGenerativeAI(googleApiKey);
-    this.llm = genAI.getGenerativeModel({ model: "gemini-2.5-flash-lite" });
+    this.llm = genAI.getGenerativeModel({ model: "gemini-3-flash-preview" });
   }
 
 

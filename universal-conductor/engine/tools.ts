@@ -14,7 +14,16 @@ export function createTools(outputDir: string) {
 
     const writeFile = tool(
         async ({ filePath, content }) => {
-            const fullPath = path.join(absoluteOutputDir, filePath);
+            // Sanitize filename: remove spaces, ensure proper casing
+            const sanitizedPath = filePath
+                .split('/')
+                .map(segment => {
+                    // Remove spaces from filename/directory names
+                    return segment.replace(/\s+/g, '');
+                })
+                .join('/');
+
+            const fullPath = path.join(absoluteOutputDir, sanitizedPath);
             const dir = path.dirname(fullPath);
 
             if (!fs.existsSync(dir)) {
@@ -22,7 +31,12 @@ export function createTools(outputDir: string) {
             }
 
             fs.writeFileSync(fullPath, content, "utf-8");
-            return `Successfully wrote file to ${filePath}`;
+
+            // Warn if path was changed
+            if (sanitizedPath !== filePath) {
+                return `Successfully wrote file to ${sanitizedPath} (sanitized from: ${filePath})`;
+            }
+            return `Successfully wrote file to ${sanitizedPath}`;
         },
         {
             name: "write_file",

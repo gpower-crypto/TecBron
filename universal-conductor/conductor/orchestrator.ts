@@ -60,17 +60,25 @@ export class Orchestrator {
     private agent: EngineAgent;
     private figmaApiKey: string;
 
-    constructor(fileKey: string) {
+    constructor(fileKey: string, outputDir?: string) {
         this.fileKey = fileKey;
-        this.outputDir = path.resolve(process.cwd(), "output");
-        this.registryPath = path.join(this.outputDir, `.build-registry-${fileKey}.json`);
 
-        // Load Internal Plan
-        const planPath = path.join(this.outputDir, `internal_plan_${fileKey}.json`);
+        // Load Internal Plan from default output directory
+        const defaultOutputDir = path.resolve(process.cwd(), "output");
+        const planPath = path.join(defaultOutputDir, `internal_plan_${fileKey}.json`);
         if (!fs.existsSync(planPath)) {
             throw new Error(`Internal Plan not found at ${planPath}. Run 'conductor plan' first.`);
         }
         this.plan = JSON.parse(fs.readFileSync(planPath, "utf-8"));
+
+        // If no custom output directory provided, create a versioned one for the build
+        if (!outputDir) {
+            const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, -5);
+            this.outputDir = path.resolve(process.cwd(), `output-${timestamp}`);
+        } else {
+            this.outputDir = path.resolve(process.cwd(), outputDir);
+        }
+        this.registryPath = path.join(this.outputDir, `.build-registry-${fileKey}.json`);
 
         // Initialize Registry
         this.registry = this.loadRegistry();
@@ -87,6 +95,7 @@ export class Orchestrator {
 
     async execute() {
         logger.action("Phase 2: Build Orchestration");
+        logger.info(`📂 Output Directory: ${this.outputDir}`);
         console.log(`Goals: ${this.plan.flows.length} flows, ${this.plan.buildOrder.length} phases`);
 
         // Phase 3: Foundation (Implicit first step)
@@ -117,7 +126,12 @@ export class Orchestrator {
                     continue;
                 }
 
-                await this.buildFrame(flow, frameName, frameId);
+                try {
+                    await this.buildFrame(flow, frameName, frameId);
+                } catch (error) {
+                    logger.error(`⚠️  Frame ${frameName} failed. Continuing with next frame...`);
+                    // Frame is already marked as failed in buildFrame, continue with next frame
+                }
             }
 
             // Mark flow as complete
@@ -127,6 +141,10 @@ export class Orchestrator {
         }
 
         logger.success("🏆 All flows built successfully!");
+
+        // Final step: Wire all routes in App.tsx
+        await this.wireRoutesInApp();
+
         await this.agent.close();
     }
 
@@ -144,24 +162,64 @@ export class Orchestrator {
             fs.mkdirSync(projectPath, { recursive: true });
         }
 
+        // Setup shared node_modules to avoid reinstalling for each build
+        const sharedNodeModules = path.resolve(process.cwd(), ".shared-node-modules");
+        const targetNodeModules = path.join(this.outputDir, "node_modules");
+
         try {
             await this.agent.run(`
                 Initialize a modern React + Vite + Tailwind CSS project structure.
-                
+
                 STEPS:
-                1. Ensure 'package.json' exists with react, react-dom, tailwindcss, class-variance-authority, clsx, tailwind-merge, lucide-react.
-                2. Install dependencies (npm install).
+                1. Ensure 'package.json' exists with react, react-dom, react-router-dom, tailwindcss, class-variance-authority, clsx, tailwind-merge, lucide-react, vite, @vitejs/plugin-react.
+                2. SKIP npm install - node_modules will be symlinked from shared location.
                 3. Configure 'tailwind.config.js' and 'postcss.config.js'.
-                
-                4. OPTIMIZED SHADCN SETUP (Non-Interactive):
+                4. Create 'vite.config.ts' with React plugin configuration.
+                5. Create 'tsconfig.json' with proper TypeScript configuration for Vite + React.
+
+                6. OPTIMIZED SHADCN SETUP (Non-Interactive):
                    a) Create 'components.json' with standard defaults (cssVariables: true, baseColor: slate).
                    b) Create 'src/lib/utils.ts' (standard cn helper).
-                   c) RUN COMMAND: 'npx shadcn-ui@latest add button input card badge separator label -y' 
+                   c) RUN COMMAND: 'npx shadcn-ui@latest add button input card badge separator label -y'
                       (This acts as the batch installation of UI Primitives).
-                
-                5. Create 'src/index.css' with Tailwind directives (and @layer base for shadcn).
-                6. Create 'src/App.tsx' and 'src/main.tsx'.
+
+                7. Create 'src/index.css' with Tailwind directives (and @layer base for shadcn).
+                8. Create 'src/main.tsx' (Vite entry point that renders App).
+                9. Create 'index.html' (Vite HTML template with script tag for main.tsx).
+                10. Create basic 'src/App.tsx' with React Router (will be updated with routes later).
             `, { fileKey: this.fileKey });
+
+            // Setup shared node_modules after foundation files are created
+            if (!fs.existsSync(sharedNodeModules)) {
+                logger.info("  Installing dependencies in shared location (one-time setup)...");
+                fs.mkdirSync(path.dirname(sharedNodeModules), { recursive: true });
+
+                // Run npm install in output dir first, then move to shared location
+                const { execSync } = await import('child_process');
+                execSync('npm install', {
+                    cwd: this.outputDir,
+                    stdio: 'inherit'
+                });
+
+                // Move node_modules to shared location
+                const currentNodeModules = path.join(this.outputDir, 'node_modules');
+                if (fs.existsSync(currentNodeModules)) {
+                    fs.renameSync(currentNodeModules, sharedNodeModules);
+                }
+            }
+
+            // Create symlink to shared node_modules
+            if (!fs.existsSync(targetNodeModules)) {
+                logger.info("  Linking to shared node_modules...");
+                if (process.platform === 'win32') {
+                    // Windows: use junction instead of symlink (doesn't require admin)
+                    const { execSync } = await import('child_process');
+                    execSync(`mklink /J "${targetNodeModules}" "${sharedNodeModules}"`, { stdio: 'inherit' });
+                } else {
+                    // Unix: use symlink
+                    fs.symlinkSync(sharedNodeModules, targetNodeModules, 'dir');
+                }
+            }
 
             this.registry.completedFlows.push("foundation_setup");
 
@@ -185,8 +243,16 @@ export class Orchestrator {
         }
     }
 
-    private async buildFrame(flow: Flow, frameName: string, frameId: string) {
-        logger.info(`  🔨 Building Frame: ${frameName} (${frameId})`);
+    private async buildFrame(flow: Flow, frameName: string, frameId: string, retryCount: number = 0) {
+        const maxRetries = 2;
+        logger.info(`  🔨 Building Frame: ${frameName} (${frameId})${retryCount > 0 ? ` [Retry ${retryCount}/${maxRetries}]` : ''}`);
+
+        // Clear from failed frames if this is a retry
+        if (retryCount === 0 && this.registry.failedFrames.includes(frameId)) {
+            this.registry.failedFrames = this.registry.failedFrames.filter(id => id !== frameId);
+            logger.info(`     🔄 Removing ${frameId} from failed frames list (resuming)...`);
+        }
+
         this.registry.inProgress = { flow: flow.id, frame: frameId };
         this.saveRegistry();
 
@@ -219,7 +285,18 @@ export class Orchestrator {
 
         } catch (error) {
             logger.error(`Failed to build frame ${frameName}`, error);
-            this.registry.failedFrames.push(frameId);
+
+            // Retry logic
+            if (retryCount < maxRetries) {
+                logger.info(`     🔄 Retrying frame ${frameName}...`);
+                return await this.buildFrame(flow, frameName, frameId, retryCount + 1);
+            }
+
+            // Mark as failed after all retries exhausted
+            if (!this.registry.failedFrames.includes(frameId)) {
+                this.registry.failedFrames.push(frameId);
+            }
+            this.registry.inProgress = { flow: null, frame: null };
             this.saveRegistry();
             throw error;
         }
@@ -269,14 +346,28 @@ export class Orchestrator {
         }
 
         try {
+            // Try to extract JSON from markdown code blocks first
+            const markdownMatch = result.match(/```json\s*([\s\S]*?)\s*```/);
+            if (markdownMatch) {
+                const parsed = JSON.parse(markdownMatch[1]);
+                logger.success(`✅ Deduced ${parsed.newComponents?.length || 0} new components`);
+                return parsed;
+            }
+
+            // Fallback to general JSON extraction
             const jsonMatch = result.match(/\{[\s\S]*\}/);
             if (!jsonMatch) {
                 logger.warn("⚠️ Could not parse JSON from deduction result. Using fallback.");
+                logger.info(`   Response preview: ${result.substring(0, 200)}...`);
                 return { requiredPrimitives: [], newComponents: [] };
             }
-            return JSON.parse(jsonMatch[0]);
-        } catch (e) {
-            logger.error("Deduction parse failed", e);
+
+            const parsed = JSON.parse(jsonMatch[0]);
+            logger.success(`✅ Deduced ${parsed.newComponents?.length || 0} new components`);
+            return parsed;
+        } catch (e: any) {
+            logger.error("Deduction parse failed:", e.message);
+            logger.info(`   Response preview: ${result.substring(0, 200)}...`);
             return { requiredPrimitives: [], newComponents: [] };
         }
     }
@@ -438,5 +529,60 @@ export class Orchestrator {
             1. Import '${frameName}Page' from './pages/${frameName}'.
             2. Add <Route path="${routePath}" element={<${frameName}Page />} /> inside <Routes>.
         `, { fileKey: this.fileKey });
+    }
+
+    /**
+     * Wire all routes into App.tsx after build completion
+     */
+    private async wireRoutesInApp() {
+        logger.info("🔗 Wiring all routes in App.tsx...");
+
+        const pages = Object.values(this.registry.pages);
+        if (pages.length === 0) {
+            logger.warn("⚠️ No pages to wire");
+            return;
+        }
+
+        // Generate import statements
+        const imports = pages
+            .map(p => {
+                const componentName = p.name.replace(/[^a-zA-Z0-9]/g, '');
+                const fileName = p.name.replace(/[^a-zA-Z0-9]/g, ' ').trim().replace(/ /g, ' ');
+                return `import ${componentName} from './pages/${fileName}';`;
+            })
+            .join('\n');
+
+        // Generate route elements
+        const routes = pages
+            .map(p => {
+                const componentName = p.name.replace(/[^a-zA-Z0-9]/g, '');
+                return `        <Route path="${p.route}" element={<${componentName} />} />`;
+            })
+            .join('\n');
+
+        // Generate complete App.tsx
+        const appContent = `import React from "react";
+import { BrowserRouter, Routes, Route } from "react-router-dom";
+${imports}
+
+const App = () => {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/" element={<Landing />} />
+${routes}
+      </Routes>
+    </BrowserRouter>
+  );
+};
+
+export default App;
+`;
+
+        // Write App.tsx
+        const appPath = path.join(this.outputDir, 'src/App.tsx');
+        fs.writeFileSync(appPath, appContent);
+
+        logger.success(`✅ Wired ${pages.length} routes in App.tsx`);
     }
 }

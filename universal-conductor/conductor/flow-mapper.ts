@@ -53,7 +53,7 @@ export class FlowMapper {
         if (apiKey) {
             console.log(`Debug: Using API Key starting with ${apiKey.substring(0, 4)}...`);
             this.llm = genAI.getGenerativeModel({
-                model: "gemini-2.5-flash-lite",
+                model: "gemini-3-flash-preview",
                 generationConfig: {
                     temperature: 0.3,
                 }
