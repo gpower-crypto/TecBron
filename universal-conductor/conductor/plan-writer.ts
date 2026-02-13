@@ -12,8 +12,10 @@ export class PlanWriter {
     constructor() {
         const apiKey = process.env.GOOGLE_API_KEY;
         if (apiKey) {
+            // Using Gemini 2.5 Pro for architectural planning
+            // Best for creating structured implementation plans
             this.llm = genAI.getGenerativeModel({
-                model: "gemini-3-flash-preview",
+                model: "gemini-2.5-pro",
             });
         }
     }

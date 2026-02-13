@@ -21,6 +21,9 @@ import { PlanWriter } from './plan-writer.js';
 // Phase 2 Components
 import { Orchestrator } from './orchestrator.js';
 
+// Unified Pipeline
+import { UnifiedPipeline } from './unified-pipeline.js';
+
 const execAsync = promisify(exec);
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -49,6 +52,62 @@ async function runCommand(cmd: string, cwd: string = projectRoot) {
 
 async function main() {
     switch (command) {
+        case 'generate':
+            // UNIFIED COMMAND - Auto-routes to quick or full pipeline
+            const genPromptIndex = args.indexOf('--prompt');
+            const genFileKeyIndex = args.indexOf('--file-key');
+            const forceQuickIndex = args.indexOf('--quick');
+            const forceFullIndex = args.indexOf('--full');
+
+            let genPrompt: string | undefined;
+            let genFileKey: string | undefined;
+
+            if (genPromptIndex !== -1) {
+                genPrompt = args[genPromptIndex + 1];
+            }
+
+            if (genFileKeyIndex !== -1) {
+                genFileKey = args[genFileKeyIndex + 1];
+            }
+
+            // If no flags provided, treat first arg as prompt
+            if (!genPrompt && !genFileKey && args.length > 0 && !args[0].startsWith('--')) {
+                genPrompt = args.join(' ');
+            }
+
+            if (!genPrompt && !genFileKey) {
+                console.error('❌ Error: Must provide either --prompt or --file-key');
+                console.log('Usage:');
+                console.log('  conductor generate --prompt "build a login form"');
+                console.log('  conductor generate --file-key YOUR_FIGMA_FILE_KEY');
+                console.log('  conductor generate "build a login form" (shorthand)');
+                process.exit(1);
+            }
+
+            try {
+                const pipeline = new UnifiedPipeline();
+                const result = await pipeline.execute({
+                    prompt: genPrompt,
+                    figmaFileKey: genFileKey,
+                    forcePipeline: forceQuickIndex !== -1 ? 'quick' : (forceFullIndex !== -1 ? 'full' : undefined)
+                });
+
+                if (result.success) {
+                    console.log('\n✅ Generation Complete!');
+                    console.log(`📂 Output: ${result.outputDir}`);
+                    console.log(`⏱️  Duration: ${(result.duration / 1000).toFixed(1)}s`);
+                    console.log(`🛤️  Pipeline: ${result.pipeline.toUpperCase()}`);
+                } else {
+                    console.error('\n❌ Generation Failed');
+                    console.error(`Error: ${result.metadata.error}`);
+                    process.exit(1);
+                }
+            } catch (error) {
+                console.error('❌ Generation Failed:', error);
+                process.exit(1);
+            }
+            break;
+
         case 'ingest':
             const ingestKey = args[0];
             if (!ingestKey) {
@@ -128,6 +187,24 @@ async function main() {
         default:
             console.log(`
 📚 Available Commands:
+
+  ⚡ UNIFIED PIPELINE (Recommended):
+
+  conductor generate --prompt "your request"
+    → Auto-routes to quick or full pipeline based on complexity
+    → Examples:
+      • conductor generate --prompt "build a login form"
+      • conductor generate --prompt "create a dashboard with charts"
+      • conductor generate "build a button component" (shorthand)
+
+  conductor generate --file-key <figma-file-key>
+    → Generate from Figma design (always uses full pipeline)
+
+  Options:
+    --quick   → Force quick generation (skip planning)
+    --full    → Force full pipeline (with planning)
+
+  📦 LEGACY COMMANDS (Manual Pipeline Steps):
 
   conductor ingest <file-key>
     → Phase 0: Fetch and cache Figma design data

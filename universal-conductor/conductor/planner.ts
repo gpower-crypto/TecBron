@@ -111,7 +111,9 @@ export class Planner {
 
     this.figmaApiKey = figmaApiKey;
     const genAI = new GoogleGenerativeAI(googleApiKey);
-    this.llm = genAI.getGenerativeModel({ model: "gemini-3-flash-preview" });
+    // Using Gemini 2.5 Pro for complex planning and reasoning
+    // Best for analyzing design hierarchy and generating detailed plans
+    this.llm = genAI.getGenerativeModel({ model: "gemini-2.5-pro" });
   }
 
 

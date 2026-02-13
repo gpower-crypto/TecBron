@@ -52,8 +52,10 @@ export class FlowMapper {
 
         if (apiKey) {
             console.log(`Debug: Using API Key starting with ${apiKey.substring(0, 4)}...`);
+            // Using Gemini 2.5 Pro for complex architectural reasoning
+            // Best for analyzing design patterns and planning build order
             this.llm = genAI.getGenerativeModel({
-                model: "gemini-3-flash-preview",
+                model: "gemini-2.5-pro",
                 generationConfig: {
                     temperature: 0.3,
                 }
