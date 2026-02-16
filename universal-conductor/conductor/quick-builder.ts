@@ -23,6 +23,15 @@ export interface QuickBuildRequest {
     prompt: string;
     outputDir?: string;
     skipBaseSetup?: boolean; // If base template already exists
+    sessionId?: string; // For conversation memory - enables iterative refinement
+    onFileGenerated?: (file: { path: string; content: string }) => void;
+}
+
+export interface SandpackFiles {
+    [path: string]: {
+        code: string;
+        hidden?: boolean;
+    };
 }
 
 export interface QuickBuildResult {
@@ -31,6 +40,7 @@ export interface QuickBuildResult {
     filesCreated: string[];
     duration: number; // milliseconds
     error?: string;
+    sandpackFiles?: SandpackFiles; // Files formatted for Sandpack preview
 }
 
 export class QuickBuilder {
@@ -66,10 +76,13 @@ export class QuickBuilder {
             }
 
             // Step 2: Direct generation (no planning)
-            const filesCreated = await this.generateCode(request.prompt);
+            const filesCreated = await this.generateCode(request);
 
             // Step 3: Post-generation validation (optional)
             await this.validateGenerated();
+
+            // Step 4: Format files for Sandpack preview
+            const sandpackFiles = this.formatForSandpack();
 
             const duration = Date.now() - startTime;
 
@@ -79,7 +92,8 @@ export class QuickBuilder {
                 success: true,
                 outputDir: this.outputDir,
                 filesCreated,
-                duration
+                duration,
+                sandpackFiles
             };
 
         } catch (error: any) {
@@ -99,7 +113,7 @@ export class QuickBuilder {
     }
 
     /**
-     * Ensure base project template exists
+     * Ensure base project template exists by copying from base-project/
      */
     private async ensureBaseProject() {
         const packageJsonPath = path.join(this.outputDir, "package.json");
@@ -111,42 +125,23 @@ export class QuickBuilder {
 
         logger.info("📦 Setting up base project template...");
 
+        // Path to the static base-project template
+        const baseProjectPath = path.resolve(process.cwd(), "base-project");
+
         // Check for shared node_modules to avoid reinstalling
         const sharedNodeModules = path.resolve(process.cwd(), ".shared-node-modules");
         const targetNodeModules = path.join(this.outputDir, "node_modules");
 
         try {
-            // Create base project structure
-            await this.agent.run(`
-                Initialize a minimal React + Vite + Tailwind CSS project.
-
-                REQUIRED FILES:
-                1. package.json - with react, react-dom, react-router-dom, tailwindcss, class-variance-authority, clsx, tailwind-merge, lucide-react, vite, @vitejs/plugin-react
-                2. vite.config.ts - React plugin configuration
-                3. tsconfig.json - TypeScript config for Vite + React
-                4. tailwind.config.js - Tailwind configuration
-                5. postcss.config.js - PostCSS configuration
-                6. src/index.css - Tailwind directives + shadcn base styles
-                7. src/main.tsx - Vite entry point
-                8. index.html - Vite HTML template
-                9. src/App.tsx - Basic React Router setup (BrowserRouter, Routes, Route)
-                10. components.json - shadcn/ui configuration (standard defaults)
-                11. src/lib/utils.ts - Standard cn() helper function
-
-                IMPORTANT:
-                - DO NOT run npm install (will be handled separately)
-                - Use modern React patterns (no unnecessary React imports)
-                - Set up React Router with basic structure
-                - Configure shadcn with cssVariables: true, baseColor: slate
-
-                Call finish_task when all files are created.
-            `, { fileKey: "quick-build" });
+            // Copy all files from base-project to output directory
+            logger.info("  Copying base project files...");
+            this.copyDirectory(baseProjectPath, this.outputDir);
 
             // Link to shared node_modules if available, otherwise install
             if (fs.existsSync(sharedNodeModules)) {
                 logger.info("  Linking to shared node_modules...");
                 if (process.platform === 'win32') {
-                    execSync(`mklink /J "${targetNodeModules}" "${sharedNodeModules}"`, { stdio: 'inherit' });
+                    execSync(`mklink /J "${targetNodeModules}" "${sharedNodeModules}"`, { stdio: 'pipe' });
                 } else {
                     fs.symlinkSync(sharedNodeModules, targetNodeModules, 'dir');
                 }
@@ -162,19 +157,22 @@ export class QuickBuilder {
 
                     // Re-link
                     if (process.platform === 'win32') {
-                        execSync(`mklink /J "${targetNodeModules}" "${sharedNodeModules}"`, { stdio: 'inherit' });
+                        execSync(`mklink /J "${targetNodeModules}" "${sharedNodeModules}"`, { stdio: 'pipe' });
                     } else {
                         fs.symlinkSync(sharedNodeModules, targetNodeModules, 'dir');
                     }
                 }
             }
 
-            // Install core shadcn primitives
-            logger.info("  Installing core shadcn components...");
-            execSync('npx shadcn-ui@latest add button input card badge separator label -y', {
-                cwd: this.outputDir,
-                stdio: 'pipe' // Suppress output
-            });
+            // Install core shadcn primitives (only on first setup)
+            const uiDir = path.join(this.outputDir, "src", "components", "ui");
+            if (!fs.existsSync(uiDir)) {
+                logger.info("  Installing core shadcn components...");
+                execSync('npx shadcn-ui@latest add button input card badge separator label -y', {
+                    cwd: this.outputDir,
+                    stdio: 'pipe' // Suppress output
+                });
+            }
 
             logger.success("✅ Base project ready");
 
@@ -185,14 +183,40 @@ export class QuickBuilder {
     }
 
     /**
+     * Recursively copy a directory
+     */
+    private copyDirectory(src: string, dest: string) {
+        // Create destination directory if it doesn't exist
+        if (!fs.existsSync(dest)) {
+            fs.mkdirSync(dest, { recursive: true });
+        }
+
+        const entries = fs.readdirSync(src, { withFileTypes: true });
+
+        for (const entry of entries) {
+            const srcPath = path.join(src, entry.name);
+            const destPath = path.join(dest, entry.name);
+
+            if (entry.isDirectory()) {
+                this.copyDirectory(srcPath, destPath);
+            } else {
+                fs.copyFileSync(srcPath, destPath);
+            }
+        }
+    }
+
+    /**
      * Generate code directly from prompt (no planning)
      */
-    private async generateCode(prompt: string): Promise<string[]> {
+    private async generateCode(request: QuickBuildRequest): Promise<string[]> {
         logger.info("🔨 Generating code...");
 
-        const enhancedPrompt = this.buildEnhancedPrompt(prompt);
+        const enhancedPrompt = this.buildEnhancedPrompt(request.prompt);
 
-        await this.agent.run(enhancedPrompt, { fileKey: "quick-build" });
+        await this.agent.run(enhancedPrompt, {
+            fileKey: "quick-build",
+            sessionId: request.sessionId
+        });
 
         // Scan output directory for created files
         const filesCreated = this.scanCreatedFiles();
@@ -297,6 +321,73 @@ Build exactly what was requested - no more, no less.
             if (error.stdout) {
                 const errorLines = error.stdout.split('\n').slice(0, 10); // Show first 10 errors
                 errorLines.forEach((line: string) => logger.warn(`   ${line}`));
+            }
+        }
+    }
+
+    /**
+     * Format generated files for Sandpack in-browser preview
+     * Sandpack requires files in a specific format with paths starting with /
+     */
+    private formatForSandpack(): SandpackFiles {
+        const files: SandpackFiles = {};
+
+        // Read config files
+        const configFiles = [
+            { diskPath: "package.json", sandpackPath: "/package.json" },
+            { diskPath: "index.html", sandpackPath: "/index.html" },
+            { diskPath: "vite.config.ts", sandpackPath: "/vite.config.ts", hidden: true },
+            { diskPath: "tsconfig.json", sandpackPath: "/tsconfig.json", hidden: true },
+            { diskPath: "tailwind.config.js", sandpackPath: "/tailwind.config.js", hidden: true },
+            { diskPath: "postcss.config.js", sandpackPath: "/postcss.config.js", hidden: true }
+        ];
+
+        for (const config of configFiles) {
+            const filePath = path.join(this.outputDir, config.diskPath);
+            if (fs.existsSync(filePath)) {
+                files[config.sandpackPath] = {
+                    code: fs.readFileSync(filePath, "utf-8"),
+                    hidden: config.hidden
+                };
+            }
+        }
+
+        // Read src directory recursively
+        const srcDir = path.join(this.outputDir, "src");
+        if (fs.existsSync(srcDir)) {
+            this.addDirectoryToSandpack(srcDir, "/src", files);
+        }
+
+        return files;
+    }
+
+    /**
+     * Recursively add directory contents to Sandpack files
+     */
+    private addDirectoryToSandpack(dir: string, sandpackPath: string, files: SandpackFiles): void {
+        const entries = fs.readdirSync(dir, { withFileTypes: true });
+
+        for (const entry of entries) {
+            const fullPath = path.join(dir, entry.name);
+            const entryPath = `${sandpackPath}/${entry.name}`;
+
+            if (entry.isDirectory()) {
+                this.addDirectoryToSandpack(fullPath, entryPath, files);
+            } else if (entry.isFile()) {
+                // Include common web file extensions
+                const ext = path.extname(entry.name).toLowerCase();
+                const webExtensions = [".ts", ".tsx", ".js", ".jsx", ".css", ".json", ".svg", ".html"];
+
+                if (webExtensions.includes(ext)) {
+                    const isHidden = entry.name.startsWith(".") ||
+                        entryPath.includes("/lib/") ||
+                        entryPath.includes("/components/ui/");
+
+                    files[entryPath] = {
+                        code: fs.readFileSync(fullPath, "utf-8"),
+                        hidden: isHidden
+                    };
+                }
             }
         }
     }

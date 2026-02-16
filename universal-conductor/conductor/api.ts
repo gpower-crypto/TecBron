@@ -22,11 +22,31 @@ export interface APIGenerateRequest {
     forcePipeline?: "quick" | "full";
     outputDir?: string;
     userRequirements?: any;
+    sessionId?: string; // For conversation memory - enables iterative refinement
 
     // Callbacks (optional)
     onProgress?: (message: string) => void;
     onComplete?: (result: UnifiedResult) => void;
     onError?: (error: Error) => void;
+    onPlanReady?: (plan: BuildPlan) => void; // Called when plan is ready (full pipeline)
+    onFileGenerated?: (file: { path: string; content: string }) => void; // Called as files are created
+}
+
+export interface BuildPlan {
+    flows: Array<{
+        name: string;
+        frames: string[];
+        estimatedTime: number;
+    }>;
+    totalFrames: number;
+    estimatedMinutes: number;
+}
+
+export interface SandpackFiles {
+    [path: string]: {
+        code: string;
+        hidden?: boolean;
+    };
 }
 
 export interface APIGenerateResponse {
@@ -37,6 +57,7 @@ export interface APIGenerateResponse {
     filesCreated?: string[];
     flows?: string[];
     error?: string;
+    sandpackFiles?: SandpackFiles; // Files formatted for Sandpack preview
 }
 
 /**
@@ -76,7 +97,10 @@ export class ConductorAPI {
                 figmaNodeId: request.figmaNodeId,
                 forcePipeline: request.forcePipeline,
                 outputDir: request.outputDir,
-                userRequirements: request.userRequirements
+                userRequirements: request.userRequirements,
+                sessionId: request.sessionId,
+                onPlanReady: request.onPlanReady,
+                onFileGenerated: request.onFileGenerated
             };
 
             const result = await this.pipeline.execute(unifiedRequest);
@@ -93,7 +117,8 @@ export class ConductorAPI {
                 duration: result.duration,
                 filesCreated: result.metadata.filesCreated,
                 flows: result.metadata.flows,
-                error: result.metadata.error
+                error: result.metadata.error,
+                sandpackFiles: result.metadata.sandpackFiles
             };
 
         } catch (error: any) {
@@ -195,7 +220,7 @@ export function createExpressEndpoint() {
 
     return async (req: any, res: any) => {
         try {
-            const { prompt, figmaFileKey, forcePipeline } = req.body;
+            const { prompt, figmaFileKey, forcePipeline, sessionId } = req.body;
 
             if (!prompt && !figmaFileKey) {
                 return res.status(400).json({
@@ -207,6 +232,7 @@ export function createExpressEndpoint() {
                 prompt,
                 figmaFileKey,
                 forcePipeline,
+                sessionId,
                 onProgress: (msg) => {
                     // Could use Server-Sent Events (SSE) here for real-time updates
                     console.log(msg);
@@ -243,12 +269,13 @@ export function createServerlessHandler() {
 
         try {
             const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;
-            const { prompt, figmaFileKey, forcePipeline } = body;
+            const { prompt, figmaFileKey, forcePipeline, sessionId } = body;
 
             const result = await api.generate({
                 prompt,
                 figmaFileKey,
-                forcePipeline
+                forcePipeline,
+                sessionId
             });
 
             return res.status(200).json(result);

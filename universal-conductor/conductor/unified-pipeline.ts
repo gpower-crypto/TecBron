@@ -30,6 +30,18 @@ export interface UnifiedRequest {
     forcePipeline?: "quick" | "full"; // Override router decision
     outputDir?: string; // Custom output directory
     userRequirements?: any; // For Figma pipeline
+    sessionId?: string; // For conversation memory - enables iterative refinement
+
+    // Callbacks for real-time updates
+    onPlanReady?: (plan: any) => void;
+    onFileGenerated?: (file: { path: string; content: string }) => void;
+}
+
+export interface SandpackFiles {
+    [path: string]: {
+        code: string;
+        hidden?: boolean;
+    };
 }
 
 export interface UnifiedResult {
@@ -42,6 +54,7 @@ export interface UnifiedResult {
         filesCreated?: string[];
         flows?: string[];
         error?: string;
+        sandpackFiles?: SandpackFiles; // Files formatted for Sandpack preview
     };
 }
 
@@ -123,7 +136,9 @@ export class UnifiedPipeline {
 
         const buildRequest: QuickBuildRequest = {
             prompt: request.prompt!,
-            outputDir: request.outputDir
+            outputDir: request.outputDir,
+            sessionId: request.sessionId,
+            onFileGenerated: request.onFileGenerated
         };
 
         const buildResult = await builder.build(buildRequest);
@@ -136,7 +151,8 @@ export class UnifiedPipeline {
             metadata: {
                 routeDecision,
                 filesCreated: buildResult.filesCreated,
-                error: buildResult.error
+                error: buildResult.error,
+                sandpackFiles: buildResult.sandpackFiles
             }
         };
     }
@@ -165,6 +181,19 @@ export class UnifiedPipeline {
 
             const mapper = new FlowMapper();
             const internalPlan = await mapper.analyze(fileKey, userRequirements);
+
+            // Emit plan to frontend if callback provided
+            if (request.onPlanReady) {
+                request.onPlanReady({
+                    flows: internalPlan.flows.map((f: any) => ({
+                        name: f.name,
+                        frames: f.frames,
+                        estimatedTime: f.frames.length * 90 // ~90s per frame
+                    })),
+                    totalFrames: internalPlan.buildOrder.length,
+                    estimatedMinutes: Math.ceil(internalPlan.buildOrder.length * 1.5)
+                });
+            }
 
             // Phase 1.5: Plan Writing
             logger.info("\n📝 Phase 1.5: Writing User Plan");

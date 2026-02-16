@@ -155,39 +155,19 @@ export class Orchestrator {
 
         logger.info("📦 Phase 3: Setting up Foundation...");
 
-        // Check if project exists, if not, scaffold
-        const projectPath = path.join(this.outputDir, "app");
-        if (!fs.existsSync(projectPath)) {
-            logger.info("  Creating project directory...");
-            fs.mkdirSync(projectPath, { recursive: true });
-        }
+        // Path to the static base-project template
+        const baseProjectPath = path.resolve(process.cwd(), "base-project");
 
         // Setup shared node_modules to avoid reinstalling for each build
         const sharedNodeModules = path.resolve(process.cwd(), ".shared-node-modules");
         const targetNodeModules = path.join(this.outputDir, "node_modules");
 
         try {
-            await this.agent.run(`
-                Initialize a modern React + Vite + Tailwind CSS project structure.
+            // Copy all files from base-project to output directory
+            logger.info("  Copying base project files...");
+            this.copyDirectory(baseProjectPath, this.outputDir);
 
-                STEPS:
-                1. Ensure 'package.json' exists with react, react-dom, react-router-dom, tailwindcss, class-variance-authority, clsx, tailwind-merge, lucide-react, vite, @vitejs/plugin-react.
-                2. SKIP npm install - node_modules will be symlinked from shared location.
-                3. Configure 'tailwind.config.js' and 'postcss.config.js'.
-                4. Create 'vite.config.ts' with React plugin configuration.
-                5. Create 'tsconfig.json' with proper TypeScript configuration for Vite + React.
-
-                6. OPTIMIZED SHADCN SETUP (Non-Interactive):
-                   a) Create 'components.json' with standard defaults (cssVariables: true, baseColor: slate).
-                   b) Create 'src/lib/utils.ts' (standard cn helper).
-                   c) RUN COMMAND: 'npx shadcn-ui@latest add button input card badge separator label -y'
-                      (This acts as the batch installation of UI Primitives).
-
-                7. Create 'src/index.css' with Tailwind directives (and @layer base for shadcn).
-                8. Create 'src/main.tsx' (Vite entry point that renders App).
-                9. Create 'index.html' (Vite HTML template with script tag for main.tsx).
-                10. Create basic 'src/App.tsx' with React Router (will be updated with routes later).
-            `, { fileKey: this.fileKey });
+            const { execSync } = await import('child_process');
 
             // Setup shared node_modules after foundation files are created
             if (!fs.existsSync(sharedNodeModules)) {
@@ -195,7 +175,6 @@ export class Orchestrator {
                 fs.mkdirSync(path.dirname(sharedNodeModules), { recursive: true });
 
                 // Run npm install in output dir first, then move to shared location
-                const { execSync } = await import('child_process');
                 execSync('npm install', {
                     cwd: this.outputDir,
                     stdio: 'inherit'
@@ -213,12 +192,21 @@ export class Orchestrator {
                 logger.info("  Linking to shared node_modules...");
                 if (process.platform === 'win32') {
                     // Windows: use junction instead of symlink (doesn't require admin)
-                    const { execSync } = await import('child_process');
-                    execSync(`mklink /J "${targetNodeModules}" "${sharedNodeModules}"`, { stdio: 'inherit' });
+                    execSync(`mklink /J "${targetNodeModules}" "${sharedNodeModules}"`, { stdio: 'pipe' });
                 } else {
                     // Unix: use symlink
                     fs.symlinkSync(sharedNodeModules, targetNodeModules, 'dir');
                 }
+            }
+
+            // Install core shadcn primitives (only on first setup)
+            const uiDir = path.join(this.outputDir, "src", "components", "ui");
+            if (!fs.existsSync(uiDir)) {
+                logger.info("  Installing core shadcn components...");
+                execSync('npx shadcn-ui@latest add button input card badge separator label -y', {
+                    cwd: this.outputDir,
+                    stdio: 'pipe'
+                });
             }
 
             this.registry.completedFlows.push("foundation_setup");
@@ -240,6 +228,29 @@ export class Orchestrator {
         } catch (error) {
             logger.error("Foundation setup failed", error);
             throw error;
+        }
+    }
+
+    /**
+     * Recursively copy a directory
+     */
+    private copyDirectory(src: string, dest: string) {
+        // Create destination directory if it doesn't exist
+        if (!fs.existsSync(dest)) {
+            fs.mkdirSync(dest, { recursive: true });
+        }
+
+        const entries = fs.readdirSync(src, { withFileTypes: true });
+
+        for (const entry of entries) {
+            const srcPath = path.join(src, entry.name);
+            const destPath = path.join(dest, entry.name);
+
+            if (entry.isDirectory()) {
+                this.copyDirectory(srcPath, destPath);
+            } else {
+                fs.copyFileSync(srcPath, destPath);
+            }
         }
     }
 

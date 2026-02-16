@@ -9,10 +9,16 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { ChatGoogleGenerativeAI } from "@langchain/google-genai";
 import { tool, StructuredTool } from "@langchain/core/tools";
-import { SystemMessage, HumanMessage } from "@langchain/core/messages";
+import { SystemMessage, HumanMessage, AIMessage, BaseMessage } from "@langchain/core/messages";
 import { z } from "zod";
 import * as path from "path";
 import { logger } from "../conductor/utils/logger.js";
+
+// Session storage for conversation memory
+const sessionStore: Map<string, BaseMessage[]> = new Map();
+
+// Maximum messages to keep in history (to prevent context overflow)
+const MAX_HISTORY_MESSAGES = 20;
 
 export class EngineAgent {
     private agent: any;
@@ -66,22 +72,39 @@ export class EngineAgent {
         this.initialized = true;
     }
 
-    async run(task: string, context: { registry?: string[]; fileKey?: string } = {}) {
+    async run(task: string, context: { registry?: string[]; fileKey?: string; sessionId?: string } = {}) {
         await this.initialize();
 
         // Rate limit to avoid overwhelming API
         await this.rateLimit();
 
-        console.log(`🤖 Engine Agent starting task: ${task}`);
+        const sessionId = context.sessionId || 'default';
+        console.log(`🤖 Engine Agent starting task (session: ${sessionId}): ${task.substring(0, 100)}...`);
 
         const systemPrompt = this.buildSystemPrompt(context);
 
-        // Combine system prompt with task for ReAct agent compatibility
-        const combinedTask = `${systemPrompt}\n\n---\n\n${task}`;
+        // Get conversation history for this session
+        const history = sessionStore.get(sessionId) || [];
 
-        const inputMessages = [
+        // Build messages with history
+        // First message always includes system prompt
+        const combinedTask = history.length === 0
+            ? `${systemPrompt}\n\n---\n\n${task}`
+            : task; // Subsequent messages don't need system prompt repeated
+
+        const inputMessages: BaseMessage[] = [
+            // Include conversation history (limited to prevent context overflow)
+            ...history.slice(-MAX_HISTORY_MESSAGES),
             new HumanMessage(combinedTask)
         ];
+
+        // For first message, prepend system context
+        if (history.length > 0) {
+            // Add a summary of context for continuing conversations
+            inputMessages[0] = new HumanMessage(
+                `[Continuing session ${sessionId}]\n${systemPrompt}\n\n---\n\nPrevious conversation continues below.`
+            );
+        }
 
         let retries = 3;
         let attempt = 0;
@@ -96,15 +119,34 @@ export class EngineAgent {
 
                 const journeyData = {
                     task: task.substring(0, 50),
+                    sessionId,
+                    historyLength: history.length,
                     fullJourney: result.messages.map((m: any) => ({
                         role: typeof m.getType === 'function' ? m.getType() : (m._getType ? m._getType() : m.constructor.name),
-                        content: m.content,
+                        content: typeof m.content === 'string' ? m.content.substring(0, 200) : '[complex]',
                         tool_calls: m.tool_calls
                     }))
                 };
                 logger.info(`Journey: ${JSON.stringify(journeyData, null, 2)}`);
 
                 const lastMessage = result.messages[result.messages.length - 1];
+
+                // Save conversation to session history
+                const newHistory = [...history];
+                newHistory.push(new HumanMessage(task));
+                newHistory.push(new AIMessage(
+                    typeof lastMessage.content === 'string'
+                        ? lastMessage.content
+                        : JSON.stringify(lastMessage.content)
+                ));
+
+                // Trim history if too long
+                if (newHistory.length > MAX_HISTORY_MESSAGES * 2) {
+                    newHistory.splice(0, newHistory.length - MAX_HISTORY_MESSAGES * 2);
+                }
+                sessionStore.set(sessionId, newHistory);
+
+                logger.info(`📝 Session ${sessionId} now has ${newHistory.length} messages in history`);
 
                 // Handle array content (from Gemini) - extract text
                 if (Array.isArray(lastMessage.content)) {
@@ -131,6 +173,21 @@ export class EngineAgent {
                 await new Promise(resolve => setTimeout(resolve, delay));
             }
         }
+    }
+
+    /**
+     * Clear conversation history for a session
+     */
+    clearSession(sessionId: string) {
+        sessionStore.delete(sessionId);
+        logger.info(`🗑️ Cleared session: ${sessionId}`);
+    }
+
+    /**
+     * Get all active session IDs
+     */
+    getActiveSessions(): string[] {
+        return Array.from(sessionStore.keys());
     }
 
     private buildSystemPrompt(context: any): string {
