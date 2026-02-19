@@ -8,6 +8,7 @@
 
 import { ChatGoogleGenerativeAI } from "@langchain/google-genai";
 import { logger } from "./utils/logger.js";
+import { modelManager } from "./model-manager.js";
 
 export interface RouteInput {
     prompt: string;
@@ -16,7 +17,7 @@ export interface RouteInput {
 }
 
 export interface RouteDecision {
-    pipeline: "quick" | "full";
+    pipeline: "quick" | "full" | "chat";
     reason: string;
     confidence: number; // 0-1
     metadata: {
@@ -30,18 +31,8 @@ export class PipelineRouter {
     private model: ChatGoogleGenerativeAI;
 
     constructor() {
-        const apiKey = process.env.GOOGLE_API_KEY || process.env.GEMINI_API_KEY;
-        if (!apiKey) {
-            throw new Error("GOOGLE_API_KEY or GEMINI_API_KEY not found");
-        }
-
-        // Using Gemini 2.5 Flash for quick routing decisions
-        // Fast, low latency, excellent for quick analysis tasks
-        this.model = new ChatGoogleGenerativeAI({
-            model: "gemini-2.5-flash",
-            temperature: 0,
-            apiKey: apiKey
-        });
+        // Use ModelManager so routing falls back if primary model is rate limited
+        this.model = modelManager.createInstance(0);
     }
 
     /**
@@ -77,36 +68,32 @@ export class PipelineRouter {
      * Use AI to analyze prompt complexity and decide routing
      */
     private async analyzePrompt(prompt: string): Promise<RouteDecision> {
-        const systemPrompt = `You are a technical architect analyzing code generation requests.
+        const systemPrompt = `You are a technical architect analyzing messages sent to an AI code generation assistant.
 
-Your task: Decide if a request needs the FULL pipeline (planning phase) or QUICK generation (direct build).
+Your task: Classify the message into one of three routes.
+
+**CHAT** — Conversational, non-generation messages:
+- Greetings: "hi", "hello", "how are you"
+- Questions about capabilities: "what can you do?", "how does this work?"
+- Questions about code/tech without asking to build something
+- Feedback, comments, general conversation
+- Anything NOT asking the assistant to create/build/generate code
 
 **QUICK Generation** (Single-shot, <30s):
 - Single component: "build a login form", "create a button component"
 - Simple pages: "landing page with hero", "404 page"
 - Straightforward requirements with no architecture decisions
-- No multi-page flows or complex state management
-- Examples:
-  - "Build me a login form with email and password"
-  - "Create a product card component"
-  - "Make a simple landing page"
-  - "Build a 404 error page"
+- Examples: "Build me a login form", "Create a product card", "Make a simple landing page"
 
 **FULL Pipeline** (Planning required):
 - Multi-page applications with routing
 - Complex state management or data flow
 - Multiple interconnected features
-- Requires architectural decisions
-- User flows across multiple screens
-- Examples:
-  - "Build an e-commerce site with cart and checkout"
-  - "Create a blog with authentication and comments"
-  - "Build a dashboard with multiple views"
-  - "Make a multi-step wizard"
+- Examples: "Build an e-commerce site with cart", "Create a blog with auth"
 
-Analyze this request and return JSON:
+Return JSON only:
 {
-  "pipeline": "quick" | "full",
+  "pipeline": "chat" | "quick" | "full",
   "reason": "Brief explanation",
   "confidence": 0.0-1.0,
   "metadata": {
@@ -140,7 +127,7 @@ Analyze this request and return JSON:
             const parsed = JSON.parse(jsonMatch[1] || jsonMatch[0]);
 
             // Validate response
-            if (!parsed.pipeline || !["quick", "full"].includes(parsed.pipeline)) {
+            if (!parsed.pipeline || !["quick", "full", "chat"].includes(parsed.pipeline)) {
                 throw new Error("Invalid pipeline value");
             }
 
@@ -157,6 +144,19 @@ Analyze this request and return JSON:
      */
     private getDefaultDecision(prompt: string): RouteDecision {
         const lowerPrompt = prompt.toLowerCase();
+
+        // Keywords that suggest a conversational (non-generation) message
+        const chatKeywords = ["hi", "hello", "hey", "how are you", "what can you", "who are you", "what do you", "help me understand", "explain", "tell me about", "what is", "how does", "thanks", "thank you", "ok", "okay", "cool", "nice", "great"];
+        const isChatMessage = chatKeywords.some(kw => lowerPrompt === kw || lowerPrompt.startsWith(kw + " ") || lowerPrompt.startsWith(kw + ",") || lowerPrompt.startsWith(kw + "!") || lowerPrompt.startsWith(kw + "?"))
+            || (!lowerPrompt.includes("build") && !lowerPrompt.includes("create") && !lowerPrompt.includes("make") && !lowerPrompt.includes("generate") && !lowerPrompt.includes("design") && !lowerPrompt.includes("add") && !lowerPrompt.includes("implement") && prompt.split(" ").length < 8);
+        if (isChatMessage) {
+            return {
+                pipeline: "chat",
+                reason: "Message appears to be conversational, not a build request",
+                confidence: 0.8,
+                metadata: { estimatedComplexity: "simple", requiresPlanning: false }
+            };
+        }
 
         // Keywords that suggest complexity
         const complexKeywords = [

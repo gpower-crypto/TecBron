@@ -131,12 +131,13 @@ const AppLayout: React.FC = () => {
 
       {/* Main Content */}
       <main className={cn(
-        "flex-1 transition-all duration-300 flex flex-col min-h-screen",
+        "flex-1 transition-all duration-300 flex flex-col",
+        isProjectWorkspace ? "h-screen overflow-hidden" : "min-h-screen",
         "md:ml-0",
         isCollapsed ? "md:ml-20" : "md:ml-64"
       )}>
         {/* Mobile Header */}
-        <header className="md:hidden sticky top-0 z-50 flex items-center justify-between h-16 px-4 bg-background/80 backdrop-blur-md border-b border-border">
+        <header className="md:hidden sticky top-0 z-50 flex items-center justify-between h-16 px-4 bg-background/80 backdrop-blur-md border-b border-border shrink-0">
           <button onClick={() => setIsSidebarOpen(true)} className="p-2 text-foreground-secondary hover:text-foreground-primary">
             <Menu className="w-6 h-6" />
           </button>
@@ -147,10 +148,10 @@ const AppLayout: React.FC = () => {
             {projectId && <Link to="/home"><Home className="w-5 h-5 text-foreground-tertiary" /></Link>}
           </div>
         </header>
-        
+
         <div className={cn(
-          "flex-1 flex flex-col page-transition",
-          isProjectWorkspace ? "p-0" : "p-4 md:p-10 max-w-7xl mx-auto w-full"
+          "flex-1 flex flex-col min-h-0",
+          isProjectWorkspace ? "overflow-hidden" : "page-transition p-4 md:p-10 max-w-7xl mx-auto w-full"
         )}>
           <Outlet />
         </div>

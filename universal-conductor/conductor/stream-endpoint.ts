@@ -15,6 +15,9 @@
 import { Router } from "express";
 import { ConductorAPI, APIGenerateResponse, BuildPlan } from "./api.js";
 import { logger } from "./utils/logger.js";
+import { optionalAuth } from "./auth/middleware.js";
+import { supabase } from "./auth/supabase.js";
+import { Octokit } from "@octokit/rest";
 
 export interface SSEEvent {
     type: "progress" | "plan" | "file" | "complete" | "error";
@@ -62,6 +65,20 @@ export function createStreamRouter(): Router {
 
         logger.info(`📡 SSE Stream started: sessionId=${sessionId}, prompt="${prompt?.substring(0, 50)}..."`);
 
+        // Abort controller — fires only when the CLIENT closes the SSE connection prematurely.
+        // IMPORTANT: use res.on('close') NOT req.on('close').
+        // req.on('close') fires when the POST request BODY finishes being read (within ~5ms of the
+        // request arriving), which is NOT a client disconnect. res.on('close') fires only when the
+        // response stream is destroyed before the server calls res.end() — i.e., a real disconnect.
+        const backendAbort = new AbortController();
+        let serverEnded = false;
+        res.on("close", () => {
+            if (!serverEnded) {
+                logger.info(`📡 SSE Stream closed (client disconnect): sessionId=${sessionId}`);
+                backendAbort.abort();
+            }
+        });
+
         const api = new ConductorAPI();
 
         try {
@@ -70,69 +87,79 @@ export function createStreamRouter(): Router {
                 figmaFileKey,
                 forcePipeline,
                 sessionId,
+                signal: backendAbort.signal,
 
                 onProgress: (message) => {
-                    sendEvent(res, { type: "progress", message });
+                    if (!res.writableEnded) sendEvent(res, { type: "progress", message });
                 },
 
                 onPlanReady: (plan: BuildPlan) => {
-                    sendEvent(res, { type: "plan", data: plan });
+                    if (!res.writableEnded) sendEvent(res, { type: "plan", data: plan });
                 },
 
                 onFileGenerated: (file) => {
-                    sendEvent(res, {
+                    if (!res.writableEnded) sendEvent(res, {
                         type: "file",
                         data: {
                             path: file.path,
-                            content: file.content
+                            content: file.content,
+                            hidden: isInfrastructureFile(file.path)
                         }
                     });
                 },
 
                 onComplete: (result) => {
-                    sendEvent(res, {
-                        type: "complete",
-                        data: {
-                            success: result.success,
-                            pipeline: result.pipeline,
-                            outputDir: result.outputDir,
-                            duration: result.duration,
-                            filesCreated: result.metadata.filesCreated,
-                            flows: result.metadata.flows
-                        }
-                    });
-                    res.end();
+                    if (!res.writableEnded) {
+                        serverEnded = true;
+                        sendEvent(res, {
+                            type: "complete",
+                            data: {
+                                success: result.success,
+                                pipeline: result.pipeline,
+                                outputDir: result.outputDir,
+                                duration: result.duration,
+                                filesCreated: result.metadata.filesCreated,
+                                flows: result.metadata.flows,
+                                sandpackFiles: result.metadata.sandpackFiles,
+                                chatResponse: result.metadata.chatResponse
+                            }
+                        });
+                        res.end();
+                    }
                 },
 
                 onError: (error) => {
-                    sendEvent(res, {
-                        type: "error",
-                        message: error.message
-                    });
-                    res.end();
+                    if (!res.writableEnded) {
+                        serverEnded = true;
+                        sendEvent(res, {
+                            type: "error",
+                            message: error.message
+                        });
+                        res.end();
+                    }
                 }
             });
 
         } catch (error: any) {
-            sendEvent(res, {
-                type: "error",
-                message: error.message
-            });
-            res.end();
+            // Silently ignore AbortError — client already closed the connection
+            if (error.name !== "AbortError" && !res.writableEnded) {
+                serverEnded = true;
+                sendEvent(res, {
+                    type: "error",
+                    message: error.message
+                });
+                res.end();
+            }
         }
-
-        // Handle client disconnect
-        req.on("close", () => {
-            logger.info(`📡 SSE Stream closed: sessionId=${sessionId}`);
-        });
     });
 
     /**
      * POST /generate/stream
      *
-     * Same as GET but accepts body parameters for complex requests
+     * Same as GET but accepts body parameters for complex requests.
+     * Uses optionalAuth so logged-in users get auto-commit to GitHub on completion.
      */
-    router.post("/generate/stream", async (req, res) => {
+    router.post("/generate/stream", optionalAuth, async (req, res) => {
         // Set SSE headers
         res.setHeader("Content-Type", "text/event-stream");
         res.setHeader("Cache-Control", "no-cache");
@@ -152,7 +179,22 @@ export function createStreamRouter(): Router {
 
         logger.info(`📡 SSE Stream (POST) started: sessionId=${sessionId}`);
 
+        // Same fix as GET handler: use res.on('close') not req.on('close').
+        const backendAbort = new AbortController();
+        let serverEnded = false;
+        res.on("close", () => {
+            if (!serverEnded) {
+                logger.info(`📡 SSE Stream (POST) closed (client disconnect): sessionId=${sessionId}`);
+                backendAbort.abort();
+            }
+        });
+
         const api = new ConductorAPI();
+
+        // Capture the completion result so we can auto-push to GitHub after the pipeline finishes.
+        // onComplete is called synchronously inside api.generate(), so capturedResult is set
+        // before the await resolves.
+        let capturedResult: any = null;
 
         try {
             await api.generate({
@@ -161,60 +203,109 @@ export function createStreamRouter(): Router {
                 forcePipeline,
                 sessionId,
                 userRequirements,
+                signal: backendAbort.signal,
 
                 onProgress: (message) => {
-                    sendEvent(res, { type: "progress", message });
+                    if (!res.writableEnded) sendEvent(res, { type: "progress", message });
                 },
 
                 onPlanReady: (plan: BuildPlan) => {
-                    sendEvent(res, { type: "plan", data: plan });
+                    if (!res.writableEnded) sendEvent(res, { type: "plan", data: plan });
                 },
 
                 onFileGenerated: (file) => {
-                    sendEvent(res, {
+                    if (!res.writableEnded) sendEvent(res, {
                         type: "file",
                         data: {
                             path: file.path,
-                            content: file.content
+                            content: file.content,
+                            hidden: isInfrastructureFile(file.path)
                         }
                     });
                 },
 
                 onComplete: (result) => {
-                    sendEvent(res, {
-                        type: "complete",
-                        data: {
-                            success: result.success,
-                            pipeline: result.pipeline,
-                            outputDir: result.outputDir,
-                            duration: result.duration,
-                            filesCreated: result.metadata.filesCreated,
-                            flows: result.metadata.flows
-                        }
-                    });
-                    res.end();
+                    // Capture for post-processing — don't send the complete event yet.
+                    capturedResult = result;
                 },
 
                 onError: (error) => {
-                    sendEvent(res, {
-                        type: "error",
-                        message: error.message
-                    });
-                    res.end();
+                    if (!res.writableEnded) {
+                        serverEnded = true;
+                        sendEvent(res, {
+                            type: "error",
+                            message: error.message
+                        });
+                        res.end();
+                    }
                 }
             });
 
-        } catch (error: any) {
-            sendEvent(res, {
-                type: "error",
-                message: error.message
-            });
-            res.end();
-        }
+            // api.generate() has resolved — onComplete was called synchronously inside it.
+            if (capturedResult && !res.writableEnded) {
+                let repoUrl: string | undefined;
 
-        req.on("close", () => {
-            logger.info(`📡 SSE Stream closed: sessionId=${sessionId}`);
-        });
+                // Auto-push to GitHub if:
+                // 1. The generation succeeded and produced files
+                // 2. The user is logged in (optionalAuth set req.user)
+                // 3. sessionId is a valid UUID (project id)
+                const isUUID = /^[0-9a-f-]{36}$/.test(sessionId ?? '');
+                const sandpackFiles = capturedResult.metadata?.sandpackFiles;
+
+                if (
+                    capturedResult.success &&
+                    sandpackFiles &&
+                    Object.keys(sandpackFiles).length > 0 &&
+                    req.user &&
+                    isUUID
+                ) {
+                    try {
+                        if (!res.writableEnded) {
+                            sendEvent(res, { type: "progress", message: "🔄 Auto-syncing to GitHub..." });
+                        }
+                        repoUrl = await autoPushToGitHub({
+                            userId: req.user.id,
+                            projectId: sessionId,
+                            sandpackFiles,
+                            prompt: prompt ?? ''
+                        });
+                    } catch (pushErr: any) {
+                        // Non-fatal — log and continue without blocking the complete event
+                        logger.info(`GitHub auto-push skipped: ${pushErr.message}`);
+                    }
+                }
+
+                serverEnded = true;
+                if (!res.writableEnded) {
+                    sendEvent(res, {
+                        type: "complete",
+                        data: {
+                            success: capturedResult.success,
+                            pipeline: capturedResult.pipeline,
+                            outputDir: capturedResult.outputDir,
+                            duration: capturedResult.duration,
+                            filesCreated: capturedResult.metadata.filesCreated,
+                            flows: capturedResult.metadata.flows,
+                            sandpackFiles: capturedResult.metadata.sandpackFiles,
+                            chatResponse: capturedResult.metadata.chatResponse,
+                            repoUrl
+                        }
+                    });
+                    res.end();
+                }
+            }
+
+        } catch (error: any) {
+            // Silently ignore AbortError — client already closed the connection
+            if (error.name !== "AbortError" && !res.writableEnded) {
+                serverEnded = true;
+                sendEvent(res, {
+                    type: "error",
+                    message: error.message
+                });
+                res.end();
+            }
+        }
     });
 
     /**
@@ -249,6 +340,127 @@ export function createStreamRouter(): Router {
     });
 
     return router;
+}
+
+/**
+ * Auto-push generated sandpackFiles to the user's GitHub repo.
+ * Creates the repo if it doesn't exist, force-pushes on subsequent calls.
+ * Returns the repo URL on success, throws on failure.
+ */
+async function autoPushToGitHub({
+    userId,
+    projectId,
+    sandpackFiles,
+    prompt
+}: {
+    userId: string;
+    projectId: string;
+    sandpackFiles: Record<string, { code: string }>;
+    prompt: string;
+}): Promise<string> {
+    // 1. Get user's GitHub token + username
+    const { data: profile } = await supabase
+        .from('profiles')
+        .select('github_token, github_username')
+        .eq('id', userId)
+        .single();
+
+    if (!profile?.github_token || !profile?.github_username) {
+        throw new Error('GitHub not connected');
+    }
+
+    // 2. Get project name
+    const { data: project } = await supabase
+        .from('projects')
+        .select('name')
+        .eq('id', projectId)
+        .single();
+
+    if (!project?.name) {
+        throw new Error('Project not found');
+    }
+
+    const octokit = new Octokit({ auth: profile.github_token });
+    const owner = profile.github_username;
+    const repo = project.name.toLowerCase().replace(/[^a-z0-9-]/g, '-').replace(/-+/g, '-').slice(0, 100);
+    const branch = 'main';
+
+    // 3. Create repo if it doesn't exist
+    try {
+        await octokit.repos.get({ owner, repo });
+    } catch {
+        await octokit.repos.createForAuthenticatedUser({
+            name: repo,
+            description: 'Generated by Universal Conductor',
+            auto_init: true,
+            private: false
+        });
+        await new Promise(r => setTimeout(r, 1500));
+    }
+
+    // 4. Get HEAD SHA + base tree SHA
+    const { data: refData } = await octokit.git.getRef({ owner, repo, ref: `heads/${branch}` });
+    const baseSha = refData.object.sha;
+    const { data: baseCommit } = await octokit.git.getCommit({ owner, repo, commit_sha: baseSha });
+    const baseTreeSha = baseCommit.tree.sha;
+
+    // 5. Create blobs for all files
+    const treeItems: Array<{ path: string; mode: '100644'; type: 'blob'; sha: string }> = [];
+    for (const [filePath, { code }] of Object.entries(sandpackFiles)) {
+        const cleanPath = filePath.replace(/^\//, '');
+        const { data: blob } = await octokit.git.createBlob({
+            owner, repo,
+            content: Buffer.from(code).toString('base64'),
+            encoding: 'base64'
+        });
+        treeItems.push({ path: cleanPath, mode: '100644', type: 'blob', sha: blob.sha });
+    }
+
+    // 6. Create tree → commit → update ref
+    const { data: newTree } = await octokit.git.createTree({ owner, repo, base_tree: baseTreeSha, tree: treeItems });
+
+    const commitMsg = prompt.length > 0
+        ? `feat: ${prompt.slice(0, 72)}\n\nGenerated by Universal Conductor`
+        : `feat: update generated code\n\nGenerated by Universal Conductor`;
+
+    const { data: newCommit } = await octokit.git.createCommit({
+        owner, repo,
+        message: commitMsg,
+        tree: newTree.sha,
+        parents: [baseSha]
+    });
+
+    await octokit.git.updateRef({ owner, repo, ref: `heads/${branch}`, sha: newCommit.sha, force: true });
+
+    const repoUrl = `https://github.com/${owner}/${repo}`;
+
+    // 7. Store repo URL in projects table
+    await supabase
+        .from('projects')
+        .update({ github_repo: repoUrl, github_last_sync: new Date().toISOString() })
+        .eq('id', projectId);
+
+    return repoUrl;
+}
+
+/**
+ * Returns true for files that should update sandpackFiles state but NOT appear
+ * in the "Editing files" list shown to the user.
+ * Covers: shadcn ui components, lib utilities, config files, type declaration files.
+ */
+function isInfrastructureFile(filePath: string): boolean {
+    const p = filePath.replace(/\\/g, '/');
+    return (
+        p.includes('/components/ui/') ||
+        p.includes('/lib/') ||
+        p.endsWith('vite-env.d.ts') ||
+        p.endsWith('vite.config.ts') ||
+        p.endsWith('tsconfig.json') ||
+        p.endsWith('postcss.config.js') ||
+        p.endsWith('tailwind.config.js') ||
+        p.endsWith('package.json') ||
+        p.endsWith('index.html')
+    );
 }
 
 /**

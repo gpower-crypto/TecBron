@@ -1,0 +1,259 @@
+-- Universal Conductor - Supabase Database Schema
+-- Run this in your Supabase SQL Editor after creating the project
+
+-- Enable UUID extension
+CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
+
+-- Profiles table (extends Supabase auth.users)
+CREATE TABLE public.profiles (
+  id UUID REFERENCES auth.users(id) ON DELETE CASCADE PRIMARY KEY,
+  email TEXT NOT NULL,
+  name TEXT,
+  avatar_url TEXT,
+  figma_connected BOOLEAN DEFAULT FALSE,
+  figma_token TEXT, -- Encrypted Figma OAuth token
+  github_token TEXT, -- Encrypted GitHub OAuth token
+  github_username TEXT, -- GitHub username for display
+  subscription_tier TEXT DEFAULT 'free' CHECK (subscription_tier IN ('free', 'pro')),
+  credits_remaining INTEGER DEFAULT 2,
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Projects table
+CREATE TABLE public.projects (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  user_id UUID REFERENCES public.profiles(id) ON DELETE CASCADE NOT NULL,
+  name TEXT NOT NULL,
+  description TEXT,
+  figma_file_key TEXT,
+  figma_frames JSONB,
+  status TEXT DEFAULT 'idle' CHECK (status IN ('idle', 'generating', 'complete', 'failed', 'partial')),
+  output_dir TEXT,
+  build_registry JSONB,
+  completed_frames INTEGER DEFAULT 0,
+  total_frames INTEGER,
+  github_repo TEXT,
+  github_branch TEXT DEFAULT 'main',
+  github_last_sync TIMESTAMPTZ,
+  github_token TEXT, -- Encrypted GitHub PAT
+  preview_url TEXT,
+  vercel_project_id TEXT,
+  vercel_deployment_id TEXT,
+  vercel_preview_url TEXT,
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Generations table
+CREATE TABLE public.generations (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  project_id UUID REFERENCES public.projects(id) ON DELETE CASCADE NOT NULL,
+  prompt TEXT,
+  pipeline TEXT CHECK (pipeline IN ('quick', 'full')),
+  status TEXT DEFAULT 'pending' CHECK (status IN ('pending', 'running', 'complete', 'failed')),
+  files_created JSONB,
+  sandpack_files JSONB,
+  duration_ms INTEGER,
+  version INTEGER DEFAULT 1,
+  parent_generation_id UUID REFERENCES public.generations(id),
+  diff_summary TEXT,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Chat messages table
+CREATE TABLE public.chat_messages (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  project_id UUID REFERENCES public.projects(id) ON DELETE CASCADE NOT NULL,
+  role TEXT NOT NULL CHECK (role IN ('user', 'assistant')),
+  content TEXT NOT NULL,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Version snapshots table (for version history)
+CREATE TABLE public.version_snapshots (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  generation_id UUID REFERENCES public.generations(id) ON DELETE CASCADE NOT NULL,
+  file_path TEXT NOT NULL,
+  content_hash TEXT NOT NULL,
+  content TEXT NOT NULL,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Subscriptions table (for Stripe integration)
+CREATE TABLE public.subscriptions (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  user_id UUID REFERENCES public.profiles(id) ON DELETE CASCADE NOT NULL,
+  stripe_customer_id TEXT,
+  stripe_subscription_id TEXT,
+  plan TEXT DEFAULT 'free' CHECK (plan IN ('free', 'pro')),
+  status TEXT DEFAULT 'inactive' CHECK (status IN ('active', 'canceled', 'past_due', 'inactive')),
+  current_period_end TIMESTAMPTZ,
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Usage tracking table
+CREATE TABLE public.usage (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  user_id UUID REFERENCES public.profiles(id) ON DELETE CASCADE NOT NULL,
+  action TEXT NOT NULL CHECK (action IN ('generation', 'chat', 'export')),
+  credits_used INTEGER DEFAULT 1,
+  metadata JSONB,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Enable Row Level Security (RLS)
+ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.projects ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.generations ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.chat_messages ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.version_snapshots ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.subscriptions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.usage ENABLE ROW LEVEL SECURITY;
+
+-- RLS Policies for profiles
+CREATE POLICY "Users can view own profile"
+  ON public.profiles FOR SELECT
+  USING (auth.uid() = id);
+
+CREATE POLICY "Users can update own profile"
+  ON public.profiles FOR UPDATE
+  USING (auth.uid() = id);
+
+-- RLS Policies for projects
+CREATE POLICY "Users can view own projects"
+  ON public.projects FOR SELECT
+  USING (auth.uid() = user_id);
+
+CREATE POLICY "Users can create own projects"
+  ON public.projects FOR INSERT
+  WITH CHECK (auth.uid() = user_id);
+
+CREATE POLICY "Users can update own projects"
+  ON public.projects FOR UPDATE
+  USING (auth.uid() = user_id);
+
+CREATE POLICY "Users can delete own projects"
+  ON public.projects FOR DELETE
+  USING (auth.uid() = user_id);
+
+-- RLS Policies for generations
+CREATE POLICY "Users can view own generations"
+  ON public.generations FOR SELECT
+  USING (
+    EXISTS (
+      SELECT 1 FROM public.projects
+      WHERE projects.id = generations.project_id
+      AND projects.user_id = auth.uid()
+    )
+  );
+
+CREATE POLICY "Users can create own generations"
+  ON public.generations FOR INSERT
+  WITH CHECK (
+    EXISTS (
+      SELECT 1 FROM public.projects
+      WHERE projects.id = generations.project_id
+      AND projects.user_id = auth.uid()
+    )
+  );
+
+-- RLS Policies for chat_messages
+CREATE POLICY "Users can view own chat messages"
+  ON public.chat_messages FOR SELECT
+  USING (
+    EXISTS (
+      SELECT 1 FROM public.projects
+      WHERE projects.id = chat_messages.project_id
+      AND projects.user_id = auth.uid()
+    )
+  );
+
+CREATE POLICY "Users can create own chat messages"
+  ON public.chat_messages FOR INSERT
+  WITH CHECK (
+    EXISTS (
+      SELECT 1 FROM public.projects
+      WHERE projects.id = chat_messages.project_id
+      AND projects.user_id = auth.uid()
+    )
+  );
+
+-- RLS Policies for version_snapshots
+CREATE POLICY "Users can view own version snapshots"
+  ON public.version_snapshots FOR SELECT
+  USING (
+    EXISTS (
+      SELECT 1 FROM public.generations
+      JOIN public.projects ON projects.id = generations.project_id
+      WHERE generations.id = version_snapshots.generation_id
+      AND projects.user_id = auth.uid()
+    )
+  );
+
+-- RLS Policies for subscriptions
+CREATE POLICY "Users can view own subscription"
+  ON public.subscriptions FOR SELECT
+  USING (auth.uid() = user_id);
+
+-- RLS Policies for usage
+CREATE POLICY "Users can view own usage"
+  ON public.usage FOR SELECT
+  USING (auth.uid() = user_id);
+
+-- Function to handle profile creation on signup
+CREATE OR REPLACE FUNCTION public.handle_new_user()
+RETURNS TRIGGER AS $$
+BEGIN
+  INSERT INTO public.profiles (id, email, name)
+  VALUES (
+    NEW.id,
+    NEW.email,
+    COALESCE(NEW.raw_user_meta_data->>'name', split_part(NEW.email, '@', 1))
+  );
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+-- Trigger to create profile on user signup
+CREATE TRIGGER on_auth_user_created
+  AFTER INSERT ON auth.users
+  FOR EACH ROW EXECUTE FUNCTION public.handle_new_user();
+
+-- Function to update updated_at timestamp
+CREATE OR REPLACE FUNCTION public.handle_updated_at()
+RETURNS TRIGGER AS $$
+BEGIN
+  NEW.updated_at = NOW();
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+-- Triggers for updated_at
+CREATE TRIGGER set_updated_at
+  BEFORE UPDATE ON public.profiles
+  FOR EACH ROW EXECUTE FUNCTION public.handle_updated_at();
+
+CREATE TRIGGER set_updated_at
+  BEFORE UPDATE ON public.projects
+  FOR EACH ROW EXECUTE FUNCTION public.handle_updated_at();
+
+CREATE TRIGGER set_updated_at
+  BEFORE UPDATE ON public.subscriptions
+  FOR EACH ROW EXECUTE FUNCTION public.handle_updated_at();
+
+-- Create indexes for better performance
+CREATE INDEX idx_projects_user_id ON public.projects(user_id);
+CREATE INDEX idx_projects_status ON public.projects(status);
+CREATE INDEX idx_generations_project_id ON public.generations(project_id);
+CREATE INDEX idx_generations_created_at ON public.generations(created_at DESC);
+CREATE INDEX idx_chat_messages_project_id ON public.chat_messages(project_id);
+CREATE INDEX idx_chat_messages_created_at ON public.chat_messages(created_at);
+CREATE INDEX idx_usage_user_id ON public.usage(user_id);
+CREATE INDEX idx_usage_created_at ON public.usage(created_at DESC);
+
+-- Grant necessary permissions
+GRANT USAGE ON SCHEMA public TO anon, authenticated;
+GRANT ALL ON ALL TABLES IN SCHEMA public TO anon, authenticated;
+GRANT ALL ON ALL SEQUENCES IN SCHEMA public TO anon, authenticated;

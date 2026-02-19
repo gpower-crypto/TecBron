@@ -1,0 +1,167 @@
+[2026-02-17T10:46:09.403Z] [SUCCESS] 🚀 Universal Conductor API running on port 3001
+[2026-02-17T10:46:09.404Z] [INFO]    Health: http://localhost:3001/health
+[2026-02-17T10:46:09.404Z] [INFO]    API Info: http://localhost:3001/api
+[2026-02-17T10:46:09.405Z] [INFO]    Generate: POST http://localhost:3001/api/generate
+[2026-02-17T10:46:09.405Z] [INFO]    Stream: GET http://localhost:3001/api/generate/stream?prompt=...
+[2026-02-17T10:46:15.300Z] [INFO] 📡 SSE Stream (POST) started: sessionId=debug
+[2026-02-17T10:46:15.303Z] [ACTION] 🚀 Universal Conductor: Unified Pipeline
+[2026-02-17T10:46:15.303Z] [ACTION] 🧭 Pipeline Router: Analyzing Request
+[2026-02-17T10:46:15.566Z] [ERROR] ⚠️ ⚠️ Router analysis failed: [GoogleGenerativeAI Error]: Error fetching from https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent: [400 Bad Request] API key not valid. Please pass a valid API key. [{"@type":"type.googleapis.com/google.rpc.ErrorInfo","reason":"API_KEY_INVALID","domain":"googleapis.com","metadata":{"service":"generativelanguage.googleapis.com"}},{"@type":"type.googleapis.com/google.rpc.LocalizedMessage","locale":"en-US","message":"API key not valid. Please pass a valid API key."}]. Using fallback logic.
+[2026-02-17T10:46:15.567Z] [INFO] Complexity: simple | Confidence: 80%
+[2026-02-17T10:46:15.567Z] [INFO] → Using QUICK pipeline
+[2026-02-17T10:46:15.568Z] [INFO] 
+📍 Route Decision: QUICK Pipeline
+[2026-02-17T10:46:15.568Z] [INFO]    Reason: Simple request suitable for direct generation
+[2026-02-17T10:46:15.569Z] [INFO]    Confidence: 80%
+
+[2026-02-17T10:46:15.569Z] [ACTION] ⚡ Executing Quick Generation Pipeline
+[2026-02-17T10:46:15.571Z] [ACTION] ⚡ Quick Builder: Starting Rapid Generation
+[2026-02-17T10:46:15.571Z] [INFO] 📂 Output: C:\Users\Mohan Krishna\.gemini\antigravity\scratch\universal-conductor\output-quick-2026-02-17T10-46-15
+[2026-02-17T10:46:15.572Z] [INFO] 📝 Request: build a button
+[2026-02-17T10:46:15.572Z] [INFO] 📦 Setting up base project template...
+[2026-02-17T10:46:15.572Z] [INFO]   Copying base project files...
+[2026-02-17T10:46:15.586Z] [INFO]   Installing dependencies (first time setup)...
+[2026-02-17T10:46:33.241Z] [ERROR] Base project setup failed
+{
+  "message": "EPERM: operation not permitted, rename 'C:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\output-quick-2026-02-17T10-46-15\\node_modules' -> 'C:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\.shared-node-modules'",
+  "stack": "Error: EPERM: operation not permitted, rename 'C:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\output-quick-2026-02-17T10-46-15\\node_modules' -> 'C:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\.shared-node-modules'\n    at Module.renameSync (node:fs:1030:11)\n    at QuickBuilder.ensureBaseProject (C:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\quick-builder.ts:167:24)\n    at QuickBuilder.build (C:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\quick-builder.ts:76:28)\n    at UnifiedPipeline.executeQuickPipeline (C:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\unified-pipeline.ts:224:43)\n    at UnifiedPipeline.execute (C:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\unified-pipeline.ts:107:37)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at ConductorAPI.generate (C:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\api.ts:108:28)\n    at <anonymous> (C:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\stream-endpoint.ts:190:13)"
+}
+[2026-02-17T10:46:33.243Z] [ERROR] ❌ Quick Build Failed
+{
+  "message": "EPERM: operation not permitted, rename 'C:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\output-quick-2026-02-17T10-46-15\\node_modules' -> 'C:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\.shared-node-modules'",
+  "stack": "Error: EPERM: operation not permitted, rename 'C:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\output-quick-2026-02-17T10-46-15\\node_modules' -> 'C:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\.shared-node-modules'\n    at Module.renameSync (node:fs:1030:11)\n    at QuickBuilder.ensureBaseProject (C:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\quick-builder.ts:167:24)\n    at QuickBuilder.build (C:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\quick-builder.ts:76:28)\n    at UnifiedPipeline.executeQuickPipeline (C:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\unified-pipeline.ts:224:43)\n    at UnifiedPipeline.execute (C:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\unified-pipeline.ts:107:37)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at ConductorAPI.generate (C:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\api.ts:108:28)\n    at <anonymous> (C:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\stream-endpoint.ts:190:13)"
+}
+[2026-02-17T10:46:33.244Z] [SUCCESS] 
+🎉 Pipeline Complete in 17.9s
+[2026-02-17T10:46:33.244Z] [INFO] 📂 Output: C:\Users\Mohan Krishna\.gemini\antigravity\scratch\universal-conductor\output-quick-2026-02-17T10-46-15
+[2026-02-17T10:49:37.370Z] [INFO] 📡 SSE Stream (POST) started: sessionId=test-new-key
+[2026-02-17T10:49:37.372Z] [ACTION] 🚀 Universal Conductor: Unified Pipeline
+[2026-02-17T10:49:37.372Z] [ACTION] 🧭 Pipeline Router: Analyzing Request
+[2026-02-17T10:49:37.815Z] [ERROR] ⚠️ ⚠️ Router analysis failed: [GoogleGenerativeAI Error]: Error fetching from https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent: [400 Bad Request] API key not valid. Please pass a valid API key. [{"@type":"type.googleapis.com/google.rpc.ErrorInfo","reason":"API_KEY_INVALID","domain":"googleapis.com","metadata":{"service":"generativelanguage.googleapis.com"}},{"@type":"type.googleapis.com/google.rpc.LocalizedMessage","locale":"en-US","message":"API key not valid. Please pass a valid API key."}]. Using fallback logic.
+[2026-02-17T10:49:37.815Z] [INFO] Complexity: simple | Confidence: 80%
+[2026-02-17T10:49:37.816Z] [INFO] → Using QUICK pipeline
+[2026-02-17T10:49:37.828Z] [INFO] 
+📍 Route Decision: QUICK Pipeline
+[2026-02-17T10:49:37.829Z] [INFO]    Reason: Simple request suitable for direct generation
+[2026-02-17T10:49:37.831Z] [INFO]    Confidence: 80%
+
+[2026-02-17T10:49:37.831Z] [ACTION] ⚡ Executing Quick Generation Pipeline
+[2026-02-17T10:49:37.832Z] [ACTION] ⚡ Quick Builder: Starting Rapid Generation
+[2026-02-17T10:49:37.835Z] [INFO] 📂 Output: C:\Users\Mohan Krishna\.gemini\antigravity\scratch\universal-conductor\output-quick-2026-02-17T10-49-37
+[2026-02-17T10:49:37.838Z] [INFO] 📝 Request: build a simple button component
+[2026-02-17T10:49:37.839Z] [INFO] 📦 Setting up base project template...
+[2026-02-17T10:49:37.842Z] [INFO]   Copying base project files...
+[2026-02-17T10:49:38.020Z] [INFO]   Installing dependencies (first time setup)...
+[2026-02-17T10:49:51.816Z] [ERROR] Base project setup failed
+{
+  "message": "EPERM: operation not permitted, rename 'C:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\output-quick-2026-02-17T10-49-37\\node_modules' -> 'C:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\.shared-node-modules'",
+  "stack": "Error: EPERM: operation not permitted, rename 'C:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\output-quick-2026-02-17T10-49-37\\node_modules' -> 'C:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\.shared-node-modules'\n    at Module.renameSync (node:fs:1030:11)\n    at QuickBuilder.ensureBaseProject (C:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\quick-builder.ts:167:24)\n    at QuickBuilder.build (C:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\quick-builder.ts:76:28)\n    at UnifiedPipeline.executeQuickPipeline (C:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\unified-pipeline.ts:224:43)\n    at UnifiedPipeline.execute (C:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\unified-pipeline.ts:107:37)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at ConductorAPI.generate (C:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\api.ts:108:28)\n    at <anonymous> (C:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\stream-endpoint.ts:190:13)"
+}
+[2026-02-17T10:49:51.817Z] [ERROR] ❌ Quick Build Failed
+{
+  "message": "EPERM: operation not permitted, rename 'C:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\output-quick-2026-02-17T10-49-37\\node_modules' -> 'C:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\.shared-node-modules'",
+  "stack": "Error: EPERM: operation not permitted, rename 'C:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\output-quick-2026-02-17T10-49-37\\node_modules' -> 'C:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\.shared-node-modules'\n    at Module.renameSync (node:fs:1030:11)\n    at QuickBuilder.ensureBaseProject (C:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\quick-builder.ts:167:24)\n    at QuickBuilder.build (C:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\quick-builder.ts:76:28)\n    at UnifiedPipeline.executeQuickPipeline (C:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\unified-pipeline.ts:224:43)\n    at UnifiedPipeline.execute (C:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\unified-pipeline.ts:107:37)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at ConductorAPI.generate (C:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\api.ts:108:28)\n    at <anonymous> (C:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\stream-endpoint.ts:190:13)"
+}
+[2026-02-17T10:49:51.817Z] [SUCCESS] 
+🎉 Pipeline Complete in 14.4s
+[2026-02-17T10:49:51.818Z] [INFO] 📂 Output: C:\Users\Mohan Krishna\.gemini\antigravity\scratch\universal-conductor\output-quick-2026-02-17T10-49-37
+[2026-02-17T10:51:01.677Z] [INFO] 📡 SSE Stream (POST) started: sessionId=087709b1-2d9e-4a49-bfb5-ae0b930bccea
+[2026-02-17T10:51:01.681Z] [ACTION] 🚀 Universal Conductor: Unified Pipeline
+[2026-02-17T10:51:01.682Z] [ACTION] 🧭 Pipeline Router: Analyzing Request
+[2026-02-17T10:51:01.833Z] [ERROR] ⚠️ ⚠️ Router analysis failed: [GoogleGenerativeAI Error]: Error fetching from https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent: [400 Bad Request] API key not valid. Please pass a valid API key. [{"@type":"type.googleapis.com/google.rpc.ErrorInfo","reason":"API_KEY_INVALID","domain":"googleapis.com","metadata":{"service":"generativelanguage.googleapis.com"}},{"@type":"type.googleapis.com/google.rpc.LocalizedMessage","locale":"en-US","message":"API key not valid. Please pass a valid API key."}]. Using fallback logic.
+[2026-02-17T10:51:01.834Z] [INFO] Complexity: simple | Confidence: 80%
+[2026-02-17T10:51:01.834Z] [INFO] → Using CHAT pipeline
+[2026-02-17T10:51:01.835Z] [INFO] 
+📍 Route Decision: CHAT Pipeline
+[2026-02-17T10:51:01.836Z] [INFO]    Reason: Message appears to be conversational, not a build request
+[2026-02-17T10:51:01.839Z] [INFO]    Confidence: 80%
+
+[2026-02-17T10:51:01.844Z] [ACTION] 💬 Executing Chat Pipeline
+[2026-02-17T10:51:02.115Z] [ERROR] Chat pipeline failed
+{
+  "message": "[GoogleGenerativeAI Error]: Error fetching from https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent: [400 Bad Request] API key not valid. Please pass a valid API key. [{\"@type\":\"type.googleapis.com/google.rpc.ErrorInfo\",\"reason\":\"API_KEY_INVALID\",\"domain\":\"googleapis.com\",\"metadata\":{\"service\":\"generativelanguage.googleapis.com\"}},{\"@type\":\"type.googleapis.com/google.rpc.LocalizedMessage\",\"locale\":\"en-US\",\"message\":\"API key not valid. Please pass a valid API key.\"}]",
+  "stack": "Error: [GoogleGenerativeAI Error]: Error fetching from https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent: [400 Bad Request] API key not valid. Please pass a valid API key. [{\"@type\":\"type.googleapis.com/google.rpc.ErrorInfo\",\"reason\":\"API_KEY_INVALID\",\"domain\":\"googleapis.com\",\"metadata\":{\"service\":\"generativelanguage.googleapis.com\"}},{\"@type\":\"type.googleapis.com/google.rpc.LocalizedMessage\",\"locale\":\"en-US\",\"message\":\"API key not valid. Please pass a valid API key.\"}]\n    at handleResponseNotOk (file:///C:/Users/Mohan%20Krishna/.gemini/antigravity/scratch/universal-conductor/node_modules/@google/generative-ai/dist/index.mjs:432:11)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at async makeRequest (file:///C:/Users/Mohan%20Krishna/.gemini/antigravity/scratch/universal-conductor/node_modules/@google/generative-ai/dist/index.mjs:401:9)\n    at async generateContent (file:///C:/Users/Mohan%20Krishna/.gemini/antigravity/scratch/universal-conductor/node_modules/@google/generative-ai/dist/index.mjs:865:22)\n    at async file:///C:/Users/Mohan%20Krishna/.gemini/antigravity/scratch/universal-conductor/node_modules/@langchain/google-genai/dist/chat_models.js:722:24\n    at async RetryOperation._fn (C:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\node_modules\\p-retry\\index.js:50:12)"
+}
+[2026-02-17T10:51:02.116Z] [SUCCESS] 
+🎉 Pipeline Complete in 0.4s
+[2026-02-17T10:51:02.116Z] [INFO] 📂 Output: 
+[2026-02-17T10:53:51.673Z] [INFO] 📡 SSE Stream (POST) started: sessionId=087709b1-2d9e-4a49-bfb5-ae0b930bccea
+[2026-02-17T10:53:51.676Z] [ACTION] 🚀 Universal Conductor: Unified Pipeline
+[2026-02-17T10:53:51.677Z] [ACTION] 🧭 Pipeline Router: Analyzing Request
+[2026-02-17T10:53:51.880Z] [ERROR] ⚠️ ⚠️ Router analysis failed: [GoogleGenerativeAI Error]: Error fetching from https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent: [400 Bad Request] API key not valid. Please pass a valid API key. [{"@type":"type.googleapis.com/google.rpc.ErrorInfo","reason":"API_KEY_INVALID","domain":"googleapis.com","metadata":{"service":"generativelanguage.googleapis.com"}},{"@type":"type.googleapis.com/google.rpc.LocalizedMessage","locale":"en-US","message":"API key not valid. Please pass a valid API key."}]. Using fallback logic.
+[2026-02-17T10:53:51.880Z] [INFO] Complexity: simple | Confidence: 80%
+[2026-02-17T10:53:51.880Z] [INFO] → Using CHAT pipeline
+[2026-02-17T10:53:51.881Z] [INFO] 
+📍 Route Decision: CHAT Pipeline
+[2026-02-17T10:53:51.881Z] [INFO]    Reason: Message appears to be conversational, not a build request
+[2026-02-17T10:53:51.881Z] [INFO]    Confidence: 80%
+
+[2026-02-17T10:53:51.882Z] [ACTION] 💬 Executing Chat Pipeline
+[2026-02-17T10:53:52.202Z] [ERROR] Chat pipeline failed
+{
+  "message": "[GoogleGenerativeAI Error]: Error fetching from https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent: [400 Bad Request] API key not valid. Please pass a valid API key. [{\"@type\":\"type.googleapis.com/google.rpc.ErrorInfo\",\"reason\":\"API_KEY_INVALID\",\"domain\":\"googleapis.com\",\"metadata\":{\"service\":\"generativelanguage.googleapis.com\"}},{\"@type\":\"type.googleapis.com/google.rpc.LocalizedMessage\",\"locale\":\"en-US\",\"message\":\"API key not valid. Please pass a valid API key.\"}]",
+  "stack": "Error: [GoogleGenerativeAI Error]: Error fetching from https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent: [400 Bad Request] API key not valid. Please pass a valid API key. [{\"@type\":\"type.googleapis.com/google.rpc.ErrorInfo\",\"reason\":\"API_KEY_INVALID\",\"domain\":\"googleapis.com\",\"metadata\":{\"service\":\"generativelanguage.googleapis.com\"}},{\"@type\":\"type.googleapis.com/google.rpc.LocalizedMessage\",\"locale\":\"en-US\",\"message\":\"API key not valid. Please pass a valid API key.\"}]\n    at handleResponseNotOk (file:///C:/Users/Mohan%20Krishna/.gemini/antigravity/scratch/universal-conductor/node_modules/@google/generative-ai/dist/index.mjs:432:11)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at async makeRequest (file:///C:/Users/Mohan%20Krishna/.gemini/antigravity/scratch/universal-conductor/node_modules/@google/generative-ai/dist/index.mjs:401:9)\n    at async generateContent (file:///C:/Users/Mohan%20Krishna/.gemini/antigravity/scratch/universal-conductor/node_modules/@google/generative-ai/dist/index.mjs:865:22)\n    at async file:///C:/Users/Mohan%20Krishna/.gemini/antigravity/scratch/universal-conductor/node_modules/@langchain/google-genai/dist/chat_models.js:722:24\n    at async RetryOperation._fn (C:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\node_modules\\p-retry\\index.js:50:12)"
+}
+[2026-02-17T10:53:52.202Z] [SUCCESS] 
+🎉 Pipeline Complete in 0.5s
+[2026-02-17T10:53:52.203Z] [INFO] 📂 Output: 
+[2026-02-17T10:59:03.128Z] [INFO] 📡 SSE Stream (POST) started: sessionId=087709b1-2d9e-4a49-bfb5-ae0b930bccea
+[2026-02-17T10:59:03.129Z] [ACTION] 🚀 Universal Conductor: Unified Pipeline
+[2026-02-17T10:59:03.130Z] [ACTION] 🧭 Pipeline Router: Analyzing Request
+[2026-02-17T10:59:03.327Z] [ERROR] ⚠️ ⚠️ Router analysis failed: [GoogleGenerativeAI Error]: Error fetching from https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent: [400 Bad Request] API key not valid. Please pass a valid API key. [{"@type":"type.googleapis.com/google.rpc.ErrorInfo","reason":"API_KEY_INVALID","domain":"googleapis.com","metadata":{"service":"generativelanguage.googleapis.com"}},{"@type":"type.googleapis.com/google.rpc.LocalizedMessage","locale":"en-US","message":"API key not valid. Please pass a valid API key."}]. Using fallback logic.
+[2026-02-17T10:59:03.329Z] [INFO] Complexity: simple | Confidence: 80%
+[2026-02-17T10:59:03.330Z] [INFO] → Using CHAT pipeline
+[2026-02-17T10:59:03.330Z] [INFO] 
+📍 Route Decision: CHAT Pipeline
+[2026-02-17T10:59:03.331Z] [INFO]    Reason: Message appears to be conversational, not a build request
+[2026-02-17T10:59:03.332Z] [INFO]    Confidence: 80%
+
+[2026-02-17T10:59:03.332Z] [ACTION] 💬 Executing Chat Pipeline
+[2026-02-17T10:59:03.627Z] [ERROR] Chat pipeline failed
+{
+  "message": "[GoogleGenerativeAI Error]: Error fetching from https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent: [400 Bad Request] API key not valid. Please pass a valid API key. [{\"@type\":\"type.googleapis.com/google.rpc.ErrorInfo\",\"reason\":\"API_KEY_INVALID\",\"domain\":\"googleapis.com\",\"metadata\":{\"service\":\"generativelanguage.googleapis.com\"}},{\"@type\":\"type.googleapis.com/google.rpc.LocalizedMessage\",\"locale\":\"en-US\",\"message\":\"API key not valid. Please pass a valid API key.\"}]",
+  "stack": "Error: [GoogleGenerativeAI Error]: Error fetching from https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent: [400 Bad Request] API key not valid. Please pass a valid API key. [{\"@type\":\"type.googleapis.com/google.rpc.ErrorInfo\",\"reason\":\"API_KEY_INVALID\",\"domain\":\"googleapis.com\",\"metadata\":{\"service\":\"generativelanguage.googleapis.com\"}},{\"@type\":\"type.googleapis.com/google.rpc.LocalizedMessage\",\"locale\":\"en-US\",\"message\":\"API key not valid. Please pass a valid API key.\"}]\n    at handleResponseNotOk (file:///C:/Users/Mohan%20Krishna/.gemini/antigravity/scratch/universal-conductor/node_modules/@google/generative-ai/dist/index.mjs:432:11)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at async makeRequest (file:///C:/Users/Mohan%20Krishna/.gemini/antigravity/scratch/universal-conductor/node_modules/@google/generative-ai/dist/index.mjs:401:9)\n    at async generateContent (file:///C:/Users/Mohan%20Krishna/.gemini/antigravity/scratch/universal-conductor/node_modules/@google/generative-ai/dist/index.mjs:865:22)\n    at async file:///C:/Users/Mohan%20Krishna/.gemini/antigravity/scratch/universal-conductor/node_modules/@langchain/google-genai/dist/chat_models.js:722:24\n    at async RetryOperation._fn (C:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\node_modules\\p-retry\\index.js:50:12)"
+}
+[2026-02-17T10:59:03.629Z] [SUCCESS] 
+🎉 Pipeline Complete in 0.5s
+[2026-02-17T10:59:03.629Z] [INFO] 📂 Output: 
+[2026-02-17T10:59:11.140Z] [INFO] 📡 SSE Stream (POST) started: sessionId=087709b1-2d9e-4a49-bfb5-ae0b930bccea
+[2026-02-17T10:59:11.141Z] [ACTION] 🚀 Universal Conductor: Unified Pipeline
+[2026-02-17T10:59:11.142Z] [ACTION] 🧭 Pipeline Router: Analyzing Request
+[2026-02-17T10:59:11.283Z] [ERROR] ⚠️ ⚠️ Router analysis failed: [GoogleGenerativeAI Error]: Error fetching from https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent: [400 Bad Request] API key not valid. Please pass a valid API key. [{"@type":"type.googleapis.com/google.rpc.ErrorInfo","reason":"API_KEY_INVALID","domain":"googleapis.com","metadata":{"service":"generativelanguage.googleapis.com"}},{"@type":"type.googleapis.com/google.rpc.LocalizedMessage","locale":"en-US","message":"API key not valid. Please pass a valid API key."}]. Using fallback logic.
+[2026-02-17T10:59:11.283Z] [INFO] Complexity: simple | Confidence: 80%
+[2026-02-17T10:59:11.284Z] [INFO] → Using CHAT pipeline
+[2026-02-17T10:59:11.284Z] [INFO] 
+📍 Route Decision: CHAT Pipeline
+[2026-02-17T10:59:11.285Z] [INFO]    Reason: Message appears to be conversational, not a build request
+[2026-02-17T10:59:11.286Z] [INFO]    Confidence: 80%
+
+[2026-02-17T10:59:11.288Z] [ACTION] 💬 Executing Chat Pipeline
+[2026-02-17T10:59:11.564Z] [ERROR] Chat pipeline failed
+{
+  "message": "[GoogleGenerativeAI Error]: Error fetching from https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent: [400 Bad Request] API key not valid. Please pass a valid API key. [{\"@type\":\"type.googleapis.com/google.rpc.ErrorInfo\",\"reason\":\"API_KEY_INVALID\",\"domain\":\"googleapis.com\",\"metadata\":{\"service\":\"generativelanguage.googleapis.com\"}},{\"@type\":\"type.googleapis.com/google.rpc.LocalizedMessage\",\"locale\":\"en-US\",\"message\":\"API key not valid. Please pass a valid API key.\"}]",
+  "stack": "Error: [GoogleGenerativeAI Error]: Error fetching from https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent: [400 Bad Request] API key not valid. Please pass a valid API key. [{\"@type\":\"type.googleapis.com/google.rpc.ErrorInfo\",\"reason\":\"API_KEY_INVALID\",\"domain\":\"googleapis.com\",\"metadata\":{\"service\":\"generativelanguage.googleapis.com\"}},{\"@type\":\"type.googleapis.com/google.rpc.LocalizedMessage\",\"locale\":\"en-US\",\"message\":\"API key not valid. Please pass a valid API key.\"}]\n    at handleResponseNotOk (file:///C:/Users/Mohan%20Krishna/.gemini/antigravity/scratch/universal-conductor/node_modules/@google/generative-ai/dist/index.mjs:432:11)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at async makeRequest (file:///C:/Users/Mohan%20Krishna/.gemini/antigravity/scratch/universal-conductor/node_modules/@google/generative-ai/dist/index.mjs:401:9)\n    at async generateContent (file:///C:/Users/Mohan%20Krishna/.gemini/antigravity/scratch/universal-conductor/node_modules/@google/generative-ai/dist/index.mjs:865:22)\n    at async file:///C:/Users/Mohan%20Krishna/.gemini/antigravity/scratch/universal-conductor/node_modules/@langchain/google-genai/dist/chat_models.js:722:24\n    at async RetryOperation._fn (C:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\node_modules\\p-retry\\index.js:50:12)"
+}
+[2026-02-17T10:59:11.565Z] [SUCCESS] 
+🎉 Pipeline Complete in 0.4s
+[2026-02-17T10:59:11.565Z] [INFO] 📂 Output: 
+[2026-02-17T11:05:49.374Z] [INFO] 📡 SSE Stream (POST) started: sessionId=087709b1-2d9e-4a49-bfb5-ae0b930bccea
+[2026-02-17T11:05:49.376Z] [ACTION] 🚀 Universal Conductor: Unified Pipeline
+[2026-02-17T11:05:49.377Z] [ACTION] 🧭 Pipeline Router: Analyzing Request
+[2026-02-17T11:05:49.579Z] [ERROR] ⚠️ ⚠️ Router analysis failed: [GoogleGenerativeAI Error]: Error fetching from https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent: [400 Bad Request] API key not valid. Please pass a valid API key. [{"@type":"type.googleapis.com/google.rpc.ErrorInfo","reason":"API_KEY_INVALID","domain":"googleapis.com","metadata":{"service":"generativelanguage.googleapis.com"}},{"@type":"type.googleapis.com/google.rpc.LocalizedMessage","locale":"en-US","message":"API key not valid. Please pass a valid API key."}]. Using fallback logic.
+[2026-02-17T11:05:49.579Z] [INFO] Complexity: simple | Confidence: 80%
+[2026-02-17T11:05:49.580Z] [INFO] → Using CHAT pipeline
+[2026-02-17T11:05:49.581Z] [INFO] 
+📍 Route Decision: CHAT Pipeline
+[2026-02-17T11:05:49.582Z] [INFO]    Reason: Message appears to be conversational, not a build request
+[2026-02-17T11:05:49.582Z] [INFO]    Confidence: 80%
+
+[2026-02-17T11:05:49.583Z] [ACTION] 💬 Executing Chat Pipeline
+[2026-02-17T11:05:49.877Z] [ERROR] Chat pipeline failed
+{
+  "message": "[GoogleGenerativeAI Error]: Error fetching from https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent: [400 Bad Request] API key not valid. Please pass a valid API key. [{\"@type\":\"type.googleapis.com/google.rpc.ErrorInfo\",\"reason\":\"API_KEY_INVALID\",\"domain\":\"googleapis.com\",\"metadata\":{\"service\":\"generativelanguage.googleapis.com\"}},{\"@type\":\"type.googleapis.com/google.rpc.LocalizedMessage\",\"locale\":\"en-US\",\"message\":\"API key not valid. Please pass a valid API key.\"}]",
+  "stack": "Error: [GoogleGenerativeAI Error]: Error fetching from https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent: [400 Bad Request] API key not valid. Please pass a valid API key. [{\"@type\":\"type.googleapis.com/google.rpc.ErrorInfo\",\"reason\":\"API_KEY_INVALID\",\"domain\":\"googleapis.com\",\"metadata\":{\"service\":\"generativelanguage.googleapis.com\"}},{\"@type\":\"type.googleapis.com/google.rpc.LocalizedMessage\",\"locale\":\"en-US\",\"message\":\"API key not valid. Please pass a valid API key.\"}]\n    at handleResponseNotOk (file:///C:/Users/Mohan%20Krishna/.gemini/antigravity/scratch/universal-conductor/node_modules/@google/generative-ai/dist/index.mjs:432:11)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at async makeRequest (file:///C:/Users/Mohan%20Krishna/.gemini/antigravity/scratch/universal-conductor/node_modules/@google/generative-ai/dist/index.mjs:401:9)\n    at async generateContent (file:///C:/Users/Mohan%20Krishna/.gemini/antigravity/scratch/universal-conductor/node_modules/@google/generative-ai/dist/index.mjs:865:22)\n    at async file:///C:/Users/Mohan%20Krishna/.gemini/antigravity/scratch/universal-conductor/node_modules/@langchain/google-genai/dist/chat_models.js:722:24\n    at async RetryOperation._fn (C:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\node_modules\\p-retry\\index.js:50:12)"
+}
+[2026-02-17T11:05:49.878Z] [SUCCESS] 
+🎉 Pipeline Complete in 0.5s
+[2026-02-17T11:05:49.878Z] [INFO] 📂 Output: 

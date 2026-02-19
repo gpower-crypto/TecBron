@@ -8,6 +8,7 @@
         "build": "tsc",
         "conductor": "npx tsx conductor/cli.ts",
         "server": "npx tsx conductor/server.ts",
+        "dev": "nodemon --exec npx tsx conductor/server.ts --watch conductor --watch context-layer --ext ts,js,json",
         "test:ingest": "npx tsx scripts/ingest-figma.ts"
     },
     "dependencies": {
@@ -19,6 +20,8 @@
         "@langchain/google-genai": "^0.1.0",
         "@langchain/langgraph": "0.0.31",
         "@modelcontextprotocol/sdk": "^1.10.2",
+        "@octokit/rest": "^22.0.1",
+        "@supabase/supabase-js": "^2.49.2",
         "@types/cookie-parser": "^1.4.10",
         "@types/cors": "^2.8.19",
         "@types/express": "^5.0.6",
@@ -37,6 +40,7 @@
     "devDependencies": {
         "@types/js-yaml": "^4.0.9",
         "@types/node": "^20.14.9",
+        "nodemon": "^3.1.11",
         "ts-node": "^10.9.2",
         "typescript": "^5.5.3"
     }

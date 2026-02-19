@@ -21,10 +21,10 @@ import { execSync } from "child_process";
 
 export interface QuickBuildRequest {
     prompt: string;
-    outputDir?: string;
-    skipBaseSetup?: boolean; // If base template already exists
     sessionId?: string; // For conversation memory - enables iterative refinement
+    signal?: AbortSignal; // For cancellation - abort mid-generation
     onFileGenerated?: (file: { path: string; content: string }) => void;
+    onProgress?: (msg: string) => void; // Stream status/retry messages to the chat panel
 }
 
 export interface SandpackFiles {
@@ -43,19 +43,21 @@ export interface QuickBuildResult {
     sandpackFiles?: SandpackFiles; // Files formatted for Sandpack preview
 }
 
+// Resolve workspace root: WORKSPACES_DIR env var (Railway: /projects, local: ./workspaces)
+const WORKSPACES_DIR = process.env.WORKSPACES_DIR
+    ? path.resolve(process.env.WORKSPACES_DIR)
+    : path.resolve(process.cwd(), 'workspaces');
+
 export class QuickBuilder {
     private outputDir: string;
     private agent: EngineAgent;
 
-    constructor(outputDir?: string) {
-        // Create timestamped output directory for this build
-        if (!outputDir) {
-            const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, -5);
-            this.outputDir = path.resolve(process.cwd(), `output-quick-${timestamp}`);
-        } else {
-            this.outputDir = path.resolve(process.cwd(), outputDir);
-        }
-
+    /**
+     * @param projectId - Supabase project UUID (= sessionId). Used as the workspace folder name.
+     *                    Each project gets one stable folder for its lifetime.
+     */
+    constructor(projectId: string) {
+        this.outputDir = path.join(WORKSPACES_DIR, projectId);
         this.agent = new EngineAgent(this.outputDir);
     }
 
@@ -66,17 +68,25 @@ export class QuickBuilder {
         const startTime = Date.now();
 
         logger.action("⚡ Quick Builder: Starting Rapid Generation");
-        logger.info(`📂 Output: ${this.outputDir}`);
+        console.log(`📂 Output: ${this.outputDir}`);
         logger.info(`📝 Request: ${request.prompt}`);
 
         try {
-            // Step 1: Ensure base project exists
-            if (!request.skipBaseSetup) {
-                await this.ensureBaseProject();
+            // Step 1: Ensure workspace exists (skipped automatically if already set up)
+            await this.ensureBaseProject(request.sessionId);
+
+            // Check for abort after potentially long setup step
+            if (request.signal?.aborted) {
+                throw new DOMException("Generation aborted by user", "AbortError");
             }
 
             // Step 2: Direct generation (no planning)
             const filesCreated = await this.generateCode(request);
+
+            // Check for abort after generation
+            if (request.signal?.aborted) {
+                throw new DOMException("Generation aborted by user", "AbortError");
+            }
 
             // Step 3: Post-generation validation (optional)
             await this.validateGenerated();
@@ -113,31 +123,37 @@ export class QuickBuilder {
     }
 
     /**
-     * Ensure base project template exists by copying from base-project/
+     * Ensure workspace is ready. Three cases:
+     * 1. Workspace exists on disk → skip (instant, works for follow-ups)
+     * 2. Workspace missing but Supabase has sandpack_files → restore from Supabase (cloud restart recovery)
+     * 3. Neither → fresh setup from base-project template
      */
-    private async ensureBaseProject() {
+    private async ensureBaseProject(projectId?: string) {
         const packageJsonPath = path.join(this.outputDir, "package.json");
 
+        // Case 1: Workspace already on disk
         if (fs.existsSync(packageJsonPath)) {
-            logger.info("✓ Base project already exists, skipping setup");
+            logger.info("✓ Workspace exists — skipping setup (follow-up generation)");
             return;
         }
 
+        // Case 2: Try to restore from Supabase if projectId is known
+        if (projectId) {
+            const restored = await this.restoreFromSupabase(projectId);
+            if (restored) return;
+        }
+
+        // Case 3: Fresh workspace setup from base-project template
         logger.info("📦 Setting up base project template...");
 
-        // Path to the static base-project template
         const baseProjectPath = path.resolve(process.cwd(), "base-project");
-
-        // Check for shared node_modules to avoid reinstalling
         const sharedNodeModules = path.resolve(process.cwd(), ".shared-node-modules");
         const targetNodeModules = path.join(this.outputDir, "node_modules");
 
         try {
-            // Copy all files from base-project to output directory
             logger.info("  Copying base project files...");
             this.copyDirectory(baseProjectPath, this.outputDir);
 
-            // Link to shared node_modules if available, otherwise install
             if (fs.existsSync(sharedNodeModules)) {
                 logger.info("  Linking to shared node_modules...");
                 if (process.platform === 'win32') {
@@ -149,13 +165,11 @@ export class QuickBuilder {
                 logger.info("  Installing dependencies (first time setup)...");
                 execSync('npm install', { cwd: this.outputDir, stdio: 'inherit' });
 
-                // Move to shared location for future builds
                 const currentNodeModules = path.join(this.outputDir, 'node_modules');
                 if (fs.existsSync(currentNodeModules)) {
                     fs.mkdirSync(path.dirname(sharedNodeModules), { recursive: true });
                     fs.renameSync(currentNodeModules, sharedNodeModules);
 
-                    // Re-link
                     if (process.platform === 'win32') {
                         execSync(`mklink /J "${targetNodeModules}" "${sharedNodeModules}"`, { stdio: 'pipe' });
                     } else {
@@ -164,13 +178,12 @@ export class QuickBuilder {
                 }
             }
 
-            // Install core shadcn primitives (only on first setup)
             const uiDir = path.join(this.outputDir, "src", "components", "ui");
             if (!fs.existsSync(uiDir)) {
                 logger.info("  Installing core shadcn components...");
                 execSync('npx shadcn-ui@latest add button input card badge separator label -y', {
                     cwd: this.outputDir,
-                    stdio: 'pipe' // Suppress output
+                    stdio: 'pipe'
                 });
             }
 
@@ -179,6 +192,76 @@ export class QuickBuilder {
         } catch (error) {
             logger.error("Base project setup failed", error);
             throw error;
+        }
+    }
+
+    /**
+     * Restore workspace from Supabase sandpack_files (cloud restart recovery).
+     * Writes all files to disk so the agent can continue working on the project.
+     * Returns true if restore succeeded, false if no data found.
+     */
+    private async restoreFromSupabase(projectId: string): Promise<boolean> {
+        const supabaseUrl = process.env.SUPABASE_URL;
+        const supabaseKey = process.env.SUPABASE_SERVICE_KEY;
+        if (!supabaseUrl || !supabaseKey) return false;
+
+        try {
+            logger.info("☁️  Workspace missing — checking Supabase for previous generation...");
+
+            const { createClient } = await import("@supabase/supabase-js");
+            const supabase = createClient(supabaseUrl, supabaseKey);
+
+            // Get the latest generation for this project
+            const { data } = await supabase
+                .from("generations")
+                .select("sandpack_files")
+                .eq("project_id", projectId)
+                .order("version", { ascending: false })
+                .limit(1)
+                .single();
+
+            if (!data?.sandpack_files) {
+                logger.info("  No previous generation in Supabase — fresh setup");
+                return false;
+            }
+
+            logger.info("  Restoring workspace from Supabase...");
+            const sandpackFiles = data.sandpack_files as Record<string, { code: string }>;
+
+            for (const [filePath, fileData] of Object.entries(sandpackFiles)) {
+                const diskPath = path.join(this.outputDir, filePath.replace(/^\//, ''));
+                fs.mkdirSync(path.dirname(diskPath), { recursive: true });
+                fs.writeFileSync(diskPath, fileData.code, 'utf-8');
+            }
+
+            // Re-link node_modules (sandpack_files never includes node_modules)
+            const sharedNodeModules = path.resolve(process.cwd(), ".shared-node-modules");
+            const targetNodeModules = path.join(this.outputDir, "node_modules");
+            if (fs.existsSync(sharedNodeModules) && !fs.existsSync(targetNodeModules)) {
+                if (process.platform === 'win32') {
+                    execSync(`mklink /J "${targetNodeModules}" "${sharedNodeModules}"`, { stdio: 'pipe' });
+                } else {
+                    fs.symlinkSync(sharedNodeModules, targetNodeModules, 'dir');
+                }
+            }
+
+            // sandpack_files stores hidden:true for components/ui but the actual
+            // shadcn source files may not have been saved. Ensure they're present.
+            const uiDir = path.join(this.outputDir, "src", "components", "ui");
+            if (!fs.existsSync(uiDir)) {
+                logger.info("  Re-installing shadcn components (not in snapshot)...");
+                execSync('npx shadcn-ui@latest add button input card badge separator label -y', {
+                    cwd: this.outputDir,
+                    stdio: 'pipe'
+                });
+            }
+
+            logger.success("✅ Workspace restored from Supabase");
+            return true;
+
+        } catch (err) {
+            logger.warn("⚠️  Supabase restore failed, falling back to fresh setup");
+            return false;
         }
     }
 
@@ -210,15 +293,19 @@ export class QuickBuilder {
      */
     private async generateCode(request: QuickBuildRequest): Promise<string[]> {
         logger.info("🔨 Generating code...");
+        console.log(`📂 Workspace: ${this.outputDir}`);
 
-        const enhancedPrompt = this.buildEnhancedPrompt(request.prompt);
+        const existingContext = this.readExistingProjectContext();
+        const enhancedPrompt = this.buildEnhancedPrompt(request.prompt, existingContext);
 
         await this.agent.run(enhancedPrompt, {
             fileKey: "quick-build",
-            sessionId: request.sessionId
+            sessionId: request.sessionId,
+            onFileGenerated: request.onFileGenerated,  // Files stream live into the code panel as written
+            onProgress: request.onProgress             // Retry / status messages stream to chat
         });
 
-        // Scan output directory for created files
+        // Scan output directory for the final list (used for metadata / sandpack formatting)
         const filesCreated = this.scanCreatedFiles();
 
         logger.info(`📄 Created ${filesCreated.length} files`);
@@ -228,18 +315,71 @@ export class QuickBuilder {
     }
 
     /**
+     * Read existing project files to inject as context into the prompt.
+     * Always reads App.tsx (routes). For src/pages/ and src/components/ (non-ui),
+     * reads files up to a reasonable size limit so the prompt stays focused.
+     */
+    private readExistingProjectContext(): string {
+        const srcDir = path.join(this.outputDir, "src");
+        if (!fs.existsSync(srcDir)) return "";
+
+        const MAX_FILE_BYTES = 8000; // skip very large generated files
+        const sections: string[] = [];
+
+        const readIfExists = (relPath: string) => {
+            const full = path.join(this.outputDir, relPath);
+            if (!fs.existsSync(full)) return;
+            try {
+                const raw = fs.readFileSync(full, "utf-8");
+                const content = raw.length > MAX_FILE_BYTES
+                    ? raw.slice(0, MAX_FILE_BYTES) + "\n// ... (truncated)"
+                    : raw;
+                sections.push(`### ${relPath}\n\`\`\`tsx\n${content}\n\`\`\``);
+            } catch { /* skip unreadable */ }
+        };
+
+        const readDir = (dir: string, relBase: string) => {
+            if (!fs.existsSync(dir)) return;
+            for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+                if (entry.isFile() && (entry.name.endsWith(".tsx") || entry.name.endsWith(".ts"))) {
+                    readIfExists(path.join(relBase, entry.name));
+                }
+            }
+        };
+
+        // Always include routing hub first
+        readIfExists("src/App.tsx");
+        // Then pages and top-level components (skip ui/ — those are shadcn internals)
+        readDir(path.join(srcDir, "pages"), "src/pages");
+        readDir(path.join(srcDir, "components"), "src/components");
+
+        if (sections.length === 0) return "";
+        return sections.join("\n\n");
+    }
+
+    /**
      * Build enhanced prompt with context and constraints
      */
-    private buildEnhancedPrompt(userPrompt: string): string {
+    private buildEnhancedPrompt(userPrompt: string, existingContext: string): string {
+        const contextSection = existingContext
+            ? `**EXISTING PROJECT FILES (read these carefully before making any changes):**
+
+${existingContext}
+
+**IMPORTANT:** You MUST modify the existing files above to fulfil the request. Do NOT create a new page or component if the feature already belongs in an existing one. Preserve existing routes in App.tsx unless need be according the development requirements and user request.
+
+`
+            : "";
+
         return `You are building a React component/page based on this request:
 
 **USER REQUEST:**
 ${userPrompt}
 
-**YOUR TASK:**
-1. Analyze the request and determine what files to create
-2. Create the necessary components/pages in src/components/ or src/pages/
-3. If the request is for a page, update src/App.tsx to add the route
+${contextSection}**YOUR TASK:**
+1. Read the existing files above and understand the current project structure
+2. Determine which existing file(s) need to be modified vs. which new files to create
+3. Make the minimal set of changes needed to fulfil the request
 4. Use existing shadcn/ui components (button, input, card, badge, separator, label are already installed)
 5. If you need additional shadcn components, use install_shadcn_component tool first
 6. Follow modern React patterns (no unnecessary imports)
@@ -252,12 +392,12 @@ ${userPrompt}
 - Use react-router-dom Link for navigation (NOT next/link)
 - Use standard <img> tags for images (NOT next/image)
 - Remove spaces from all filenames
+- NEVER remove existing routes from App.tsx — only add new ones
 
 **WORKFLOW:**
-1. Plan which files to create
-2. Write each file using write_file
-3. If creating a page, update App.tsx with the route
-4. Call finish_task when complete
+1. Identify which existing file(s) to modify and/or which new file(s) to create
+2. Write each file using write_file (including modified existing files with full content)
+3. Call finish_task when complete
 
 Build exactly what was requested - no more, no less.
 `;
@@ -338,6 +478,8 @@ Build exactly what was requested - no more, no less.
             { diskPath: "index.html", sandpackPath: "/index.html" },
             { diskPath: "vite.config.ts", sandpackPath: "/vite.config.ts", hidden: true },
             { diskPath: "tsconfig.json", sandpackPath: "/tsconfig.json", hidden: true },
+            { diskPath: "tsconfig.node.json", sandpackPath: "/tsconfig.node.json", hidden: true },
+            { diskPath: "tsconfig.app.json", sandpackPath: "/tsconfig.app.json", hidden: true },
             { diskPath: "tailwind.config.js", sandpackPath: "/tailwind.config.js", hidden: true },
             { diskPath: "postcss.config.js", sandpackPath: "/postcss.config.js", hidden: true }
         ];

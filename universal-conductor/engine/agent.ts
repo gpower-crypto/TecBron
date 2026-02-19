@@ -13,6 +13,7 @@ import { SystemMessage, HumanMessage, AIMessage, BaseMessage } from "@langchain/
 import { z } from "zod";
 import * as path from "path";
 import { logger } from "../conductor/utils/logger.js";
+import { modelManager } from "../conductor/model-manager.js";
 
 // Session storage for conversation memory
 const sessionStore: Map<string, BaseMessage[]> = new Map();
@@ -31,17 +32,8 @@ export class EngineAgent {
 
     constructor(outputDir: string) {
         this.outputDir = outputDir;
-        const apiKey = process.env.GOOGLE_API_KEY || process.env.GEMINI_API_KEY;
-        if (!apiKey) {
-            throw new Error("GOOGLE_API_KEY or GEMINI_API_KEY not found in environment variables");
-        }
-        // Using Gemini 3 Flash Preview for frontend code generation
-        // Most balanced model for speed, scale, and frontier intelligence
-        this.model = new ChatGoogleGenerativeAI({
-            model: "gemini-3-flash-preview",
-            temperature: 0.7, // Increased for more creative frontend design
-            apiKey: apiKey
-        });
+        // Use ModelManager so the active model is always the best available
+        this.model = modelManager.createInstance(0.7);
     }
 
     private async rateLimit() {
@@ -55,25 +47,32 @@ export class EngineAgent {
         this.lastCallTime = Date.now();
     }
 
-    private async initialize() {
-        if (this.initialized) return;
-
-        const projectTools = createProjectTools(this.outputDir);
-
-        // Use a broad type to avoid Zod schema mismatch issues in the array
+    private createAgent(onFileGenerated?: (file: { path: string; content: string }) => void) {
+        const projectTools = createProjectTools(this.outputDir, onFileGenerated);
         const allTools: StructuredTool[] = [...projectTools];
 
-        this.agent = createReactAgent({
+        return createReactAgent({
             llm: this.model,
             tools: allTools,
             messageModifier: `You are a code generation assistant. Complete the task efficiently and call finish_task when done. Do not run verification commands like 'ls' or 'cat' unless absolutely necessary.`
         });
+    }
 
+    private async initialize() {
+        if (this.initialized) return;
+        // Default agent with no streaming callback (used if run() is called without one)
+        this.agent = this.createAgent();
         this.initialized = true;
     }
 
-    async run(task: string, context: { registry?: string[]; fileKey?: string; sessionId?: string } = {}) {
+    async run(task: string, context: { registry?: string[]; fileKey?: string; sessionId?: string; onFileGenerated?: (file: { path: string; content: string }) => void; onProgress?: (msg: string) => void } = {}) {
         await this.initialize();
+
+        // If a streaming callback is provided, create a fresh agent wired to it.
+        // This is per-run so the closure captures the current request's callback.
+        const agentToUse = context.onFileGenerated
+            ? this.createAgent(context.onFileGenerated)
+            : this.agent;
 
         // Rate limit to avoid overwhelming API
         await this.rateLimit();
@@ -111,7 +110,7 @@ export class EngineAgent {
 
         while (attempt < retries) {
             try {
-                const result = await this.agent.invoke({
+                const result = await agentToUse.invoke({
                     messages: inputMessages,
                 }, {
                     recursionLimit: 150  // Allow complex components to complete (increased from 50)
@@ -127,7 +126,8 @@ export class EngineAgent {
                         tool_calls: m.tool_calls
                     }))
                 };
-                logger.info(`Journey: ${JSON.stringify(journeyData, null, 2)}`);
+                // Debug-only: log journey to terminal, not to SSE stream
+                console.log(`Journey: ${JSON.stringify(journeyData, null, 2)}`);
 
                 const lastMessage = result.messages[result.messages.length - 1];
 
@@ -146,7 +146,7 @@ export class EngineAgent {
                 }
                 sessionStore.set(sessionId, newHistory);
 
-                logger.info(`📝 Session ${sessionId} now has ${newHistory.length} messages in history`);
+                console.log(`📝 Session ${sessionId} now has ${newHistory.length} messages in history`);
 
                 // Handle array content (from Gemini) - extract text
                 if (Array.isArray(lastMessage.content)) {
@@ -167,10 +167,49 @@ export class EngineAgent {
                     throw error;
                 }
 
-                // Exponential backoff: 2s, 4s, 8s
-                const delay = Math.pow(2, attempt) * 1000;
-                console.log(`Waiting ${delay}ms before retry...`);
-                await new Promise(resolve => setTimeout(resolve, delay));
+                const msg429 = error.message ?? "";
+                const isQuotaExhausted = msg429.includes("GenerateRequestsPerDayPerProjectPerModel");
+                const retryDelayMatch = msg429.match(/Please retry in (\d+(?:\.\d+)?)s/);
+                const apiSuggestedDelay = retryDelayMatch ? Math.ceil(parseFloat(retryDelayMatch[1])) : null;
+
+                let nextModel: string;
+                let delay: number;
+
+                if (isQuotaExhausted) {
+                    // Daily quota exhausted — switch model permanently, retry immediately
+                    const currentModel = (this.model as any).model ?? "unknown";
+                    nextModel = modelManager.reportQuotaExhausted(currentModel);
+                    delay = 500;
+                } else if (apiSuggestedDelay) {
+                    // Per-minute rate limit — put model on cooldown, switch if another available
+                    const currentModel = (this.model as any).model ?? "unknown";
+                    nextModel = modelManager.reportRateLimit(currentModel, apiSuggestedDelay * 1000);
+                    // If we got a different model we can retry now; otherwise wait
+                    delay = nextModel !== currentModel ? 500 : Math.min(apiSuggestedDelay, 90) * 1000;
+                } else {
+                    nextModel = modelManager.getBestModel();
+                    delay = Math.pow(2, attempt) * 1000;
+                }
+
+                // Re-create model + agent with the new model if it changed
+                const prevModelName = (this.model as any).model;
+                if (nextModel !== prevModelName) {
+                    this.model = modelManager.createInstance(0.7);
+                    // Re-initialize agent with new model
+                    this.initialized = false;
+                    await this.initialize();
+                }
+
+                const delaySec = Math.round(delay / 1000);
+                const activeModel = (this.model as any).model ?? nextModel;
+                const msg = delaySec > 0
+                    ? `⏳ Rate limited — switching to ${activeModel}, retrying in ${delaySec}s (attempt ${attempt}/${retries})...`
+                    : `🔄 Switching to ${activeModel} and retrying... (attempt ${attempt}/${retries})`;
+                console.log(msg);
+                logger.info(msg);
+                if (context.onProgress) context.onProgress(msg);
+
+                if (delay > 0) await new Promise(resolve => setTimeout(resolve, delay));
             }
         }
     }

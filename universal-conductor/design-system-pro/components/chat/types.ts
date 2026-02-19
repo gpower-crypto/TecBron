@@ -16,6 +16,11 @@ export interface BuildStep {
   status: 'pending' | 'loading' | 'completed';
 }
 
+export interface FileAction {
+  path: string;     // e.g. "src/App.tsx"
+  status: 'writing' | 'done';
+}
+
 export interface ProjectPlan {
   summary: string;
   techStack: string[];
@@ -46,7 +51,12 @@ export interface ChatMessageData {
   progress?: number;
   steps?: BuildStep[];
   isComplete?: boolean;
+  filesCreated?: string[];   // populated from SSE complete event
+  durationMs?: number;       // populated from SSE complete event
+  fileActions?: FileAction[]; // live file writes: grows during generation
   // Error fields
   errorDetails?: string;
   isStreaming?: boolean;
+  // Loading state (before we know if it's chat or generation)
+  isLoading?: boolean;
 }

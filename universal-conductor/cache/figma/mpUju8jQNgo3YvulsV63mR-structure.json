@@ -1,0 +1,128 @@
+{
+  "fileKey": "mpUju8jQNgo3YvulsV63mR",
+  "fileName": "Fashion E-commerce Website (Community)",
+  "frames": [
+    {
+      "id": "4:181",
+      "name": "Landing",
+      "page": "→ Template"
+    },
+    {
+      "id": "6:368",
+      "name": "Navigation",
+      "page": "→ Template"
+    },
+    {
+      "id": "6:552",
+      "name": "Search",
+      "page": "→ Template"
+    },
+    {
+      "id": "6:726",
+      "name": "About",
+      "page": "→ Template"
+    },
+    {
+      "id": "253:1721",
+      "name": "Frame 25",
+      "page": "→ Template"
+    },
+    {
+      "id": "10:1163",
+      "name": "Blog",
+      "page": "→ Template"
+    },
+    {
+      "id": "10:1405",
+      "name": "Blog Post",
+      "page": "→ Template"
+    },
+    {
+      "id": "10:2275",
+      "name": "Listing",
+      "page": "→ Template"
+    },
+    {
+      "id": "10:3394",
+      "name": "Product Detail",
+      "page": "→ Template"
+    },
+    {
+      "id": "11:2105",
+      "name": "Cart",
+      "page": "→ Template"
+    },
+    {
+      "id": "11:2482",
+      "name": "Typography",
+      "page": "❖ Component"
+    },
+    {
+      "id": "11:2583",
+      "name": "Color Palette",
+      "page": "❖ Component"
+    },
+    {
+      "id": "11:2879",
+      "name": "Icons",
+      "page": "❖ Component"
+    },
+    {
+      "id": "3:100",
+      "name": "Logo",
+      "page": "❖ Component"
+    },
+    {
+      "id": "4:69",
+      "name": "Header",
+      "page": "❖ Component"
+    },
+    {
+      "id": "4:287",
+      "name": "Indicator",
+      "page": "❖ Component"
+    },
+    {
+      "id": "4:431",
+      "name": "Icon Button",
+      "page": "❖ Component"
+    },
+    {
+      "id": "4:595",
+      "name": "Footer",
+      "page": "❖ Component"
+    },
+    {
+      "id": "10:1537",
+      "name": "Tag/product",
+      "page": "❖ Component"
+    },
+    {
+      "id": "10:1547",
+      "name": "Tag/price",
+      "page": "❖ Component"
+    },
+    {
+      "id": "11:1817",
+      "name": "Quantity",
+      "page": "❖ Component"
+    },
+    {
+      "id": "11:2647",
+      "name": "License",
+      "page": "★ License"
+    },
+    {
+      "id": "11:2182",
+      "name": "Cover",
+      "page": "⚑ Cover"
+    },
+    {
+      "id": "36:489",
+      "name": "Donation",
+      "page": "⚑ Cover"
+    }
+  ],
+  "totalFrames": 24,
+  "cached": false
+}

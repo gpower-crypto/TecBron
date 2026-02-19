@@ -3,10 +3,11 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
-import { Eye, EyeOff, Sparkles } from 'lucide-react';
+import { Eye, EyeOff, Sparkles, Chrome } from 'lucide-react';
 import Input from '../components/ui/Input';
 import Button from '../components/ui/Button';
 import Card from '../components/ui/Card';
+import LoadingSpinner from '../components/ui/LoadingSpinner';
 
 const Signup: React.FC = () => {
   const [name, setName] = useState('');
@@ -16,7 +17,7 @@ const Signup: React.FC = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [errors, setErrors] = useState<{ name?: string; email?: string; password?: string }>({});
 
-  const { login, isAuthenticated } = useAuth();
+  const { signup, signInWithOAuth, isAuthenticated, loading } = useAuth();
   const { addToast } = useToast();
   const navigate = useNavigate();
 
@@ -26,6 +27,15 @@ const Signup: React.FC = () => {
       navigate('/home');
     }
   }, [isAuthenticated, navigate]);
+
+  // Show loading spinner while checking auth
+  if (loading) {
+    return (
+      <div className="h-screen w-screen flex items-center justify-center bg-background">
+        <LoadingSpinner size="lg" />
+      </div>
+    );
+  }
 
   const passwordStrength = useMemo(() => {
     if (!password) return { label: '', color: 'bg-border', width: '0%', text: '' };
@@ -63,12 +73,11 @@ const Signup: React.FC = () => {
 
     setIsLoading(true);
     try {
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      await login(email);
+      await signup(email, password, name);
       addToast('success', 'Account Created', 'Welcome to CodeForge AI. Let\'s build something great.');
       navigate('/onboarding');
-    } catch (error) {
-      addToast('error', 'Signup Failed', 'An error occurred during account creation.');
+    } catch (error: any) {
+      addToast('error', 'Signup Failed', error?.message || 'An error occurred during account creation.');
     } finally {
       setIsLoading(false);
     }
@@ -146,6 +155,16 @@ const Signup: React.FC = () => {
 
           <Button type="submit" className="w-full h-12 text-base font-black uppercase tracking-widest shadow-xl shadow-primary/20" isLoading={isLoading}>
             Create Account
+          </Button>
+
+          <div className="relative my-8">
+            <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-border/50"></div></div>
+            <div className="relative flex justify-center text-[10px] font-black uppercase tracking-[0.2em]"><span className="bg-[#141415] px-4 text-foreground-tertiary">Third Party</span></div>
+          </div>
+
+          <Button variant="outline" type="button" className="w-full h-11 group font-bold" onClick={() => signInWithOAuth('google')}>
+            <Chrome className="w-4 h-4 mr-2 group-hover:text-primary transition-colors" />
+            Continue with Google
           </Button>
 
           <p className="text-[11px] text-center text-foreground-tertiary px-4 leading-relaxed font-medium">

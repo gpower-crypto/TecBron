@@ -11,14 +11,15 @@
  * 4. Return result
  */
 
-import { PipelineRouter, RouteInput } from "./router.js";
+import { PipelineRouter } from "./router.js";
 import { QuickBuilder, QuickBuildRequest } from "./quick-builder.js";
 import { Orchestrator } from "./orchestrator.js";
 import { FlowMapper } from "./flow-mapper.js";
 import { PlanWriter } from "./plan-writer.js";
 import { logger } from "./utils/logger.js";
-import * as fs from "fs";
-import * as path from "path";
+import { ChatGoogleGenerativeAI } from "@langchain/google-genai";
+import fs from "fs";
+import path from "path";
 
 export interface UnifiedRequest {
     // Either prompt OR figmaFileKey must be provided
@@ -26,11 +27,11 @@ export interface UnifiedRequest {
     figmaFileKey?: string;
     figmaNodeId?: string;
 
-    // Optional overrides
+    // Options
     forcePipeline?: "quick" | "full"; // Override router decision
-    outputDir?: string; // Custom output directory
     userRequirements?: any; // For Figma pipeline
-    sessionId?: string; // For conversation memory - enables iterative refinement
+    sessionId?: string; // Project UUID — doubles as workspace folder name
+    signal?: AbortSignal; // For cancellation - abort mid-generation
 
     // Callbacks for real-time updates
     onPlanReady?: (plan: any) => void;
@@ -46,7 +47,7 @@ export interface SandpackFiles {
 
 export interface UnifiedResult {
     success: boolean;
-    pipeline: "quick" | "full";
+    pipeline: "quick" | "full" | "chat";
     outputDir: string;
     duration: number;
     metadata: {
@@ -54,7 +55,8 @@ export interface UnifiedResult {
         filesCreated?: string[];
         flows?: string[];
         error?: string;
-        sandpackFiles?: SandpackFiles; // Files formatted for Sandpack preview
+        sandpackFiles?: SandpackFiles;
+        chatResponse?: string; // Text reply for conversational messages
     };
 }
 
@@ -74,17 +76,32 @@ export class UnifiedPipeline {
         logger.action("🚀 Universal Conductor: Unified Pipeline");
 
         try {
+            // Check if already aborted before starting
+            if (request.signal?.aborted) {
+                throw new DOMException("Generation aborted by user", "AbortError");
+            }
+
             // Validate request
             this.validateRequest(request);
 
             // Step 1: Route decision
-            const routeDecision = request.forcePipeline
-                ? this.createForcedDecision(request.forcePipeline)
+            // Rule 0: If a workspace already exists for this session, always use QUICK.
+            // Follow-up edits should never go through the full architect/planner/orchestrator flow.
+            const workspacesRoot = path.join(process.cwd(), "workspaces");
+            const existingWorkspace = request.sessionId
+                && fs.existsSync(path.join(workspacesRoot, request.sessionId));
+
+            const routeDecision = (request.forcePipeline || existingWorkspace)
+                ? this.createForcedDecision(existingWorkspace ? "quick" : request.forcePipeline!)
                 : await this.router.route({
                       prompt: request.prompt || "",
                       figmaFileKey: request.figmaFileKey,
                       figmaNodeId: request.figmaNodeId
                   });
+
+            if (existingWorkspace) {
+                logger.info("📁 Existing workspace detected → forcing QUICK pipeline (follow-up edit)");
+            }
 
             logger.info(`\n📍 Route Decision: ${routeDecision.pipeline.toUpperCase()} Pipeline`);
             logger.info(`   Reason: ${routeDecision.reason}`);
@@ -93,7 +110,9 @@ export class UnifiedPipeline {
             // Step 2: Execute appropriate pipeline
             let result: UnifiedResult;
 
-            if (routeDecision.pipeline === "quick") {
+            if (routeDecision.pipeline === "chat") {
+                result = await this.executeChatPipeline(request, routeDecision);
+            } else if (routeDecision.pipeline === "quick") {
                 result = await this.executeQuickPipeline(request, routeDecision);
             } else {
                 result = await this.executeFullPipeline(request, routeDecision);
@@ -114,10 +133,79 @@ export class UnifiedPipeline {
             return {
                 success: false,
                 pipeline: "full",
-                outputDir: request.outputDir || "",
+                outputDir: "",
                 duration,
                 metadata: {
                     error: error.message
+                }
+            };
+        }
+    }
+
+    /**
+     * Execute Chat Pipeline — conversational response, no code generation
+     */
+    private async executeChatPipeline(
+        request: UnifiedRequest,
+        routeDecision: any
+    ): Promise<UnifiedResult> {
+        logger.action("💬 Executing Chat Pipeline");
+
+        const apiKey = process.env.GOOGLE_API_KEY || process.env.GEMINI_API_KEY;
+        const model = new ChatGoogleGenerativeAI({
+            model: "gemini-2.5-flash",
+            temperature: 0.7,
+            apiKey: apiKey!
+        });
+
+        const systemPrompt = `You are Conductor, an AI assistant specialising in frontend development. You have two modes:
+
+1. **Build mode** — when someone asks you to create, build, or generate UI, you trigger code generation (that's handled separately, not in this response).
+2. **Chat mode** — for everything else: answer questions, explain concepts, give advice, have a normal conversation.
+
+You are a knowledgeable frontend engineer. You can:
+- Answer questions about React, TypeScript, Tailwind CSS, Vite, CSS, accessibility, and web dev in general
+- Explain concepts, debug ideas, suggest approaches, review architecture
+- Have general conversations and greet users naturally
+
+When someone asks you to actually BUILD something (generate code), acknowledge it briefly and let them know you're starting — but keep it short since the generation is already being triggered.
+
+If someone asks you something completely outside tech/design (e.g. unrelated topics), politely note that you're focused on frontend development and UI building, then offer to help with something in that space.
+
+Keep responses concise and natural. No bullet-point dumps unless asked. Be warm, direct, and helpful.`;
+
+        try {
+            const response = await model.invoke([
+                { role: "system", content: systemPrompt },
+                { role: "user", content: request.prompt || "Hello" }
+            ]);
+
+            const reply = typeof response.content === "string"
+                ? response.content
+                : (response.content as any[])[0]?.text ?? "I'm here to help you build frontend applications. What would you like to create?";
+
+            logger.success(`✅ Chat response generated`);
+
+            return {
+                success: true,
+                pipeline: "chat",
+                outputDir: "",
+                duration: 0,
+                metadata: {
+                    routeDecision,
+                    chatResponse: reply
+                }
+            };
+        } catch (error: any) {
+            logger.error("Chat pipeline failed", error);
+            return {
+                success: true, // still "success" so we show a message not an error
+                pipeline: "chat",
+                outputDir: "",
+                duration: 0,
+                metadata: {
+                    routeDecision,
+                    chatResponse: "I'm Conductor, your AI frontend builder. Describe what you want to build and I'll generate the code for you!"
                 }
             };
         }
@@ -132,12 +220,15 @@ export class UnifiedPipeline {
     ): Promise<UnifiedResult> {
         logger.action("⚡ Executing Quick Generation Pipeline");
 
-        const builder = new QuickBuilder(request.outputDir);
+        // projectId = sessionId (Supabase project UUID) → stable workspace folder name
+        // Fallback to timestamp only if no sessionId (e.g. direct API calls without a project)
+        const projectId = request.sessionId ?? `quick-${new Date().toISOString().replace(/[:.]/g, '-').slice(0, -5)}`;
+        const builder = new QuickBuilder(projectId);
 
         const buildRequest: QuickBuildRequest = {
             prompt: request.prompt!,
-            outputDir: request.outputDir,
             sessionId: request.sessionId,
+            signal: request.signal,
             onFileGenerated: request.onFileGenerated
         };
 
@@ -209,7 +300,7 @@ export class UnifiedPipeline {
             // Phase 2: Orchestration (Build Execution)
             logger.info("\n🔨 Phase 2: Build Orchestration");
 
-            const orchestrator = new Orchestrator(fileKey, request.outputDir);
+            const orchestrator = new Orchestrator(fileKey, request.sessionId);
             await orchestrator.execute();
 
             return {

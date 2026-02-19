@@ -1,15 +1,16 @@
 
-import React, { useState, useEffect, useRef } from 'react';
-import { useParams, Link } from 'react-router-dom';
-import { 
-  ArrowLeft, MoreHorizontal, Eye, Code2, Monitor, Smartphone, Tablet, 
-  Download, ExternalLink, FileCode, Folder, 
-  Figma, Send, Sparkles, Copy, Layout, Database, MonitorPlay, X,
-  Terminal as TerminalIcon, Box
+import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { useParams, Link, useLocation, useNavigate } from 'react-router-dom';
+import {
+  ArrowLeft, MoreHorizontal, Eye, Code2, Monitor, Smartphone, Tablet,
+  Download, ExternalLink, FileCode, Folder, FolderOpen,
+  Figma, Send, Sparkles, Copy, Layout, X,
+  Terminal as TerminalIcon, Square, Clock, GitBranch, Loader2,
+  ChevronRight, ChevronDown, Check, Search, ChevronsUpDown
 } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { useToast } from '../context/ToastContext';
-import { ChatMessageData } from '../components/chat/types';
+import { ChatMessageData, BuildStep, FileAction } from '../components/chat/types';
 import TextMessage from '../components/chat/TextMessage';
 import QuestionMessage from '../components/chat/QuestionMessage';
 import PlanMessage from '../components/chat/PlanMessage';
@@ -18,210 +19,1019 @@ import { Skeleton } from '../components/ui/Skeleton';
 import FigmaImportModal from '../components/shared/FigmaImportModal';
 import Badge from '../components/ui/Badge';
 import Terminal from '../components/workspace/Terminal';
+import { useGenerateStream, SSEEvent, SandpackFileMap } from '../hooks/useGenerateStream';
+import JSZip from 'jszip';
+import SandpackPreview, { SandpackEmptyState } from '../components/workspace/SandpackPreview';
+import VersionHistoryPanel from '../components/workspace/VersionHistoryPanel';
 
-// --- Types for mock data ---
+// ─── Types ────────────────────────────────────────────────────────────────────
+
 interface FileItem {
   name: string;
   type: 'file' | 'folder';
   children?: FileItem[];
   content?: string;
   isOpen?: boolean;
+  fullPath?: string; // normalized absolute path for sandpackFiles lookup (e.g. /src/App.tsx)
 }
 
-const mockFileTree: FileItem[] = [
-  {
-    name: 'src',
-    type: 'folder',
-    isOpen: true,
-    children: [
-      {
-        name: 'components',
-        type: 'folder',
-        isOpen: true,
-        children: [
-          { name: 'Dashboard.tsx', type: 'file', content: 'import React from "react";\nimport { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend } from "recharts";\n\nexport const Dashboard = () => {\n  const data = [\n    { name: "Page A", uv: 4000, pv: 2400 },\n    { name: "Page B", uv: 3000, pv: 1398 },\n  ];\n\n  return (\n    <div className="p-8 space-y-8">\n      <h1 className="text-3xl font-black">E-commerce Analytics</h1>\n      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">\n        <StatCard title="Total Revenue" value="$45,231.89" trend="+20.1%" />\n        <StatCard title="Subscriptions" value="+2,350" trend="+180.1%" />\n        <StatCard title="Active Now" value="+573" trend="+201" />\n      </div>\n      <div className="bg-background-card p-6 rounded-2xl border border-border shadow-sm">\n        <BarChart width={600} height={300} data={data}>\n          <CartesianGrid strokeDasharray="3 3" />\n          <XAxis dataKey="name" />\n          <YAxis />\n          <Tooltip />\n          <Legend />\n          <Bar dataKey="pv" fill="#3B82F6" />\n          <Bar dataKey="uv" fill="#22C55E" />\n        </BarChart>\n      </div>\n    </div>\n  );\n};' },
-          { name: 'Sidebar.tsx', type: 'file', content: 'export const Sidebar = () => {\n  return <aside className="w-64 border-r border-border bg-background-card">Sidebar Content</aside>;\n};' }
-        ]
-      },
-      { name: 'App.tsx', type: 'file', content: 'import { Dashboard } from "./components/Dashboard";\n\nfunction App() {\n  return <Dashboard />;\n}' }
-    ]
-  },
-  { name: 'tailwind.config.js', type: 'file', content: 'module.exports = { theme: { extend: { colors: { primary: "#3B82F6" } } } };' },
-  { name: 'package.json', type: 'file', content: '{\n  "dependencies": {\n    "recharts": "^2.1.12",\n    "lucide-react": "^0.263.1"\n  }\n}' }
+interface LogEntry {
+  id: string;
+  timestamp: Date;
+  level: 'info' | 'warn' | 'error' | 'success';
+  message: string;
+}
+
+// ─── File tree helpers ─────────────────────────────────────────────────────────
+
+/** Files/paths to exclude from the code explorer */
+const EXCLUDED_FILE_PATTERNS = [
+  /^package(-lock)?\.json$/,
+  /^tsconfig.*\.json$/,
+  /^vite\.config\./,
+  /^index\.html$/,
+  /^\.env/,
+  /^node_modules\//,
+  /^public\//,
+  /^dist\//,
 ];
 
-const ProjectDetails: React.FC = () => {
-  const { id } = useParams();
-  const { addToast } = useToast();
+function shouldShowFile(normalizedPath: string): boolean {
+  const p = normalizedPath.replace(/^\//, '');
+  return !EXCLUDED_FILE_PATTERNS.some(re => re.test(p));
+}
 
-  // --- UI Layout State ---
+/**
+ * Insert a file at `path` into the mutable `tree` array.
+ * Normalizes backslashes, strips leading slash, creates intermediate folders.
+ * All top-level folders are auto-opened; deeper folders start closed.
+ */
+function insertFile(path: string, content: string, tree: FileItem[]): void {
+  // Normalize Windows backslashes and leading slash
+  const normalized = path.replace(/\\/g, '/').replace(/^\//, '');
+  const fullPath = '/' + normalized;
+  const parts = normalized.split('/');
+  let current = tree;
+
+  for (let i = 0; i < parts.length - 1; i++) {
+    let folder = current.find(n => n.name === parts[i] && n.type === 'folder');
+    if (!folder) {
+      const folderPath = '/' + parts.slice(0, i + 1).join('/');
+      folder = { name: parts[i], type: 'folder', isOpen: true, children: [], fullPath: folderPath };
+      current.push(folder);
+    }
+    current = folder.children!;
+  }
+
+  const filename = parts[parts.length - 1];
+  const idx = current.findIndex(n => n.name === filename && n.type === 'file');
+  if (idx >= 0) {
+    current[idx] = { name: filename, type: 'file', content, fullPath };
+  } else {
+    current.push({ name: filename, type: 'file', content, fullPath });
+  }
+}
+
+/** Sort tree: folders before files, each group alphabetically */
+function sortTree(tree: FileItem[]): FileItem[] {
+  return [...tree]
+    .sort((a, b) => {
+      if (a.type !== b.type) return a.type === 'folder' ? -1 : 1;
+      return a.name.localeCompare(b.name);
+    })
+    .map(node =>
+      node.type === 'folder' && node.children
+        ? { ...node, children: sortTree(node.children) }
+        : node
+    );
+}
+
+function findFirstFile(tree: FileItem[]): FileItem | null {
+  // Sort a copy so we find the first file in a predictable order
+  const sorted = sortTree(tree);
+  for (const node of sorted) {
+    if (node.type === 'file') return node;
+    if (node.children) {
+      const found = findFirstFile(node.children);
+      if (found) return found;
+    }
+  }
+  return null;
+}
+
+/** Toggle isOpen for a folder node by its fullPath (mutates in-place) */
+function toggleNodeOpen(tree: FileItem[], fullPath: string): boolean {
+  for (const node of tree) {
+    if (node.type === 'folder' && node.fullPath === fullPath) {
+      node.isOpen = !node.isOpen;
+      return true;
+    }
+    if (node.children && toggleNodeOpen(node.children, fullPath)) return true;
+  }
+  return false;
+}
+
+/** Collapse all folders recursively (mutates in-place) */
+function collapseAllFolders(tree: FileItem[]): void {
+  for (const node of tree) {
+    if (node.type === 'folder') {
+      node.isOpen = false;
+      if (node.children) collapseAllFolders(node.children);
+    }
+  }
+}
+
+/** Search file content (from sandpackFiles map) for the query string.
+ *  Returns FileItem stubs with fullPath set so openFile() works. */
+function searchFileContent(
+  sandpackFiles: Record<string, { code: string }> | null,
+  query: string
+): FileItem[] {
+  if (!sandpackFiles || !query) return [];
+  const q = query.toLowerCase();
+  const results: FileItem[] = [];
+  for (const [filePath, { code }] of Object.entries(sandpackFiles)) {
+    if (code.toLowerCase().includes(q)) {
+      const name = filePath.split('/').filter(Boolean).pop() ?? filePath;
+      results.push({ name, type: 'file', fullPath: filePath.startsWith('/') ? filePath : `/${filePath}`, content: code });
+    }
+  }
+  return results.sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/** Pick the right icon for a file based on its extension */
+function fileExtIcon(name: string): string {
+  const ext = name.split('.').pop()?.toLowerCase() ?? '';
+  if (['tsx', 'jsx'].includes(ext)) return 'component';
+  if (['ts', 'js', 'mjs'].includes(ext)) return 'script';
+  if (['css', 'scss', 'sass'].includes(ext)) return 'style';
+  if (ext === 'json') return 'json';
+  return 'file';
+}
+
+// ─── Component ────────────────────────────────────────────────────────────────
+
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001';
+
+const ProjectDetails: React.FC = () => {
+  const { id } = useParams<{ id: string }>();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const { addToast } = useToast();
+  const { start, abort, isGenerating } = useGenerateStream();
+
+  // ── UI layout ──
   const [splitWidth, setSplitWidth] = useState(40);
   const [isResizing, setIsResizing] = useState(false);
-  const [activeTab, setActiveTab] = useState<'chat' | 'editor'>('chat'); // Mobile only
+  const [activeTab, setActiveTab] = useState<'chat' | 'editor'>('chat');
   const [activeEditorTab, setActiveEditorTab] = useState<'preview' | 'code'>('preview');
   const [viewportSize, setViewportSize] = useState<'mobile' | 'tablet' | 'desktop'>('desktop');
   const [isPageLoading, setIsPageLoading] = useState(true);
   const [isTerminalOpen, setIsTerminalOpen] = useState(false);
-  
-  // --- Chat Conversation State ---
+  const [isHistoryOpen, setIsHistoryOpen] = useState(false);
+  const [isDeploying, setIsDeploying] = useState(false);
+  const [vercelUrl, setVercelUrl] = useState<string | null>(null);
+
+  // ── Project metadata ──
+  const [projectName, setProjectName] = useState('Project Workspace');
+
+  // ── Chat ──
   const [messages, setMessages] = useState<ChatMessageData[]>([]);
   const [inputValue, setInputValue] = useState('');
-  const [selectedFile, setSelectedFile] = useState<FileItem | null>(null);
   const [isFigmaModalOpen, setIsFigmaModalOpen] = useState(false);
   const [attachedFigmaFrames, setAttachedFigmaFrames] = useState<string[]>([]);
 
-  // --- Mock Logs ---
-  const [logs] = useState([
-    { id: '1', timestamp: new Date(), level: 'info' as const, message: 'Project initialized with React 19 template' },
-    { id: '2', timestamp: new Date(), level: 'info' as const, message: 'Tailwind JIT engine started' },
-    { id: '3', timestamp: new Date(), level: 'success' as const, message: 'App.tsx compilation successful' },
-  ]);
+  // ── Code / file explorer ──
+  const [fileTree, setFileTree] = useState<FileItem[]>([]);
+  // sandpackFiles is the complete project snapshot delivered in the `complete` SSE event
+  const [sandpackFiles, setSandpackFiles] = useState<SandpackFileMap | null>(null);
+  // Open file tabs (multiple files can be open at once)
+  const [openFiles, setOpenFiles] = useState<FileItem[]>([]);
+  const [activeFilePath, setActiveFilePath] = useState<string | null>(null);
+  // Explorer search/collapse
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  // Copy button state
+  const [codeCopied, setCodeCopied] = useState(false);
 
-  // --- Refs ---
+  // ── Terminal logs ──
+  const [terminalLogs, setTerminalLogs] = useState<LogEntry[]>([]);
+
+  // ── Refs ──
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const fileTreeRef = useRef<FileItem[]>([]);
+  const stepCounterRef = useRef(0);
+  const containerRef = useRef<HTMLDivElement>(null);
+  // Ref so the auto-send fires only once on mount
+  const autoSentRef = useRef(false);
 
-  useEffect(() => {
-    // Initial loading
-    const timer = setTimeout(() => {
-      setMessages([
-        {
-          id: '1',
-          role: 'user',
-          type: 'text',
-          content: "Build an e-commerce dashboard with product management and analytics",
-          timestamp: new Date(Date.now() - 1000 * 60 * 5)
-        },
-        {
-          id: '2',
-          role: 'assistant',
-          type: 'text',
-          content: "I'll help you build this. Let me understand your requirements better to create the perfect design system and architecture.",
-          timestamp: new Date(Date.now() - 1000 * 60 * 4)
-        },
-        {
-          id: '3',
-          role: 'assistant',
-          type: 'question',
-          content: "What type of project is this?",
-          timestamp: new Date(Date.now() - 1000 * 60 * 3),
-          questionType: 'single-select',
-          options: [
-            { id: 'frontend', label: 'Frontend Only', description: 'React + UI components', icon: Layout },
-            { id: 'fullstack', label: 'Full-Stack', description: 'React + Node.js API', icon: Database },
-            { id: 'landing', label: 'Landing Page', description: 'Static marketing site', icon: MonitorPlay }
-          ],
-          selectedValue: 'frontend',
-          isSubmitted: true
-        },
-        {
-          id: '4',
-          role: 'assistant',
-          type: 'generation',
-          content: '',
-          timestamp: new Date(Date.now() - 20000),
-          isComplete: true,
-          progress: 100,
-          steps: [
-            { id: 's1', label: 'Analyzing design tokens...', status: 'completed' },
-            { id: 's2', label: 'Creating component structure...', status: 'completed' },
-            { id: 's3', label: 'Building Dashboard components...', status: 'completed' }
-          ]
-        },
-        {
-          id: '5',
-          role: 'assistant',
-          type: 'text',
-          content: "Project generated! Explore code or preview.",
-          timestamp: new Date()
-        }
-      ]);
-      setSelectedFile(mockFileTree[0].children?.[0].children?.[0] || null);
-      setIsPageLoading(false);
-    }, 1000);
-    return () => clearTimeout(timer);
+  // ── Derived ──
+  const hasCode = fileTree.length > 0;
+  // Active tab file (derived from openFiles + activeFilePath)
+  const selectedFile = openFiles.find(f => f.fullPath === activeFilePath) ?? null;
+
+  // ── Save a message to DB (fire-and-forget, non-fatal) ───────────────────────
+  const saveMessageToDB = useCallback(async (role: 'user' | 'assistant', content: string) => {
+    const isUUID = /^[0-9a-f-]{36}$/.test(id ?? '');
+    if (!isUUID) return;
+    try {
+      const { supabase } = await import('../lib/supabase');
+      const { data: { session } } = await supabase.auth.getSession();
+      const token = session?.access_token;
+      if (!token) return;
+      await fetch(`${API_URL}/api/projects/${id}/messages`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ role, content })
+      });
+    } catch { /* non-fatal */ }
+  }, [id]);
+
+  // ── Tab/file management ──────────────────────────────────────────────────────
+
+  const openFile = useCallback((item: FileItem) => {
+    if (item.type !== 'file') return;
+    setOpenFiles(prev => {
+      if (prev.some(f => f.fullPath === item.fullPath)) return prev;
+      return [...prev, item];
+    });
+    setActiveFilePath(item.fullPath ?? null);
   }, []);
 
-  // --- Resizing Logic ---
-  const handleMouseDown = () => setIsResizing(true);
-  
-  useEffect(() => {
-    const handleMouseMove = (e: MouseEvent) => {
-      if (!isResizing) return;
-      const newWidth = (e.clientX / window.innerWidth) * 100;
-      if (newWidth > 20 && newWidth < 80) setSplitWidth(newWidth);
-    };
-    const handleMouseUp = () => setIsResizing(false);
-    if (isResizing) {
-      window.addEventListener('mousemove', handleMouseMove);
-      window.addEventListener('mouseup', handleMouseUp);
-      document.body.style.cursor = 'col-resize';
-    } else {
-      window.removeEventListener('mousemove', handleMouseMove);
-      window.removeEventListener('mouseup', handleMouseUp);
-      document.body.style.cursor = '';
-    }
-    return () => {
-      window.removeEventListener('mousemove', handleMouseMove);
-      window.removeEventListener('mouseup', handleMouseUp);
-    };
-  }, [isResizing]);
+  const closeFile = useCallback((fullPath: string, e?: React.MouseEvent) => {
+    e?.stopPropagation();
+    setOpenFiles(prev => {
+      const idx = prev.findIndex(f => f.fullPath === fullPath);
+      const next = prev.filter(f => f.fullPath !== fullPath);
+      setActiveFilePath(current => {
+        if (current !== fullPath) return current;
+        if (next.length === 0) return null;
+        return next[Math.max(0, idx - 1)]?.fullPath ?? null;
+      });
+      return next;
+    });
+  }, []);
 
+  const updateFileContent = useCallback((fullPath: string, newContent: string) => {
+    setSandpackFiles(prev => {
+      if (!prev) return prev;
+      const key = prev[fullPath] !== undefined ? fullPath : fullPath.replace(/^\//, '');
+      return { ...prev, [key]: { ...(prev[key] ?? {}), code: newContent } };
+    });
+    setOpenFiles(prev => prev.map(f =>
+      f.fullPath === fullPath ? { ...f, content: newContent } : f
+    ));
+  }, []);
+
+  const handleCollapseAll = useCallback(() => {
+    collapseAllFolders(fileTreeRef.current);
+    setFileTree([...fileTreeRef.current]);
+  }, []);
+
+  // ── Load project + optional initial prompt ──────────────────────────────────
+  useEffect(() => {
+    const load = async () => {
+      const welcomeMsg: ChatMessageData = {
+        id: 'welcome',
+        role: 'assistant',
+        type: 'text',
+        content: 'Ready to build. Describe what you want, or attach Figma frames to get started.',
+        timestamp: new Date()
+      };
+
+      try {
+        const { supabase } = await import('../lib/supabase');
+        const { data: { session } } = await supabase.auth.getSession();
+        const token = session?.access_token;
+
+        // Only fetch from DB when the id looks like a real UUID
+        const isUUID = /^[0-9a-f-]{36}$/.test(id ?? '');
+
+        if (isUUID && token) {
+          const res = await fetch(`${API_URL}/api/projects/${id}`, {
+            headers: { Authorization: `Bearer ${token}` }
+          });
+
+          // Project was deleted — redirect to dashboard
+          if (res.status === 404) {
+            navigate('/dashboard', { replace: true });
+            return;
+          }
+
+          if (res.ok) {
+            const { project, latestGeneration } = await res.json();
+            setProjectName(project.name ?? 'Project Workspace');
+
+            // Restore file preview — prefer live disk state over Supabase snapshot.
+            // The disk may have files from a more recent generation (e.g. one that
+            // succeeded on disk but hadn't been saved to Supabase yet).
+            let sp: SandpackFileMap | null = null;
+
+            // 1. Try live workspace endpoint first
+            try {
+              const wsRes = await fetch(`${API_URL}/api/projects/${id}/workspace-files`, {
+                headers: { Authorization: `Bearer ${token}` }
+              });
+              if (wsRes.ok) {
+                const { sandpackFiles: wsFiles } = await wsRes.json();
+                if (wsFiles && Object.keys(wsFiles).length > 0) {
+                  sp = wsFiles as SandpackFileMap;
+                }
+              }
+            } catch { /* non-fatal — fall through to Supabase */ }
+
+            // 2. Fall back to last saved Supabase snapshot
+            if (!sp && latestGeneration?.sandpack_files) {
+              sp = latestGeneration.sandpack_files as SandpackFileMap;
+            }
+
+            if (sp) {
+              setSandpackFiles(sp);
+              const tree: FileItem[] = [];
+              for (const [filePath, fileData] of Object.entries(sp)) {
+                if (shouldShowFile(filePath)) {
+                  insertFile(filePath, (fileData as { code: string }).code, tree);
+                }
+              }
+              const sorted = sortTree(tree);
+              fileTreeRef.current = sorted;
+              setFileTree([...sorted]);
+              const first = findFirstFile(sorted);
+              if (first) {
+                setOpenFiles([first]);
+                setActiveFilePath(first.fullPath ?? null);
+              }
+            }
+
+            // ── Load chat history from DB (single source of truth) ────────────
+            const msgRes = await fetch(`${API_URL}/api/projects/${id}/messages`, {
+              headers: { Authorization: `Bearer ${token}` }
+            });
+            if (msgRes.ok) {
+              const { messages: dbMessages } = await msgRes.json();
+              if (dbMessages && dbMessages.length > 0) {
+                // Restore persisted messages
+                const restored: ChatMessageData[] = dbMessages.map((m: any) => ({
+                  id: m.id,
+                  role: m.role as 'user' | 'assistant',
+                  type: 'text' as const,
+                  content: m.content,
+                  timestamp: new Date(m.created_at)
+                }));
+                setMessages(restored);
+                setIsPageLoading(false);
+                return;
+              }
+            }
+          }
+        }
+      } catch (err) {
+        console.warn('Could not load project from DB:', err);
+      }
+
+      // Fresh project or no history — show welcome
+      setMessages([welcomeMsg]);
+      setIsPageLoading(false);
+    };
+
+    load();
+  }, [id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ── Auto-send initial prompt from Home ──────────────────────────────────────
+  // Fires once after the page finishes loading, using the prompt passed via
+  // React Router navigate() state.
+  const { initialPrompt } = (location.state as { initialPrompt?: string }) ?? {};
+
+  // We use a ref-guarded effect so it only fires once even in strict mode.
+  // navigate() is called AFTER triggerSend (inside the inner timeout) so that
+  // clearing the router state doesn't run the effect cleanup (clearTimeout)
+  // before the generation has been triggered.
+  useEffect(() => {
+    if (!initialPrompt || isPageLoading || autoSentRef.current) return;
+    autoSentRef.current = true;
+
+    const capturedPrompt = initialPrompt;
+
+    // Small delay so the welcome message is visible before generation starts
+    const t = setTimeout(() => {
+      setInputValue(capturedPrompt);
+      setTimeout(() => {
+        setInputValue('');
+        triggerSend(capturedPrompt, []);
+        // Clear router state AFTER sending so reload/back-nav can't re-trigger
+        navigate(location.pathname, { replace: true, state: {} });
+      }, 50);
+    }, 600);
+
+    return () => clearTimeout(t);
+  }, [initialPrompt, isPageLoading]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ── Auto-scroll ──
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
 
-  const handleSendMessage = () => {
-    if (!inputValue.trim() && attachedFigmaFrames.length === 0) return;
-    
-    let content = inputValue;
-    if (attachedFigmaFrames.length > 0) {
-      content += `\n[Figma Context: ${attachedFigmaFrames.length} frames attached]`;
-    }
+  // ── Resize handle ──
+  const handleMouseDown = (e: React.MouseEvent) => {
+    e.preventDefault();
+    setIsResizing(true);
+  };
 
-    const newMessage: ChatMessageData = {
-      id: Date.now().toString(),
-      role: 'user',
-      type: 'text',
-      content,
-      timestamp: new Date()
+  useEffect(() => {
+    const onMove = (e: MouseEvent) => {
+      if (!isResizing || !containerRef.current) return;
+      const rect = containerRef.current.getBoundingClientRect();
+      const w = ((e.clientX - rect.left) / rect.width) * 100;
+      // Min 25% for chat panel, max 55% so right panel always has at least 45%
+      if (w >= 25 && w <= 55) setSplitWidth(w);
     };
-    setMessages(prev => [...prev, newMessage]);
+    const onUp = () => setIsResizing(false);
+    if (isResizing) {
+      window.addEventListener('mousemove', onMove);
+      window.addEventListener('mouseup', onUp);
+      document.body.style.cursor = 'col-resize';
+      document.body.style.userSelect = 'none';
+    } else {
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mouseup', onUp);
+      document.body.style.cursor = '';
+      document.body.style.userSelect = '';
+    }
+    return () => {
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mouseup', onUp);
+    };
+  }, [isResizing]);
+
+  // ── SSE event handler ──────────────────────────────────────────────────────
+
+  const handleSSEEvent = useCallback(
+    (genMsgId: string, event: SSEEvent) => {
+      switch (event.type) {
+        // ── Progress ──────────────────────────────────────────────────────────
+        case 'progress': {
+          const msg = event.message ?? '';
+
+          // Always push to terminal
+          setTerminalLogs(prev => [
+            ...prev,
+            {
+              id: `log-${Date.now()}-${Math.random()}`,
+              timestamp: new Date(),
+              level: 'info',
+              message: msg
+            }
+          ]);
+
+          // Infrastructure/routing messages — terminal only, don't touch chat
+          const isInfraMessage =
+            msg.includes('Universal Conductor') ||
+            msg.includes('Pipeline Router') ||
+            msg.includes('Route Decision:') ||
+            msg.startsWith('Complexity:') ||
+            msg.startsWith('→ Using') ||
+            msg.startsWith('Confidence:');
+
+          if (isInfraMessage) break;
+
+          // Generation-specific signals that mean real build work has started
+          const isGenerationSignal =
+            msg.includes('Executing Quick') ||
+            msg.includes('Executing Full') ||
+            msg.includes('Quick Builder') ||
+            msg.includes('Setting up base') ||
+            msg.includes('npm install') ||
+            msg.includes('🔨') ||
+            msg.includes('Generating') ||
+            msg.includes('Creating');
+
+          setMessages(prev =>
+            prev.map(m => {
+              if (m.id !== genMsgId) return m;
+
+              // Still a loading text bubble — upgrade to GenerationMessage on first real build event
+              if (m.type === 'text' && m.isLoading) {
+                if (!isGenerationSignal) return m; // stay as dots for chat/routing noise
+                // Open terminal only now that we know it's a real generation
+                setIsTerminalOpen(true);
+                return {
+                  ...m,
+                  type: 'generation' as const,
+                  isStreaming: false,
+                  isLoading: false,
+                  progress: 4,
+                  steps: [{ id: `s-${++stepCounterRef.current}`, label: msg, status: 'loading' as const }],
+                  isComplete: false
+                };
+              }
+
+              // Already a GenerationMessage — update rolling steps (keep last 6)
+              if (m.type === 'generation') {
+                const steps = (m.steps ?? []).map(s =>
+                  s.status === 'loading' ? { ...s, status: 'completed' as const } : s
+                );
+                const newSteps: BuildStep[] = [
+                  ...steps,
+                  { id: `s-${++stepCounterRef.current}`, label: msg, status: 'loading' as const }
+                ].slice(-6);
+                return { ...m, progress: Math.min((m.progress ?? 0) + 4, 90), steps: newSteps };
+              }
+
+              return m;
+            })
+          );
+          break;
+        }
+
+        // ── Plan ─────────────────────────────────────────────────────────────
+        case 'plan': {
+          const p = event.data;
+          const planMsg: ChatMessageData = {
+            id: `plan-${Date.now()}`,
+            role: 'assistant',
+            type: 'plan',
+            content: '',
+            timestamp: new Date(),
+            plan: {
+              summary: `Building ${p.totalFrames ?? 0} frame(s) across ${p.flows?.length ?? 1} flow(s). Estimated ${p.estimatedMinutes ?? '?'} min.`,
+              techStack: ['React', 'TypeScript', 'Tailwind CSS'],
+              components: (p.flows ?? []).flatMap((f: any) =>
+                (f.frames ?? []).map((frame: string) => ({
+                  name: frame,
+                  type: 'page' as const,
+                  group: f.name ?? 'Flow'
+                }))
+              ),
+              steps: (p.flows ?? []).map((f: any) => `Build "${f.name}"`),
+              estimatedTime: `${p.estimatedMinutes ?? '?'} min`
+            }
+          };
+          // Insert plan just before the GenerationMessage
+          setMessages(prev => {
+            const idx = prev.findIndex(m => m.id === genMsgId);
+            if (idx === -1) return [...prev, planMsg];
+            return [...prev.slice(0, idx), planMsg, ...prev.slice(idx)];
+          });
+          break;
+        }
+
+        // ── File generated ────────────────────────────────────────────────────
+        case 'file': {
+          const { path, content, hidden } = event.data;
+
+          // Always update file tree and sandpackFiles regardless of visibility
+          insertFile(path, content, fileTreeRef.current);
+          const snapshot = [...fileTreeRef.current];
+          setFileTree(snapshot);
+
+          // Auto-open the first user-visible file that arrives in a tab
+          if (!hidden) {
+            setOpenFiles(prev => {
+              if (prev.length > 0) return prev;
+              const first = findFirstFile(snapshot);
+              if (!first) return prev;
+              setActiveFilePath(first.fullPath ?? null);
+              return [first];
+            });
+          }
+
+          // Always update sandpackFiles — Sandpack needs all files (including config)
+          if (content !== undefined) {
+            const key = path.startsWith('/') ? path : `/${path}`;
+            setSandpackFiles(prev => ({ ...(prev ?? {}), [key]: { code: content } }));
+          }
+
+          // Only show user-authored files (pages, components) in the "Editing files" list.
+          // Hidden = shadcn ui, lib utilities, config files — they update the panel silently.
+          if (!hidden) {
+            const displayPath = path.replace(/^\//, '');
+            setMessages(prev =>
+              prev.map(m => {
+                if (m.id !== genMsgId) return m;
+                const prevActions = (m.fileActions ?? []).map(fa => ({ ...fa, status: 'done' as const }));
+                return {
+                  ...m,
+                  progress: Math.min((m.progress ?? 0) + 3, 95),
+                  fileActions: [...prevActions, { path: displayPath, status: 'writing' as const }],
+                };
+              })
+            );
+          }
+          break;
+        }
+
+        // ── Complete ──────────────────────────────────────────────────────────
+        case 'complete': {
+          const { filesCreated = [], duration = 0, pipeline = 'quick', sandpackFiles: sp, chatResponse, repoUrl } = event.data ?? {};
+
+          // ── Chat response (conversational mode) — no generation card needed ──
+          if (pipeline === 'chat' && chatResponse) {
+            // Update the loading text bubble in-place — keeps isStreaming: true so
+            // TextMessage's typewriter effect animates the response naturally.
+            // This avoids any flash or remove+add that causes a visible card swap.
+            setMessages(prev =>
+              prev.map(m =>
+                m.id === genMsgId
+                  ? { ...m, content: chatResponse, isLoading: false }
+                  : m
+              )
+            );
+            // Persist to DB
+            saveMessageToDB('assistant', chatResponse);
+            setIsTerminalOpen(false);
+            break;
+          }
+
+          const secs = Math.round(duration / 1000);
+
+          // Store the full Sandpack file map for the live preview
+          if (sp && Object.keys(sp).length > 0) {
+            setSandpackFiles(sp);
+
+            // Quick-builder doesn't emit incremental 'file' SSE events —
+            // files are only available in the final 'complete' payload.
+            // Rebuild the file tree now (always, to apply filter + sort correctly).
+            {
+              const tree: FileItem[] = [];
+              for (const [filePath, fileData] of Object.entries(sp)) {
+                if (shouldShowFile(filePath)) {
+                  insertFile(filePath, (fileData as { code: string }).code, tree);
+                }
+              }
+              const sorted = sortTree(tree);
+              fileTreeRef.current = sorted;
+              setFileTree([...sorted]);
+              // Auto-open first file in tabs if nothing is open yet
+              setOpenFiles(prev => {
+                if (prev.length > 0) return prev;
+                const first = findFirstFile(sorted);
+                if (!first) return prev;
+                setActiveFilePath(first.fullPath ?? null);
+                return [first];
+              });
+            }
+          }
+
+          // Finalise the GenerationMessage — stamp real stats, mark all files done.
+          // Quick pipeline has no incremental 'file' events so fileActions may be empty;
+          // backfill from filesCreated in that case.
+          setMessages(prev =>
+            prev.map(m => {
+              if (m.id !== genMsgId) return m;
+              const existingActions = m.fileActions ?? [];
+              const finalActions: FileAction[] = existingActions.length > 0
+                ? existingActions.map(fa => ({ ...fa, status: 'done' as const }))
+                : filesCreated.map(p => ({ path: p.replace(/^\//, ''), status: 'done' as const }));
+              return {
+                ...m,
+                progress: 100,
+                steps: (m.steps ?? []).map(s => ({ ...s, status: 'completed' as const })),
+                isComplete: true,
+                filesCreated,
+                durationMs: duration,
+                fileActions: finalActions,
+              };
+            })
+          );
+
+          // Persist a compact summary (no separate bubble — GenerationMessage IS the record)
+          const doneContent = `Generated ${filesCreated.length} file(s) in ${secs}s [${pipeline}]`;
+          saveMessageToDB('assistant', doneContent);
+
+          // Auto-switch to preview so the user sees the live rendered component
+          setActiveEditorTab('preview');
+          setIsTerminalOpen(false);
+
+          addToast('success', 'Generation Complete', `${filesCreated.length} files created in ${secs}s`);
+
+          if (repoUrl) {
+            addToast('success', 'Synced to GitHub', `Pushed to ${repoUrl.replace('https://github.com/', '')}`);
+          }
+
+          // ── Persist to DB only for real generations ────────────────────────
+          if (filesCreated.length > 0) {
+            (async () => {
+              try {
+                const { supabase } = await import('../lib/supabase');
+                const { data: { session } } = await supabase.auth.getSession();
+                const token = session?.access_token;
+                const isUUID = /^[0-9a-f-]{36}$/.test(id ?? '');
+                if (!isUUID || !token) return;
+
+                // Get the prompt from the last user message
+                setMessages(prev => {
+                  const lastUser = [...prev].reverse().find(m => m.role === 'user');
+                  const prompt = lastUser?.content ?? '';
+
+                  // Save generation record
+                  fetch(`${API_URL}/api/projects/${id}/generations`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+                    body: JSON.stringify({
+                      prompt,
+                      pipeline,
+                      status: 'complete',
+                      files_created: filesCreated,
+                      sandpack_files: sp ?? null,
+                      duration_ms: duration
+                    })
+                  }).catch(console.error);
+
+                  // Update project status to 'complete' only when files were actually created
+                  fetch(`${API_URL}/api/projects/${id}`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+                    body: JSON.stringify({ status: 'complete' })
+                  }).catch(console.error);
+
+                  return prev; // no state change
+                });
+              } catch { /* non-fatal */ }
+            })();
+          }
+
+          break;
+        }
+
+        // ── Error ─────────────────────────────────────────────────────────────
+        case 'error': {
+          const errMsg = `❌ Generation failed: ${event.message ?? 'Unknown error'}`;
+          setMessages(prev =>
+            prev.map(m => {
+              if (m.id !== genMsgId) return m;
+              // If it's still the loading text bubble, convert it to an error message directly
+              if (m.type === 'text' && m.isLoading) {
+                return { ...m, content: errMsg, isStreaming: false, isLoading: false };
+              }
+              // Otherwise it's a GenerationMessage — mark as failed
+              return { ...m, isComplete: true, progress: 0 };
+            })
+          );
+          // Only append a separate error bubble if the placeholder was already a generation card
+          setMessages(prev => {
+            const placeholder = prev.find(m => m.id === genMsgId);
+            if (placeholder?.type === 'generation') {
+              return [
+                ...prev,
+                {
+                  id: `err-${Date.now()}`,
+                  role: 'assistant' as const,
+                  type: 'text' as const,
+                  content: errMsg,
+                  timestamp: new Date()
+                }
+              ];
+            }
+            return prev;
+          });
+          addToast('error', 'Generation Failed', event.message ?? 'Unknown error');
+          break;
+        }
+      }
+    },
+    [addToast, saveMessageToDB]
+  );
+
+  // ── Core send logic (shared by manual send + auto-send) ───────────────────
+
+  const triggerSend = useCallback(async (prompt: string, frames: string[]) => {
+    if (!prompt && frames.length === 0) return;
+
+    const userContent = frames.length > 0 ? `${prompt}\n[Figma: ${frames.length} frame(s) attached]` : prompt;
+
+    // 1. Append user bubble
+    setMessages(prev => [
+      ...prev,
+      {
+        id: `u-${Date.now()}`,
+        role: 'user',
+        type: 'text',
+        content: userContent,
+        timestamp: new Date()
+      }
+    ]);
+
+    // Save user message to DB
+    saveMessageToDB('user', userContent);
+
+    // 2. Loading text bubble — stays as dots until we know if it's chat or generation.
+    //    This avoids flashing a GenerationMessage card for chat (conversational) replies.
+    const genMsgId = `gen-${Date.now()}`;
+    setMessages(prev => [
+      ...prev,
+      {
+        id: genMsgId,
+        role: 'assistant',
+        type: 'text',
+        content: '',
+        timestamp: new Date(),
+        isStreaming: true,
+        isLoading: true
+      }
+    ]);
+
+    // 3. On follow-up generations keep the existing file tree visible so the user
+    //    can see what was previously generated. Only the open editor tabs are reset
+    //    so newly written files get auto-opened cleanly.
+    //    (The complete event will do a full tree rebuild from sandpackFiles.)
+    setOpenFiles([]);
+    setActiveFilePath(null);
+
+    // 5. Mark project as generating
+    try {
+      const { supabase } = await import('../lib/supabase');
+      const { data: { session } } = await supabase.auth.getSession();
+      const token = session?.access_token;
+      const isUUID = /^[0-9a-f-]{36}$/.test(id ?? '');
+      if (isUUID && token) {
+        await fetch(`${API_URL}/api/projects/${id}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ status: 'generating' })
+        });
+      }
+    } catch { /* non-fatal */ }
+
+    // 6. Stream — sessionId = project UUID, server derives workspace path automatically
+    await start(
+      { prompt, sessionId: id },
+      (event) => handleSSEEvent(genMsgId, event)
+    );
+  }, [id, start, handleSSEEvent, saveMessageToDB]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ── Restore a previous generation version ────────────────────────────────────
+
+  const handleRestoreVersion = useCallback((
+    restoredFiles: SandpackFileMap,
+    filesCreated: string[],
+    version: number
+  ) => {
+    setSandpackFiles(restoredFiles);
+    const tree: FileItem[] = [];
+    for (const [filePath, fileData] of Object.entries(restoredFiles)) {
+      if (shouldShowFile(filePath)) {
+        insertFile(filePath, (fileData as { code: string }).code, tree);
+      }
+    }
+    const sorted = sortTree(tree);
+    fileTreeRef.current = sorted;
+    setFileTree([...sorted]);
+    // Reset tabs and open first file
+    const first = findFirstFile(sorted);
+    setOpenFiles(first ? [first] : []);
+    setActiveFilePath(first?.fullPath ?? null);
+    setMessages(prev => [
+      ...prev,
+      {
+        id: `restored-v${version}-${Date.now()}`,
+        role: 'assistant' as const,
+        type: 'text' as const,
+        content: `✅ Restored to version ${version} (${filesCreated.length} files). You can continue from here or generate something new.`,
+        timestamp: new Date()
+      }
+    ]);
+    setActiveEditorTab('preview');
+  }, []);
+
+  // ── Vercel deploy ────────────────────────────────────────────────────────────
+
+  const handleVercelDeploy = useCallback(async () => {
+    if (!sandpackFiles || isDeploying) return;
+    const isUUID = /^[0-9a-f-]{36}$/.test(id ?? '');
+    if (!isUUID) { addToast('error', 'Not saved', 'Save the project first.'); return; }
+    setIsDeploying(true);
+    addToast('info', 'Deploying to Vercel…', 'Building your project — this takes ~1 min.');
+    try {
+      const { supabase: sb } = await import('../lib/supabase');
+      const { data: { session } } = await sb.auth.getSession();
+      const token = session?.access_token;
+      const res = await fetch(`${API_URL}/api/projects/${id}/deploy/vercel`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        body: JSON.stringify({}),
+        signal: AbortSignal.timeout(4 * 60 * 1000) // 4 min timeout
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? 'Deploy failed');
+      const url = data.url;
+      setVercelUrl(url);
+      addToast('success', 'Deployed!', 'Your project is live on Vercel.');
+      window.open(url, '_blank', 'noopener');
+    } catch (err: any) {
+      addToast('error', 'Deploy Failed', err.message ?? 'Could not deploy to Vercel');
+    } finally {
+      setIsDeploying(false);
+    }
+  }, [sandpackFiles, id, isDeploying, addToast]);
+
+  // ── GitHub push ──────────────────────────────────────────────────────────────
+
+  const handleGithubPush = useCallback(async () => {
+    const isUUID = /^[0-9a-f-]{36}$/.test(id ?? '');
+    if (!isUUID) { addToast('error', 'Not saved', 'Save the project first.'); return; }
+    try {
+      const { supabase: sb } = await import('../lib/supabase');
+      const { data: { session } } = await sb.auth.getSession();
+      const token = session?.access_token;
+
+      // Check GitHub connection
+      const statusRes = await fetch(`${API_URL}/api/auth/github/status`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {}
+      });
+      const statusData = await statusRes.json();
+      if (!statusData.connected) {
+        addToast('error', 'GitHub Not Connected', 'Connect GitHub in Settings first.');
+        return;
+      }
+
+      addToast('info', 'Pushing to GitHub…', 'Creating repository and pushing files.');
+      const pushRes = await fetch(`${API_URL}/api/projects/${id}/github/push`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        body: JSON.stringify({})
+      });
+      const pushData = await pushRes.json();
+      if (!pushRes.ok) throw new Error(pushData.error ?? 'Push failed');
+      addToast('success', 'Pushed to GitHub!', `Repository: ${pushData.repoUrl}`);
+    } catch (err: any) {
+      addToast('error', 'GitHub Push Failed', err.message ?? 'Could not push to GitHub');
+    }
+  }, [id, addToast]);
+
+  // ── Manual send message ─────────────────────────────────────────────────────
+
+  const handleSendMessage = async () => {
+    const prompt = inputValue.trim();
+    const frames = [...attachedFigmaFrames];
+    if (!prompt && frames.length === 0) return;
     setInputValue('');
     setAttachedFigmaFrames([]);
+    await triggerSend(prompt, frames);
   };
 
-  const renderFileTree = (items: FileItem[], level = 0) => {
-    return items.map((item, idx) => (
-      <div key={`${item.name}-${idx}`} className="select-none">
-        <div 
-          className={cn(
-            "flex items-center gap-2 py-1.5 px-2 cursor-pointer hover:bg-background-elevated rounded text-xs transition-colors group",
-            selectedFile?.name === item.name && item.type === 'file' && "bg-primary/10 text-primary"
+  // ── File tree renderer ─────────────────────────────────────────────────────
+
+  const getFileIconColor = (name: string): string => {
+    const kind = fileExtIcon(name);
+    if (kind === 'component') return 'text-blue-400';
+    if (kind === 'script') return 'text-yellow-400';
+    if (kind === 'style') return 'text-pink-400';
+    if (kind === 'json') return 'text-orange-400';
+    return 'text-foreground-tertiary';
+  };
+
+  const renderFileTree = (items: FileItem[], level = 0): React.ReactNode =>
+    items.map((item, idx) => {
+      const isActive = item.type === 'file' && activeFilePath === item.fullPath;
+      const isOpen = item.type === 'file' && openFiles.some(f => f.fullPath === item.fullPath);
+      return (
+        <div key={`${item.fullPath ?? item.name}-${level}-${idx}`} className="select-none">
+          <div
+            className={cn(
+              'group flex items-center gap-1.5 py-1 pr-2 cursor-pointer rounded-md text-xs transition-colors',
+              isActive
+                ? 'bg-primary/15 text-primary font-semibold'
+                : isOpen
+                  ? 'bg-background-elevated/60 text-foreground-primary'
+                  : 'text-foreground-secondary hover:bg-background-elevated hover:text-foreground-primary'
+            )}
+            style={{ paddingLeft: `${8 + level * 16}px` }}
+            onClick={() => {
+              if (item.type === 'file') {
+                openFile(item);
+              } else if (item.fullPath) {
+                toggleNodeOpen(fileTreeRef.current, item.fullPath);
+                setFileTree([...fileTreeRef.current]);
+              }
+            }}
+          >
+            {item.type === 'folder' ? (
+              <>
+                {item.isOpen
+                  ? <ChevronDown className="w-3 h-3 shrink-0 text-foreground-tertiary" />
+                  : <ChevronRight className="w-3 h-3 shrink-0 text-foreground-tertiary" />
+                }
+                {item.isOpen
+                  ? <FolderOpen className="w-3.5 h-3.5 shrink-0 text-primary/70" />
+                  : <Folder className="w-3.5 h-3.5 shrink-0 text-foreground-tertiary" />
+                }
+              </>
+            ) : (
+              <>
+                <span className="w-3 shrink-0" />
+                <FileCode className={cn('w-3.5 h-3.5 shrink-0', getFileIconColor(item.name))} />
+              </>
+            )}
+            <span className="truncate flex-1 font-mono" title={item.name}>{item.name}</span>
+          </div>
+          {item.type === 'folder' && item.isOpen && item.children && item.children.length > 0 && (
+            <div>{renderFileTree(sortTree(item.children), level + 1)}</div>
           )}
-          style={{ paddingLeft: `${(level + 1) * 12}px` }}
-          onClick={() => {
-            if (item.type === 'file') setSelectedFile(item);
-            else {
-              item.isOpen = !item.isOpen;
-              setMessages([...messages]); // Force re-render
-            }
-          }}
-        >
-          {item.type === 'folder' ? (
-            <Folder className={cn("w-3.5 h-3.5", item.isOpen ? "text-primary" : "text-foreground-tertiary")} />
-          ) : (
-            <FileCode className="w-3.5 h-3.5 text-foreground-tertiary" />
-          )}
-          <span className="truncate flex-1 font-medium">{item.name}</span>
         </div>
-        {item.type === 'folder' && item.isOpen && item.children && (
-          <div>{renderFileTree(item.children, level + 1)}</div>
-        )}
-      </div>
-    ));
-  };
+      );
+    });
 
-  const hasCode = messages.some(m => m.type === 'generation' && m.isComplete);
+  // ── Loading skeleton ───────────────────────────────────────────────────────
 
   if (isPageLoading) {
     return (
@@ -232,11 +1042,10 @@ const ProjectDetails: React.FC = () => {
         </div>
         <div className="flex-1 flex overflow-hidden">
           <div className="hidden md:flex w-1/3 p-4 flex-col gap-4 border-r border-border">
-             <Skeleton className="h-24 w-full" />
-             <Skeleton className="h-24 w-full" />
-             <Skeleton className="h-24 w-full" />
+            <Skeleton className="h-24 w-full" />
+            <Skeleton className="h-24 w-full" />
           </div>
-          <div className="flex-1 p-8 bg-background-elevated/5">
+          <div className="flex-1 p-8">
             <Skeleton className="h-full w-full" />
           </div>
         </div>
@@ -244,53 +1053,47 @@ const ProjectDetails: React.FC = () => {
     );
   }
 
+  // ── Render ─────────────────────────────────────────────────────────────────
+
   return (
-    <div className="flex flex-col md:flex-row h-[calc(100vh-64px)] md:h-screen w-full overflow-hidden bg-background text-foreground-primary">
-      
+    <div ref={containerRef} className="flex flex-col md:flex-row h-full w-full overflow-hidden bg-background text-foreground-primary" style={{ '--split-left': `${splitWidth}%` } as React.CSSProperties}>
+
       {/* Mobile Tab Switcher */}
       <div className="md:hidden flex h-12 border-b border-border bg-background-card shrink-0">
-        <button 
-          onClick={() => setActiveTab('chat')}
-          className={cn(
-            "flex-1 flex items-center justify-center gap-2 text-xs font-black uppercase tracking-widest transition-all relative",
-            activeTab === 'chat' ? "text-primary bg-primary/5" : "text-foreground-tertiary"
-          )}
-        >
-          Workspace
-          {activeTab === 'chat' && <div className="absolute bottom-0 left-0 w-full h-0.5 bg-primary" />}
-        </button>
-        <button 
-          onClick={() => setActiveTab('editor')}
-          className={cn(
-            "flex-1 flex items-center justify-center gap-2 text-xs font-black uppercase tracking-widest transition-all relative",
-            activeTab === 'editor' ? "text-primary bg-primary/5" : "text-foreground-tertiary"
-          )}
-        >
-          Preview & Code
-          {activeTab === 'editor' && <div className="absolute bottom-0 left-0 w-full h-0.5 bg-primary" />}
-        </button>
+        {(['chat', 'editor'] as const).map(tab => (
+          <button
+            key={tab}
+            onClick={() => setActiveTab(tab)}
+            className={cn(
+              'flex-1 flex items-center justify-center gap-2 text-xs font-black uppercase tracking-widest transition-all relative',
+              activeTab === tab ? 'text-primary bg-primary/5' : 'text-foreground-tertiary'
+            )}
+          >
+            {tab === 'chat' ? 'Workspace' : 'Preview & Code'}
+            {activeTab === tab && <div className="absolute bottom-0 left-0 w-full h-0.5 bg-primary" />}
+          </button>
+        ))}
       </div>
 
-      {/* --- Chat Panel --- */}
-      <div 
+      {/* ── Chat Panel ── */}
+      <div
         className={cn(
-          "flex flex-col border-r border-border bg-background transition-all duration-300 relative z-10",
-          "w-full h-full", // mobile
-          "md:h-screen", // desktop
-          activeTab === 'chat' ? "block" : "hidden md:flex"
+          'flex flex-col border-r border-border bg-background relative z-10 min-h-0 shrink-0',
+          'w-full md:w-[var(--split-left)]',
+          activeTab === 'chat' ? 'flex' : 'hidden md:flex'
         )}
-        style={{ width: viewportSize === 'desktop' ? `${splitWidth}%` : 'auto', minWidth: '350px' }}
       >
+        {/* Header */}
         <div className="h-14 flex items-center justify-between px-4 border-b border-border bg-background shrink-0">
           <div className="flex items-center gap-3">
             <Link to="/dashboard" className="p-1.5 hover:bg-background-elevated rounded-lg text-foreground-tertiary">
               <ArrowLeft className="w-4 h-4" />
             </Link>
             <div className="flex flex-col">
-              <span className="text-sm font-bold truncate">E-commerce Admin</span>
+              <span className="text-sm font-bold truncate max-w-[160px]">{projectName}</span>
               <div className="flex items-center gap-1.5">
-                <Badge variant={hasCode ? "success" : "pulse"} className="scale-75 origin-left">
-                  {hasCode ? "Ready" : "Idle"}
+                <Badge variant={isGenerating ? 'pulse' : hasCode ? 'success' : 'info'} className="scale-75 origin-left">
+                  {isGenerating ? 'Generating…' : hasCode ? 'Ready' : 'Idle'}
                 </Badge>
               </div>
             </div>
@@ -300,23 +1103,26 @@ const ProjectDetails: React.FC = () => {
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-4 space-y-8 scrollbar-thin bg-background/50">
+        {/* Messages */}
+        <div className="chat-messages flex-1 min-h-0 overflow-y-auto p-4 space-y-8 bg-background/50">
           {messages.length === 0 ? (
-             <div className="h-full flex flex-col items-center justify-center text-center p-8 space-y-4 animate-in fade-in duration-700">
-                <div className="p-4 bg-primary/10 rounded-full text-primary">
-                  <Sparkles className="w-8 h-8" />
-                </div>
-                <div>
-                  <h3 className="text-lg font-bold">New Workspace</h3>
-                  <p className="text-sm text-foreground-tertiary max-w-xs">Start a conversation with our agent to build your software infrastructure.</p>
-                </div>
-             </div>
+            <div className="h-full flex flex-col items-center justify-center text-center p-8 space-y-4 animate-in fade-in duration-700">
+              <div className="p-4 bg-primary/10 rounded-full text-primary">
+                <Sparkles className="w-8 h-8" />
+              </div>
+              <div>
+                <h3 className="text-lg font-bold">New Workspace</h3>
+                <p className="text-sm text-foreground-tertiary max-w-xs">
+                  Start a conversation with our agent to build your software.
+                </p>
+              </div>
+            </div>
           ) : (
             <>
-              {messages.map((msg) => {
-                if (msg.type === 'text') return <TextMessage key={msg.id} message={msg} />;
-                if (msg.type === 'question') return <QuestionMessage key={msg.id} message={msg} onAnswer={() => {}} />;
-                if (msg.type === 'plan') return <PlanMessage key={msg.id} message={msg} onApprove={() => {}} />;
+              {messages.map(msg => {
+                if (msg.type === 'text')       return <TextMessage       key={msg.id} message={msg} />;
+                if (msg.type === 'question')   return <QuestionMessage   key={msg.id} message={msg} onAnswer={() => {}} />;
+                if (msg.type === 'plan')       return <PlanMessage       key={msg.id} message={msg} onApprove={() => {}} />;
                 if (msg.type === 'generation') return <GenerationMessage key={msg.id} message={msg} />;
                 return null;
               })}
@@ -325,14 +1131,21 @@ const ProjectDetails: React.FC = () => {
           )}
         </div>
 
+        {/* Input */}
         <div className="p-4 bg-background border-t border-border">
           <div className="relative bg-background-card border border-border rounded-xl focus-within:border-primary/50 transition-all p-2 shadow-sm">
             {attachedFigmaFrames.length > 0 && (
               <div className="px-2 pt-1 pb-2 flex flex-wrap gap-2 animate-in fade-in slide-in-from-top-1">
-                {attachedFigmaFrames.map(id => (
-                  <div key={id} className="flex items-center gap-1.5 bg-primary/10 border border-primary/20 text-primary text-[10px] font-black uppercase tracking-widest px-1.5 py-0.5 rounded-md">
-                    <Layout className="w-2.5 h-2.5" /> Frame_{id}
-                    <button onClick={() => setAttachedFigmaFrames(prev => prev.filter(f => f !== id))} className="p-0.5 hover:bg-primary/20 rounded">
+                {attachedFigmaFrames.map(fid => (
+                  <div
+                    key={fid}
+                    className="flex items-center gap-1.5 bg-primary/10 border border-primary/20 text-primary text-[10px] font-black uppercase tracking-widest px-1.5 py-0.5 rounded-md"
+                  >
+                    <Layout className="w-2.5 h-2.5" /> Frame_{fid}
+                    <button
+                      onClick={() => setAttachedFigmaFrames(prev => prev.filter(f => f !== fid))}
+                      className="p-0.5 hover:bg-primary/20 rounded"
+                    >
                       <X className="w-2 h-2" />
                     </button>
                   </div>
@@ -340,60 +1153,105 @@ const ProjectDetails: React.FC = () => {
               </div>
             )}
             <textarea
-              className="w-full bg-transparent border-none focus:ring-0 text-sm p-2 resize-none max-h-40 min-h-[44px]"
-              placeholder="What would you like to build?"
+              className="w-full bg-transparent border-none outline-none focus:outline-none focus:ring-0 text-sm p-2 resize-none max-h-40 min-h-[44px]"
+              placeholder={isGenerating ? 'Generating…' : 'What would you like to build?'}
               rows={1}
               value={inputValue}
-              onChange={(e) => setInputValue(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && !e.shiftKey && (e.preventDefault(), handleSendMessage())}
+              disabled={isGenerating}
+              onChange={e => setInputValue(e.target.value)}
+              onKeyDown={e => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                  e.preventDefault();
+                  handleSendMessage();
+                }
+              }}
             />
             <div className="flex items-center justify-between mt-2 px-1">
-              <button 
-                 onClick={() => setIsFigmaModalOpen(true)}
-                 className={cn(
-                   "flex items-center gap-1.5 text-[10px] font-black uppercase text-foreground-tertiary hover:text-foreground-primary transition-colors bg-background px-2 py-1 rounded border border-border",
-                   attachedFigmaFrames.length > 0 && "text-primary border-primary/30 bg-primary/5"
-                 )}
+              <button
+                onClick={() => setIsFigmaModalOpen(true)}
+                disabled={isGenerating}
+                className={cn(
+                  'flex items-center gap-1.5 text-[10px] font-black uppercase text-foreground-tertiary hover:text-foreground-primary transition-colors bg-background px-2 py-1 rounded border border-border disabled:opacity-40',
+                  attachedFigmaFrames.length > 0 && 'text-primary border-primary/30 bg-primary/5'
+                )}
               >
-                <Figma className="w-3 h-3" /> {attachedFigmaFrames.length > 0 ? `${attachedFigmaFrames.length} Linked` : 'Figma'}
+                <Figma className="w-3 h-3" />
+                {attachedFigmaFrames.length > 0 ? `${attachedFigmaFrames.length} Linked` : 'Figma'}
               </button>
-              <button 
-                disabled={!inputValue.trim() && attachedFigmaFrames.length === 0}
-                onClick={handleSendMessage}
-                className="bg-primary hover:bg-primary-hover disabled:opacity-50 text-white p-1.5 rounded-lg transition-all"
-              >
-                <Send className="w-3.5 h-3.5" />
-              </button>
+
+              {isGenerating ? (
+                <button
+                  onClick={() => {
+                    abort();
+                    setMessages(prev => {
+                      // Mark the in-progress generation message as complete to stop its spinner
+                      const updated = prev.map(m =>
+                        m.type === 'generation' && !m.isComplete ? { ...m, isComplete: true } : m
+                      );
+                      return [...updated, {
+                        id: `stopped-${Date.now()}`,
+                        role: 'assistant' as const,
+                        type: 'text' as const,
+                        content: '⏹ Generation stopped. You can continue with a new prompt.',
+                        timestamp: new Date()
+                      }];
+                    });
+                  }}
+                  className="flex items-center gap-1 bg-red-500/10 hover:bg-red-500/20 text-red-500 border border-red-500/30 text-[10px] font-black uppercase px-2 py-1.5 rounded-lg transition-all"
+                >
+                  <Square className="w-3 h-3" /> Stop
+                </button>
+              ) : (
+                <button
+                  disabled={!inputValue.trim() && attachedFigmaFrames.length === 0}
+                  onClick={handleSendMessage}
+                  className="bg-primary hover:bg-primary-hover disabled:opacity-50 text-white p-1.5 rounded-lg transition-all"
+                >
+                  <Send className="w-3.5 h-3.5" />
+                </button>
+              )}
             </div>
           </div>
         </div>
       </div>
 
-      {/* --- Resizer Handle (Desktop Only) --- */}
-      <div 
-        className="hidden md:block w-1 cursor-col-resize hover:bg-primary/30 transition-colors bg-border relative z-50" 
+      {/* ── Resizer (Desktop) ── */}
+      <div
+        className={cn(
+          'hidden md:flex items-center justify-center w-2 shrink-0 cursor-col-resize group z-50',
+          'bg-border hover:bg-primary/40 transition-colors duration-150',
+          isResizing && 'bg-primary/40'
+        )}
         onMouseDown={handleMouseDown}
       >
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-1.5 h-10 bg-border rounded-full border border-background shadow-sm" />
+        <div className={cn(
+          'w-0.5 h-12 rounded-full transition-all duration-150',
+          'bg-border group-hover:bg-primary',
+          isResizing && 'bg-primary h-16'
+        )} />
       </div>
 
-      {/* --- Editor/Preview Panel --- */}
-      <div className={cn(
-        "flex-1 flex flex-col bg-background-elevated/5 relative transition-all duration-300 overflow-hidden",
-        activeTab === 'editor' ? "block" : "hidden md:flex"
-      )}>
+      {/* ── Editor / Preview Panel ── */}
+      <div
+        className={cn(
+          'flex-1 min-h-0 flex flex-col bg-background-elevated/5 relative overflow-hidden',
+          activeTab === 'editor' ? 'flex' : 'hidden md:flex',
+          isResizing && 'pointer-events-none select-none'
+        )}
+      >
+        {/* Panel Header */}
         <div className="h-14 flex items-center justify-between px-4 border-b border-border bg-background shrink-0">
           <div className="flex h-full">
-            {['preview', 'code'].map((tab) => (
-              <button 
+            {(['preview', 'code'] as const).map(tab => (
+              <button
                 key={tab}
-                onClick={() => setActiveEditorTab(tab as any)}
+                onClick={() => setActiveEditorTab(tab)}
                 className={cn(
-                  "px-4 md:px-6 flex items-center gap-2 text-[10px] font-black uppercase tracking-widest transition-all relative group",
-                  activeEditorTab === tab ? "text-primary" : "text-foreground-secondary hover:text-foreground-primary"
+                  'px-4 md:px-6 flex items-center gap-2 text-[10px] font-black uppercase tracking-widest transition-all relative',
+                  activeEditorTab === tab ? 'text-primary' : 'text-foreground-secondary hover:text-foreground-primary'
                 )}
               >
-                {tab === 'preview' ? <Eye className="w-4 h-4" /> : <Code2 className="w-4 h-4" />} 
+                {tab === 'preview' ? <Eye className="w-4 h-4" /> : <Code2 className="w-4 h-4" />}
                 <span className="hidden sm:inline">{tab}</span>
                 {activeEditorTab === tab && <div className="absolute bottom-0 left-0 w-full h-0.5 bg-primary" />}
               </button>
@@ -401,116 +1259,276 @@ const ProjectDetails: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-3">
-            <button 
-              onClick={() => setIsTerminalOpen(!isTerminalOpen)}
+            <button
+              onClick={() => setIsHistoryOpen(v => !v)}
+              title="Version history"
               className={cn(
-                "p-2 rounded-lg transition-colors border",
-                isTerminalOpen ? "bg-primary/10 border-primary text-primary" : "text-foreground-tertiary border-transparent hover:bg-background-card"
+                'p-2 rounded-lg transition-colors border',
+                isHistoryOpen ? 'bg-primary/10 border-primary text-primary' : 'text-foreground-tertiary border-transparent hover:bg-background-card'
+              )}
+            >
+              <Clock className="w-4 h-4" />
+            </button>
+            <button
+              onClick={() => setIsTerminalOpen(v => !v)}
+              className={cn(
+                'p-2 rounded-lg transition-colors border',
+                isTerminalOpen ? 'bg-primary/10 border-primary text-primary' : 'text-foreground-tertiary border-transparent hover:bg-background-card'
               )}
             >
               <TerminalIcon className="w-4 h-4" />
             </button>
+
             {activeEditorTab === 'preview' && (
               <div className="hidden sm:flex items-center gap-1 bg-background-card p-1 rounded-lg border border-border">
-                {['mobile', 'tablet', 'desktop'].map((v) => (
-                  <button 
+                {(['mobile', 'tablet', 'desktop'] as const).map(v => (
+                  <button
                     key={v}
-                    onClick={() => setViewportSize(v as any)}
-                    className={cn("p-1.5 rounded transition-colors", viewportSize === v ? "bg-primary text-white shadow-md" : "hover:bg-background text-foreground-tertiary")}
+                    onClick={() => setViewportSize(v)}
+                    className={cn(
+                      'p-1.5 rounded transition-colors',
+                      viewportSize === v ? 'bg-primary text-white shadow-md' : 'hover:bg-background text-foreground-tertiary'
+                    )}
                   >
                     {v === 'mobile' ? <Smartphone className="w-3.5 h-3.5" /> : v === 'tablet' ? <Tablet className="w-3.5 h-3.5" /> : <Monitor className="w-3.5 h-3.5" />}
                   </button>
                 ))}
               </div>
             )}
-            <button className="p-2 hover:bg-background-card rounded-lg text-foreground-tertiary" disabled={!hasCode}><Download className="w-4 h-4" /></button>
-            <button className="p-2 hover:bg-background-card rounded-lg text-foreground-tertiary" disabled={!hasCode}><ExternalLink className="w-4 h-4" /></button>
+
+            <button
+              disabled={!sandpackFiles}
+              title="Download all files as zip"
+              onClick={async () => {
+                if (!sandpackFiles) return;
+                const zip = new JSZip();
+                for (const [filePath, { code }] of Object.entries(sandpackFiles)) {
+                  zip.file(filePath.replace(/^\//, ''), code);
+                }
+                const blob = await zip.generateAsync({ type: 'blob' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `${projectName.replace(/\s+/g, '-').toLowerCase()}.zip`;
+                a.click();
+                URL.revokeObjectURL(url);
+              }}
+              className="p-2 hover:bg-background-card rounded-lg text-foreground-tertiary disabled:opacity-40"
+            >
+              <Download className="w-4 h-4" />
+            </button>
+            <button
+              disabled={!sandpackFiles}
+              onClick={handleGithubPush}
+              title="Push to GitHub"
+              className="p-2 hover:bg-background-card rounded-lg text-foreground-tertiary disabled:opacity-40"
+            >
+              <GitBranch className="w-4 h-4" />
+            </button>
+            <button
+              disabled={!sandpackFiles || isDeploying}
+              onClick={vercelUrl ? () => window.open(vercelUrl, '_blank', 'noopener') : handleVercelDeploy}
+              title={vercelUrl ? 'Open deployed preview' : 'Deploy to Vercel'}
+              className={cn(
+                'p-2 hover:bg-background-card rounded-lg disabled:opacity-40 transition-colors relative',
+                vercelUrl ? 'text-green-400' : 'text-foreground-tertiary'
+              )}
+            >
+              {isDeploying
+                ? <Loader2 className="w-4 h-4 animate-spin" />
+                : <ExternalLink className="w-4 h-4" />
+              }
+              {vercelUrl && (
+                <span className="absolute top-1 right-1 w-1.5 h-1.5 bg-green-400 rounded-full" />
+              )}
+            </button>
           </div>
         </div>
 
-        <div className="flex-1 relative flex flex-col overflow-hidden">
-          {activeEditorTab === 'preview' ? (
-            <div className="flex-1 bg-background-elevated/20 p-4 md:p-8 flex items-center justify-center overflow-auto scrollbar-thin">
-              {!hasCode ? (
-                <div className="flex flex-col items-center justify-center text-center p-12 space-y-6 border border-dashed border-border rounded-3xl max-w-md bg-background-card animate-in zoom-in-95">
-                  <div className="p-6 bg-primary/5 rounded-3xl text-primary/30">
-                    <MonitorPlay className="w-20 h-20" />
-                  </div>
-                  <div>
-                    <h3 className="text-xl font-bold mb-2 tracking-tight">Preview will appear here</h3>
-                    <p className="text-sm text-foreground-secondary leading-relaxed">
-                      Start building via chat to see your interactive UI components come to life in real-time.
-                    </p>
-                  </div>
-                </div>
-              ) : (
-                <div className={cn(
-                  "bg-white shadow-2xl rounded-xl overflow-hidden flex flex-col transition-all duration-300 h-full",
-                  viewportSize === 'mobile' ? "w-[375px]" : viewportSize === 'tablet' ? "w-[768px]" : "w-full"
-                )}>
-                  <div className="bg-gray-100 border-b border-gray-200 px-4 py-2 flex items-center gap-4 shrink-0">
-                    <div className="flex gap-1.5"><div className="w-2.5 h-2.5 rounded-full bg-red-400" /><div className="w-2.5 h-2.5 rounded-full bg-yellow-400" /><div className="w-2.5 h-2.5 rounded-full bg-green-400" /></div>
-                    <div className="flex-1 bg-white rounded-md border border-gray-200 px-3 py-1 text-[10px] text-gray-400 font-mono">localhost:3000</div>
-                  </div>
-                  {/* PREVIEW CONTENT */}
-                  <div className="flex-1 flex flex-col bg-gray-50 overflow-auto">
-                    <header className="h-16 bg-white border-b border-gray-200 px-8 flex items-center justify-between shrink-0">
-                      <div className="font-bold text-gray-900 flex items-center gap-2 tracking-tight"><div className="w-8 h-8 bg-blue-600 rounded-lg" /> Dashboard</div>
-                      <div className="flex gap-4"><div className="w-10 h-10 bg-gray-200 rounded-full" /></div>
-                    </header>
-                    <main className="p-8 space-y-8 flex-1">
-                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                        {[1,2,3].map(i => <div key={i} className="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm space-y-2"><div className="w-12 h-4 bg-gray-100 rounded" /><div className="w-24 h-8 bg-gray-200 rounded font-black text-gray-900">$24,500</div></div>)}
-                      </div>
-                      <div className="bg-white p-8 rounded-2xl border border-gray-200 shadow-sm h-64 flex items-center justify-center text-gray-300 font-black uppercase tracking-widest text-sm text-center">Data Visualization Canvas</div>
-                    </main>
-                  </div>
-                </div>
-              )}
-            </div>
-          ) : (
+        {/* Panel Content */}
+        <div className="flex-1 min-h-0 relative flex flex-col overflow-hidden">
+
+          {/* ── Preview (always mounted — prevents Sandpack restart on tab toggle) ── */}
+          <div className={cn('flex-1 min-h-0 flex flex-col overflow-hidden', activeEditorTab !== 'preview' && 'hidden')}>
+            {sandpackFiles ? (
+              <SandpackPreview
+                files={sandpackFiles}
+                viewportSize={viewportSize}
+                showEditor={false}
+                className="flex-1"
+              />
+            ) : (
+              <SandpackEmptyState />
+            )}
+          </div>
+
+          {/* ── Code / file explorer (always mounted) ── */}
+          <div className={cn('flex-1 min-h-0 flex flex-col overflow-hidden', activeEditorTab !== 'code' && 'hidden')}>
             <div className="flex-1 flex flex-col overflow-hidden">
               {!hasCode ? (
-                <div className="flex-1 flex flex-col items-center justify-center text-center p-12 bg-background-elevated/5">
+                <div className="flex-1 flex flex-col items-center justify-center text-center p-12">
                   <div className="p-6 bg-foreground-tertiary/5 rounded-3xl text-foreground-tertiary/30 mb-6">
                     <FileCode className="w-20 h-20" />
                   </div>
                   <h3 className="text-xl font-bold mb-2">Generated code will appear here</h3>
-                  <p className="text-sm text-foreground-tertiary max-w-sm">Clean, production-ready TSX code follows your design instructions automatically.</p>
+                  <p className="text-sm text-foreground-tertiary max-w-sm">
+                    Clean, production-ready TSX code follows your design instructions automatically.
+                  </p>
                 </div>
               ) : (
-                <div className="flex-1 flex overflow-hidden">
-                  <div className="w-48 sm:w-56 border-r border-border bg-background flex flex-col shrink-0">
-                    <div className="p-3 border-b border-border text-[10px] font-black uppercase tracking-widest text-foreground-tertiary">File Explorer</div>
-                    <div className="flex-1 overflow-y-auto p-2 scrollbar-thin">{renderFileTree(mockFileTree)}</div>
-                  </div>
-                  <div className="flex-1 flex flex-col bg-background">
-                    <div className="h-10 flex items-center justify-between px-4 border-b border-border shrink-0">
-                      <span className="text-[11px] font-mono text-foreground-secondary truncate max-w-[200px]">{selectedFile?.name}</span>
-                      <button onClick={() => selectedFile && (navigator.clipboard.writeText(selectedFile.content || ''), addToast('success', 'Copied', 'Code copied to clipboard'))} className="text-[10px] font-black uppercase tracking-widest text-foreground-tertiary hover:text-foreground-primary transition-colors flex items-center gap-1.5"><Copy className="w-3 h-3" /> Copy</button>
+                <div className="flex-1 min-h-0 flex overflow-hidden">
+                  {/* File explorer sidebar */}
+                  <div className="w-52 sm:w-60 border-r border-border bg-background flex flex-col shrink-0 min-h-0">
+                    {/* Explorer header */}
+                    <div className="px-3 py-2 flex items-center justify-between text-[10px] font-black uppercase tracking-widest text-foreground-tertiary">
+                      <span>Explorer</span>
+                      <div className="flex items-center gap-0.5">
+                        <button
+                          onClick={() => { setIsSearchOpen(v => !v); if (isSearchOpen) setSearchQuery(''); }}
+                          title="Search files"
+                          className={cn(
+                            'p-1 rounded hover:bg-background-elevated transition-colors',
+                            isSearchOpen && 'text-primary bg-primary/10'
+                          )}
+                        >
+                          <Search className="w-3 h-3" />
+                        </button>
+                        <button
+                          onClick={handleCollapseAll}
+                          title="Collapse all folders"
+                          className="p-1 rounded hover:bg-background-elevated transition-colors"
+                        >
+                          <ChevronsUpDown className="w-3 h-3" />
+                        </button>
+                      </div>
                     </div>
-                    <pre className="flex-1 overflow-auto p-4 md:p-6 font-mono text-xs md:text-sm leading-relaxed text-foreground-primary selection:bg-primary/30 scrollbar-thin">
-                      <code>{selectedFile?.content || '// Select a file from the explorer'}</code>
-                    </pre>
+                    {/* Search input */}
+                    {isSearchOpen && (
+                      <div className="px-3 pb-2">
+                        <input
+                          type="text"
+                          value={searchQuery}
+                          onChange={e => setSearchQuery(e.target.value)}
+                          placeholder="Search in files…"
+                          autoFocus
+                          className="w-full bg-background border border-border rounded px-2 py-1 text-xs font-mono focus:outline-none focus:border-primary/50 text-foreground-primary placeholder:text-foreground-tertiary"
+                        />
+                      </div>
+                    )}
+                    <div className="flex-1 min-h-0 overflow-y-auto py-1 scrollbar-thin">
+                      {searchQuery.trim()
+                        ? renderFileTree(searchFileContent(sandpackFiles, searchQuery.trim()))
+                        : renderFileTree(sortTree(fileTree))
+                      }
+                    </div>
                   </div>
+
+                  {/* Code viewer (tabs + editable textarea) */}
+                  {(() => {
+                    // Look up actual content from sandpackFiles first (source of truth)
+                    const fileContent = selectedFile
+                      ? (selectedFile.fullPath && sandpackFiles
+                          ? (sandpackFiles[selectedFile.fullPath]?.code
+                              ?? sandpackFiles[selectedFile.fullPath.replace(/^\//, '')]?.code
+                              ?? selectedFile.content
+                              ?? '')
+                          : selectedFile.content ?? '')
+                      : '';
+                    return (
+                      <div className="flex-1 flex flex-col bg-background overflow-hidden">
+                        {/* File tabs bar */}
+                        <div className="flex items-center overflow-x-auto scrollbar-none border-b border-border bg-background shrink-0 min-h-[36px]">
+                          {openFiles.length === 0 ? (
+                            <span className="px-4 text-[10px] text-foreground-tertiary italic">Select a file to open</span>
+                          ) : openFiles.map(file => (
+                            <button
+                              key={file.fullPath}
+                              onClick={() => setActiveFilePath(file.fullPath ?? null)}
+                              className={cn(
+                                'flex items-center gap-1.5 px-3 h-9 border-r border-border shrink-0 group/tab text-xs font-mono transition-colors',
+                                activeFilePath === file.fullPath
+                                  ? 'bg-background-elevated text-foreground-primary border-b-2 border-b-primary'
+                                  : 'text-foreground-tertiary hover:text-foreground-primary hover:bg-background-elevated/50'
+                              )}
+                            >
+                              <span className="truncate max-w-[120px]">{file.name}</span>
+                              <span
+                                role="button"
+                                onClick={(e) => closeFile(file.fullPath!, e as any)}
+                                className={cn(
+                                  'p-0.5 rounded transition-all',
+                                  'opacity-0 group-hover/tab:opacity-100',
+                                  'hover:bg-error/20 hover:text-error text-foreground-tertiary'
+                                )}
+                              >
+                                <X className="w-2.5 h-2.5" />
+                              </span>
+                            </button>
+                          ))}
+                          {/* Copy button (right-aligned) */}
+                          {selectedFile && (
+                            <div className="ml-auto pr-2 shrink-0">
+                              <button
+                                onClick={() => {
+                                  if (fileContent) {
+                                    navigator.clipboard.writeText(fileContent);
+                                    setCodeCopied(true);
+                                    setTimeout(() => setCodeCopied(false), 2000);
+                                  }
+                                }}
+                                title="Copy file content"
+                                className="p-1.5 hover:bg-background-elevated rounded-md transition-colors text-foreground-tertiary hover:text-foreground-primary"
+                              >
+                                {codeCopied
+                                  ? <Check className="w-3.5 h-3.5 text-success" />
+                                  : <Copy className="w-3.5 h-3.5" />
+                                }
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                        {/* Editable code area */}
+                        <textarea
+                          className="flex-1 overflow-auto p-4 md:p-6 font-mono text-xs md:text-sm leading-relaxed text-foreground-primary bg-transparent resize-none outline-none selection:bg-primary/30 scrollbar-thin"
+                          value={fileContent || (selectedFile ? '' : '// Select a file from the explorer')}
+                          placeholder={selectedFile ? '' : '// Select a file from the explorer'}
+                          spellCheck={false}
+                          readOnly={!selectedFile}
+                          onChange={e => {
+                            if (selectedFile?.fullPath) {
+                              updateFileContent(selectedFile.fullPath, e.target.value);
+                            }
+                          }}
+                        />
+                      </div>
+                    );
+                  })()}
                 </div>
               )}
             </div>
-          )}
-          
-          {/* Terminal Integration */}
-          <Terminal 
-            isOpen={isTerminalOpen} 
-            onClose={() => setIsTerminalOpen(false)} 
-            logs={logs}
+          </div>
+
+          {/* Terminal */}
+          <Terminal
+            isOpen={isTerminalOpen}
+            onClose={() => setIsTerminalOpen(false)}
+            logs={terminalLogs}
+          />
+
+          {/* Version History */}
+          <VersionHistoryPanel
+            projectId={id ?? ''}
+            isOpen={isHistoryOpen}
+            onClose={() => setIsHistoryOpen(false)}
+            onRestore={handleRestoreVersion}
           />
         </div>
       </div>
 
-      <FigmaImportModal 
+      <FigmaImportModal
         isOpen={isFigmaModalOpen}
         onClose={() => setIsFigmaModalOpen(false)}
-        onFinalize={(ids) => setAttachedFigmaFrames(ids)}
+        onFinalize={ids => setAttachedFigmaFrames(ids)}
         initialSelection={attachedFigmaFrames}
       />
     </div>

@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Copy, Check, Terminal } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { ChatMessageData } from './types';
@@ -11,17 +11,6 @@ interface TextMessageProps {
 const TextMessage: React.FC<TextMessageProps> = ({ message }) => {
   const isUser = message.role === 'user';
   const [copied, setCopied] = useState(false);
-  const [displayText, setDisplayText] = useState(message.isStreaming ? '' : message.content);
-
-  useEffect(() => {
-    if (message.isStreaming && displayText.length < message.content.length) {
-      // PLUGIN POINT: Replace mock animation with real SSE stream from backend
-      const timeout = setTimeout(() => {
-        setDisplayText(message.content.slice(0, displayText.length + 1));
-      }, 15);
-      return () => clearTimeout(timeout);
-    }
-  }, [displayText, message.content, message.isStreaming]);
 
   const handleCopy = (code: string) => {
     navigator.clipboard.writeText(code);
@@ -74,14 +63,14 @@ const TextMessage: React.FC<TextMessageProps> = ({ message }) => {
           ? "bg-primary text-white rounded-tr-none" 
           : "bg-background-elevated text-foreground-secondary border border-border rounded-tl-none"
       )}>
-        {message.isStreaming && displayText === '' ? (
+        {message.isStreaming && !message.content ? (
           <div className="flex gap-1 py-1 px-2">
              <div className="w-1.5 h-1.5 bg-foreground-tertiary rounded-full animate-bounce [animation-delay:-0.3s]" />
              <div className="w-1.5 h-1.5 bg-foreground-tertiary rounded-full animate-bounce [animation-delay:-0.15s]" />
              <div className="w-1.5 h-1.5 bg-foreground-tertiary rounded-full animate-bounce" />
           </div>
         ) : (
-          renderContent(displayText)
+          renderContent(message.content)
         )}
       </div>
       <span className="text-[10px] text-foreground-tertiary font-medium">

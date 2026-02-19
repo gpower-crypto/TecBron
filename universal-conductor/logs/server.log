@@ -1,0 +1,1111 @@
+
+> universal-conductor@1.0.0 dev
+> nodemon --exec npx tsx conductor/server.ts --watch conductor --watch context-layer --ext ts,js,json
+
+[33m[nodemon] 3.1.11[39m
+[33m[nodemon] to restart at any time, enter `rs`[39m
+[33m[nodemon] watching path(s): conductor\**\* context-layer\**\*[39m
+[33m[nodemon] watching extensions: ts,js,json[39m
+[32m[nodemon] starting `npx tsx conductor/server.ts`[39m
+[32m[2026-02-18T09:09:09.869Z] [SUCCESS] 🚀 Universal Conductor API running on port 3001[0m
+[2026-02-18T09:09:09.870Z] [INFO]    Health: http://localhost:3001/health
+[2026-02-18T09:09:09.871Z] [INFO]    API Info: http://localhost:3001/api
+[2026-02-18T09:09:09.871Z] [INFO]    Generate: POST http://localhost:3001/api/generate
+[2026-02-18T09:09:09.871Z] [INFO]    Stream: GET http://localhost:3001/api/generate/stream?prompt=...
+Failed to save GitHub token: {
+  code: 'PGRST204',
+  details: null,
+  hint: null,
+  message: "Could not find the 'github_token' column of 'profiles' in the schema cache"
+}
+[2026-02-18T12:14:58.360Z] [INFO] 📡 SSE Stream (POST) started: sessionId=8fcbfa70-cdfd-4be2-9e1c-e1af2e125818
+[36m[2026-02-18T12:14:58.362Z] [ACTION] 🚀 Universal Conductor: Unified Pipeline[0m
+[36m[2026-02-18T12:14:58.363Z] [ACTION] 🧭 Pipeline Router: Analyzing Request[0m
+[2026-02-18T12:15:00.657Z] [INFO] Complexity: simple | Confidence: 100%
+[2026-02-18T12:15:00.658Z] [INFO] → Using QUICK pipeline
+[2026-02-18T12:15:00.658Z] [INFO] 
+📍 Route Decision: QUICK Pipeline
+[2026-02-18T12:15:00.659Z] [INFO]    Reason: The request is to add a single, self-contained component (a form section) to an existing structure, which is a straightforward generation task.
+[2026-02-18T12:15:00.659Z] [INFO]    Confidence: 100%
+
+[36m[2026-02-18T12:15:00.659Z] [ACTION] ⚡ Executing Quick Generation Pipeline[0m
+[36m[2026-02-18T12:15:00.660Z] [ACTION] ⚡ Quick Builder: Starting Rapid Generation[0m
+[2026-02-18T12:15:00.660Z] [INFO] 📂 Output: C:\Users\Mohan Krishna\.gemini\antigravity\scratch\universal-conductor\output-quick-2026-02-18T12-15-00
+[2026-02-18T12:15:00.661Z] [INFO] 📝 Request: add a new form section at the bottom section above the footer
+[2026-02-18T12:15:00.661Z] [INFO] 📦 Setting up base project template...
+[2026-02-18T12:15:00.661Z] [INFO]   Copying base project files...
+[2026-02-18T12:15:00.688Z] [INFO]   Linking to shared node_modules...
+[2026-02-18T12:15:00.730Z] [INFO]   Installing core shadcn components...
+[32m[2026-02-18T12:15:03.929Z] [SUCCESS] ✅ Base project ready[0m
+[2026-02-18T12:15:03.930Z] [INFO] 🔨 Generating code...
+🤖 Engine Agent starting task (session: 8fcbfa70-cdfd-4be2-9e1c-e1af2e125818): You are building a React component/page based on this request:
+
+**USER REQUEST:**
+add a new form sec...
+[2026-02-18T12:17:35.778Z] [INFO] 📡 SSE Stream (POST) closed (client disconnect): sessionId=8fcbfa70-cdfd-4be2-9e1c-e1af2e125818
+Installing component: npx shadcn-ui@latest add button -y
+Installing component: npx shadcn-ui@latest add input -y
+Installing component: npx shadcn-ui@latest add label -y
+Installing component: npx shadcn-ui@latest add textarea -y
+Installing component: npx shadcn-ui@latest add card -y
+[2026-02-19T03:41:17.951Z] [INFO] Journey: {
+  "task": "You are building a React component/page based on t",
+  "sessionId": "8fcbfa70-cdfd-4be2-9e1c-e1af2e125818",
+  "historyLength": 0,
+  "fullJourney": [
+    {
+      "role": "human",
+      "content": "You are an expert Fullstack Engineer specialized in React, Vite, Tailwind CSS, shadcn/ui, and TypeScript.\nYour goal is to implement the requested task with high quality, ensuring the code follows best"
+    },
+    {
+      "role": "ai",
+      "content": "[complex]",
+      "tool_calls": [
+        {
+          "name": "list_files",
+          "args": {
+            "dirPath": "src"
+          },
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "[FILE] App.tsx\n[FILE] index.css\n[DIR] lib\n[FILE] main.tsx\n[FILE] vite-env.d.ts"
+    },
+    {
+      "role": "ai",
+      "content": "[complex]",
+      "tool_calls": [
+        {
+          "name": "read_file",
+          "args": {
+            "filePath": "src/App.tsx"
+          },
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "import { BrowserRouter, Routes, Route } from 'react-router-dom'\r\n\r\n// Pages will be imported here by the generator\r\n// import HomePage from './pages/HomePage'\r\n\r\nfunction App() {\r\n  return (\r\n    <Bro"
+    },
+    {
+      "role": "ai",
+      "content": "[complex]",
+      "tool_calls": [
+        {
+          "name": "list_files",
+          "args": {
+            "dirPath": "src/components/ui"
+          },
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "Error: Directory src/components/ui not found."
+    },
+    {
+      "role": "ai",
+      "content": "[complex]",
+      "tool_calls": [
+        {
+          "name": "list_files",
+          "args": {
+            "dirPath": "src/components"
+          },
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "Error: Directory src/components not found."
+    },
+    {
+      "role": "ai",
+      "content": "[complex]",
+      "tool_calls": [
+        {
+          "name": "install_shadcn_component",
+          "args": {
+            "componentName": "button"
+          },
+          "type": "tool_call"
+        },
+        {
+          "name": "install_shadcn_component",
+          "args": {
+            "componentName": "input"
+          },
+          "type": "tool_call"
+        },
+        {
+          "name": "install_shadcn_component",
+          "args": {
+            "componentName": "label"
+          },
+          "type": "tool_call"
+        },
+        {
+          "name": "install_shadcn_component",
+          "args": {
+            "componentName": "textarea"
+          },
+          "type": "tool_call"
+        },
+        {
+          "name": "install_shadcn_component",
+          "args": {
+            "componentName": "card"
+          },
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "Successfully installed shadcn component: button"
+    },
+    {
+      "role": "tool",
+      "content": "Successfully installed shadcn component: input"
+    },
+    {
+      "role": "tool",
+      "content": "Successfully installed shadcn component: label"
+    },
+    {
+      "role": "tool",
+      "content": "Successfully installed shadcn component: textarea"
+    },
+    {
+      "role": "tool",
+      "content": "Successfully installed shadcn component: card"
+    },
+    {
+      "role": "ai",
+      "content": "[complex]",
+      "tool_calls": [
+        {
+          "name": "write_file",
+          "args": {
+            "content": "import { Button } from \"@/components/ui/button\";\nimport { Input } from \"@/components/ui/input\";\nimport { Label } from \"@/components/ui/label\";\nimport { Textarea } from \"@/components/ui/textarea\";\nimport { Card, CardContent, CardDescription, CardHeader, CardTitle } from \"@/components/ui/card\";\n\nexport function ContactForm() {\n  return (\n    <section className=\"w-full py-24 bg-zinc-950 text-zinc-50 border-t border-zinc-800\">\n      <div className=\"container px-4 md:px-6 mx-auto\">\n        <div className=\"grid gap-12 lg:grid-cols-2 items-start\">\n          <div className=\"space-y-6\">\n            <div className=\"space-y-2\">\n              <h2 className=\"text-4xl font-bold tracking-tighter sm:text-5xl md:text-6xl uppercase italic\">\n                Let&apos;s Build <br /> Something <span className=\"text-blue-500\">Epic</span>.\n              </h2>\n              <p className=\"max-w-[600px] text-zinc-400 md:text-xl/relaxed lg:text-base/relaxed xl:text-xl/relaxed font-mono\">\n                Have a project in mind? Drop us a line and let&apos;s make it happen. Our team is ready to scale your vision.\n              </p>\n            </div>\n            <div className=\"flex flex-col gap-2 font-mono text-sm uppercase tracking-widest text-zinc-500\">\n              <p>Direct: hello@studio.io</p>\n              <p>Social: @studio_xyz</p>\n            </div>\n          </div>\n          <Card className=\"bg-zinc-900 border-zinc-800 shadow-2xl\">\n            <CardHeader>\n              <CardTitle className=\"text-zinc-50 font-bold uppercase tracking-tight\">Send a Message</CardTitle>\n              <CardDescription className=\"text-zinc-400\">\n                Fill out the form below and we&apos;ll get back to you within 24 hours.\n              </CardDescription>\n            </CardHeader>\n            <CardContent>\n              <form className=\"space-y-4\" onSubmit={(e) => e.preventDefault()}>\n                <div className=\"grid grid-cols-2 gap-4\">\n                  <div className=\"space-y-2\">\n                    <Label htmlFor=\"first-name\" className=\"text-zinc-400 uppercase text-[10px] tracking-widest\">First Name</Label>\n                    <Input id=\"first-name\" placeholder=\"John\" className=\"bg-zinc-950 border-zinc-800 text-zinc-50 focus-visible:ring-blue-500\" />\n                  </div>\n                  <div className=\"space-y-2\">\n                    <Label htmlFor=\"last-name\" className=\"text-zinc-400 uppercase text-[10px] tracking-widest\">Last Name</Label>\n                    <Input id=\"last-name\" placeholder=\"Doe\" className=\"bg-zinc-950 border-zinc-800 text-zinc-50 focus-visible:ring-blue-500\" />\n                  </div>\n                </div>\n                <div className=\"space-y-2\">\n                  <Label htmlFor=\"email\" className=\"text-zinc-400 uppercase text-[10px] tracking-widest\">Email</Label>\n                  <Input id=\"email\" placeholder=\"john@example.com\" type=\"email\" className=\"bg-zinc-950 border-zinc-800 text-zinc-50 focus-visible:ring-blue-500\" />\n                </div>\n                <div className=\"space-y-2\">\n                  <Label htmlFor=\"message\" className=\"text-zinc-400 uppercase text-[10px] tracking-widest\">Message</Label>\n                  <Textarea id=\"message\" placeholder=\"Tell us about your project...\" className=\"min-h-[120px] bg-zinc-950 border-zinc-800 text-zinc-50 focus-visible:ring-blue-500\" />\n                </div>\n                <Button className=\"w-full bg-blue-600 hover:bg-blue-500 text-white font-bold uppercase tracking-widest transition-all duration-300 transform hover:scale-[1.02]\">\n                  Send Message\n                </Button>\n              </form>\n            </CardContent>\n          </Card>\n        </div>\n      </div>\n    </section>\n  );\n}\n",
+            "filePath": "src/components/ContactForm.tsx"
+          },
+          "type": "tool_call"
+        },
+        {
+          "name": "write_file",
+          "args": {
+            "content": "import { Link } from \"react-router-dom\";\n\nexport function Footer() {\n  return (\n    <footer className=\"w-full py-12 bg-black text-zinc-500 border-t border-zinc-900\">\n      <div className=\"container px-4 md:px-6 mx-auto\">\n        <div className=\"flex flex-col md:flex-row justify-between items-center gap-8\">\n          <div className=\"flex flex-col gap-2\">\n            <span className=\"text-zinc-50 font-black text-xl tracking-tighter uppercase italic\">Studio.</span>\n            <p className=\"text-xs font-mono uppercase tracking-widest\">© 2024 All rights reserved.</p>\n          </div>\n          <nav className=\"flex gap-6 text-xs font-mono uppercase tracking-widest\">\n            <Link to=\"#\" className=\"hover:text-blue-500 transition-colors\">Twitter</Link>\n            <Link to=\"#\" className=\"hover:text-blue-500 transition-colors\">GitHub</Link>\n            <Link to=\"#\" className=\"hover:text-blue-500 transition-colors\">LinkedIn</Link>\n            <Link to=\"#\" className=\"hover:text-blue-500 transition-colors\">Privacy</Link>\n          </nav>\n        </div>\n      </div>\n    </footer>\n  );\n}\n",
+            "filePath": "src/components/Footer.tsx"
+          },
+          "type": "tool_call"
+        },
+        {
+          "name": "write_file",
+          "args": {
+            "filePath": "src/pages/LandingPage.tsx",
+            "content": "import { ContactForm } from \"@/components/ContactForm\";\nimport { Footer } from \"@/components/Footer\";\n\nexport default function LandingPage() {\n  return (\n    <div className=\"min-h-screen bg-zinc-950 text-zinc-50 selection:bg-blue-500 selection:text-white\">\n      {/* Hero Section */}\n      <header className=\"relative h-[70vh] flex items-center justify-center overflow-hidden border-b border-zinc-900\">\n        <div className=\"absolute inset-0 z-0 opacity-20\">\n          <div className=\"absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,#3b82f6,transparent_70%)]\" />\n          <div className=\"absolute inset-0 bg-[url('https://grainy-gradients.vercel.app/noise.svg')] opacity-50 brightness-100 contrast-150\" />\n        </div>\n        \n        <div className=\"container relative z-10 px-4 text-center space-y-8\">\n          <div className=\"inline-block px-3 py-1 text-[10px] font-mono tracking-[0.3em] uppercase border border-blue-500/30 text-blue-400 bg-blue-500/5 backdrop-blur-sm mb-4\">\n            Next Gen Digital Agency\n          </div>\n          <h1 className=\"text-6xl md:text-8xl lg:text-9xl font-black tracking-tighter uppercase italic leading-none\">\n            Architects of <br />\n            <span className=\"text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-indigo-600\">Digital Flow.</span>\n          </h1>\n          <p className=\"max-w-2xl mx-auto text-zinc-400 text-lg md:text-xl font-light\">\n            We craft high-performance digital experiences that bridge the gap between human intuition and machine precision.\n          </p>\n        </div>\n      </header>\n\n      {/* Content Section */}\n      <section className=\"py-24 container px-4 mx-auto\">\n        <div className=\"grid grid-cols-1 md:grid-cols-3 gap-12\">\n          {[\n            { title: \"Strategy\", desc: \"Deep market analysis and positioning to ensure your brand stands out in the noise.\" },\n            { title: \"Design\", desc: \"Brutal minimalism meets high-impact motion. We design for the future.\" },\n            { title: \"Engineering\", desc: \"Robust, scalable, and lightning-fast codebases built with the latest stack.\" }\n          ].map((item, i) => (\n            <div key={i} className=\"group p-8 border border-zinc-900 hover:border-blue-500/50 transition-all duration-500 bg-zinc-900/50 backdrop-blur-sm\">\n              <span className=\"text-blue-500 font-mono text-sm mb-4 block italic\">0{i + 1} //</span>\n              <h3 className=\"text-2xl font-bold uppercase tracking-tight mb-4 group-hover:text-blue-400 transition-colors\">{item.title}</h3>\n              <p className=\"text-zinc-500 leading-relaxed\">{item.desc}</p>\n            </div>\n          ))}\n        </div>\n      </section>\n\n      {/* The Requested Section */}\n      <ContactForm />\n\n      <Footer />\n    </div>\n  );\n}\n"
+          },
+          "type": "tool_call"
+        },
+        {
+          "name": "write_file",
+          "args": {
+            "filePath": "src/App.tsx",
+            "content": "import { BrowserRouter, Routes, Route } from 'react-router-dom'\nimport LandingPage from './pages/LandingPage'\n\nfunction App() {\n  return (\n    <BrowserRouter>\n      <Routes>\n        <Route path=\"/\" element={<LandingPage />} />\n      </Routes>\n    </BrowserRouter>\n  )\n}\n\nexport default App\n"
+          },
+          "type": "tool_call"
+        },
+        {
+          "name": "finish_task",
+          "args": {
+            "exports": [
+              {
+                "type": "page",
+                "name": "LandingPage",
+                "path": "src/pages/LandingPage.tsx",
+                "id": "LandingPage"
+              },
+              {
+                "type": "component",
+                "name": "ContactForm",
+                "id": "ContactForm",
+                "path": "src/components/ContactForm.tsx"
+              },
+              {
+                "type": "component",
+                "name": "Footer",
+                "id": "Footer",
+                "path": "src/components/Footer.tsx"
+              }
+            ],
+            "filesCreated": [
+              "src/components/ContactForm.tsx",
+              "src/components/Footer.tsx",
+              "src/pages/LandingPage.tsx",
+              "src/App.tsx"
+            ]
+          },
+          "type": "tool_call"
+        }
+      ]
+    },
+    {
+      "role": "tool",
+      "content": "Successfully wrote file to src/components/ContactForm.tsx"
+    },
+    {
+      "role": "tool",
+      "content": "Successfully wrote file to src/components/Footer.tsx"
+    },
+    {
+      "role": "tool",
+      "content": "Successfully wrote file to src/pages/LandingPage.tsx"
+    },
+    {
+      "role": "tool",
+      "content": "Successfully wrote file to src/App.tsx"
+    },
+    {
+      "role": "tool",
+      "content": "Task completed successfully. Files registered: src/components/ContactForm.tsx, src/components/Footer.tsx, src/pages/LandingPage.tsx, src/App.tsx"
+    },
+    {
+      "role": "ai",
+      "content": "I have successfully added the new form section above the footer as requested. \n\n### Key Changes:\n1.  **New Component: `ContactForm.tsx`**: A high-impact, dark-themed contact section using a brutalist/",
+      "tool_calls": []
+    }
+  ]
+}
+[2026-02-19T03:41:17.952Z] [INFO] 📝 Session 8fcbfa70-cdfd-4be2-9e1c-e1af2e125818 now has 2 messages in history
+[2026-02-19T03:41:17.954Z] [INFO] 📄 Created 7 files
+[2026-02-19T03:41:17.954Z] [INFO]    - src\App.tsx
+[2026-02-19T03:41:17.954Z] [INFO]    - src\components\ContactForm.tsx
+[2026-02-19T03:41:17.955Z] [INFO]    - src\components\Footer.tsx
+[2026-02-19T03:41:17.955Z] [INFO]    - src\lib\utils.ts
+[2026-02-19T03:41:17.955Z] [INFO]    - src\main.tsx
+[2026-02-19T03:41:17.956Z] [INFO]    - src\pages\LandingPage.tsx
+[2026-02-19T03:41:17.956Z] [INFO]    - src\vite-env.d.ts
+[31m[2026-02-19T03:41:17.965Z] [ERROR] ❌ Quick Build Failed[0m
+[32m[2026-02-19T03:41:17.966Z] [SUCCESS] 
+🎉 Pipeline Complete in 55579.6s[0m
+[2026-02-19T03:41:17.966Z] [INFO] 📂 Output: C:\Users\Mohan Krishna\.gemini\antigravity\scratch\universal-conductor\output-quick-2026-02-18T12-15-00
+[2026-02-19T05:24:49.108Z] [INFO] 📡 SSE Stream (POST) started: sessionId=8fcbfa70-cdfd-4be2-9e1c-e1af2e125818
+[36m[2026-02-19T05:24:49.116Z] [ACTION] 🚀 Universal Conductor: Unified Pipeline[0m
+[36m[2026-02-19T05:24:49.119Z] [ACTION] 🧭 Pipeline Router: Analyzing Request[0m
+[2026-02-19T05:24:51.073Z] [INFO] Complexity: simple | Confidence: 100%
+[2026-02-19T05:24:51.074Z] [INFO] → Using QUICK pipeline
+[2026-02-19T05:24:51.075Z] [INFO] 
+📍 Route Decision: QUICK Pipeline
+[2026-02-19T05:24:51.075Z] [INFO]    Reason: The request is for a single, well-defined UI component (an email form section) to be added to an existing structure. It does not imply a multi-page application or complex interconnected features.
+[2026-02-19T05:24:51.076Z] [INFO]    Confidence: 100%
+
+[36m[2026-02-19T05:24:51.077Z] [ACTION] ⚡ Executing Quick Generation Pipeline[0m
+[36m[2026-02-19T05:24:51.078Z] [ACTION] ⚡ Quick Builder: Starting Rapid Generation[0m
+[2026-02-19T05:24:51.079Z] [INFO] 📂 Output: C:\Users\Mohan Krishna\.gemini\antigravity\scratch\universal-conductor\output-quick-2026-02-19T05-24-51
+[2026-02-19T05:24:51.079Z] [INFO] 📝 Request: can you add a email form section at the bottom section above the footer
+[2026-02-19T05:24:51.082Z] [INFO] 📦 Setting up base project template...
+[2026-02-19T05:24:51.084Z] [INFO]   Copying base project files...
+[2026-02-19T05:24:51.142Z] [INFO]   Linking to shared node_modules...
+[2026-02-19T05:24:51.274Z] [INFO]   Installing core shadcn components...
+[32m[2026-02-19T05:24:56.272Z] [SUCCESS] ✅ Base project ready[0m
+[2026-02-19T05:24:56.273Z] [INFO] 🔨 Generating code...
+🤖 Engine Agent starting task (session: 8fcbfa70-cdfd-4be2-9e1c-e1af2e125818): You are building a React component/page based on this request:
+
+**USER REQUEST:**
+can you add a emai...
+Installing component: npx shadcn-ui@latest add textarea -y
+[2026-02-19T05:28:38.421Z] [INFO] 📡 SSE Stream (POST) closed (client disconnect): sessionId=8fcbfa70-cdfd-4be2-9e1c-e1af2e125818
+Engine Agent attempt 1 failed: [GoogleGenerativeAI Error]: Error fetching from https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent: [429 Too Many Requests] You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ai.google.dev/gemini-api/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. 
+* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-3-flash
+Please retry in 2.548640185s. [{"@type":"type.googleapis.com/google.rpc.Help","links":[{"description":"Learn more about Gemini API quotas","url":"https://ai.google.dev/gemini-api/docs/rate-limits"}]},{"@type":"type.googleapis.com/google.rpc.QuotaFailure","violations":[{"quotaMetric":"generativelanguage.googleapis.com/generate_content_free_tier_requests","quotaId":"GenerateRequestsPerDayPerProjectPerModel-FreeTier","quotaDimensions":{"location":"global","model":"gemini-3-flash"},"quotaValue":"20"}]},{"@type":"type.googleapis.com/google.rpc.RetryInfo","retryDelay":"2s"}]
+Waiting 2000ms before retry...
+Engine Agent attempt 2 failed: [GoogleGenerativeAI Error]: Error fetching from https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent: [429 Too Many Requests] You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ai.google.dev/gemini-api/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. 
+* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-3-flash
+Please retry in 19.004005286s. [{"@type":"type.googleapis.com/google.rpc.Help","links":[{"description":"Learn more about Gemini API quotas","url":"https://ai.google.dev/gemini-api/docs/rate-limits"}]},{"@type":"type.googleapis.com/google.rpc.QuotaFailure","violations":[{"quotaMetric":"generativelanguage.googleapis.com/generate_content_free_tier_requests","quotaId":"GenerateRequestsPerDayPerProjectPerModel-FreeTier","quotaDimensions":{"location":"global","model":"gemini-3-flash"},"quotaValue":"20"}]},{"@type":"type.googleapis.com/google.rpc.RetryInfo","retryDelay":"19s"}]
+Waiting 4000ms before retry...
+Engine Agent attempt 3 failed: [GoogleGenerativeAI Error]: Error fetching from https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent: [429 Too Many Requests] You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ai.google.dev/gemini-api/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. 
+* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-3-flash
+Please retry in 54.477906061s. [{"@type":"type.googleapis.com/google.rpc.Help","links":[{"description":"Learn more about Gemini API quotas","url":"https://ai.google.dev/gemini-api/docs/rate-limits"}]},{"@type":"type.googleapis.com/google.rpc.QuotaFailure","violations":[{"quotaMetric":"generativelanguage.googleapis.com/generate_content_free_tier_requests","quotaId":"GenerateRequestsPerDayPerProjectPerModel-FreeTier","quotaDimensions":{"model":"gemini-3-flash","location":"global"},"quotaValue":"20"}]},{"@type":"type.googleapis.com/google.rpc.RetryInfo","retryDelay":"54s"}]
+Engine Agent failed after all retries.
+[31m[2026-02-19T05:32:05.437Z] [ERROR] ❌ Quick Build Failed[0m
+[32m[2026-02-19T05:32:05.442Z] [SUCCESS] 
+🎉 Pipeline Complete in 436.3s[0m
+[2026-02-19T05:32:05.443Z] [INFO] 📂 Output: C:\Users\Mohan Krishna\.gemini\antigravity\scratch\universal-conductor\output-quick-2026-02-19T05-24-51
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `npx tsx conductor/server.ts`[39m
+[32m[2026-02-19T06:00:23.578Z] [SUCCESS] 🚀 Universal Conductor API running on port 3001[0m
+[2026-02-19T06:00:23.587Z] [INFO]    Health: http://localhost:3001/health
+[2026-02-19T06:00:23.589Z] [INFO]    API Info: http://localhost:3001/api
+[2026-02-19T06:00:23.591Z] [INFO]    Generate: POST http://localhost:3001/api/generate
+[2026-02-19T06:00:23.592Z] [INFO]    Stream: GET http://localhost:3001/api/generate/stream?prompt=...
+[32m[nodemon] clean exit - waiting for changes before restart[39m
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `npx tsx conductor/server.ts`[39m
+[32m[2026-02-19T06:00:54.991Z] [SUCCESS] 🚀 Universal Conductor API running on port 3001[0m
+[2026-02-19T06:00:54.993Z] [INFO]    Health: http://localhost:3001/health
+[2026-02-19T06:00:54.994Z] [INFO]    API Info: http://localhost:3001/api
+[2026-02-19T06:00:54.994Z] [INFO]    Generate: POST http://localhost:3001/api/generate
+[2026-02-19T06:00:54.995Z] [INFO]    Stream: GET http://localhost:3001/api/generate/stream?prompt=...
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `npx tsx conductor/server.ts`[39m
+[32m[2026-02-19T06:03:08.848Z] [SUCCESS] 🚀 Universal Conductor API running on port 3001[0m
+[2026-02-19T06:03:08.850Z] [INFO]    Health: http://localhost:3001/health
+[2026-02-19T06:03:08.850Z] [INFO]    API Info: http://localhost:3001/api
+[2026-02-19T06:03:08.851Z] [INFO]    Generate: POST http://localhost:3001/api/generate
+[2026-02-19T06:03:08.851Z] [INFO]    Stream: GET http://localhost:3001/api/generate/stream?prompt=...
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `npx tsx conductor/server.ts`[39m
+[32m[2026-02-19T06:04:37.750Z] [SUCCESS] 🚀 Universal Conductor API running on port 3001[0m
+[2026-02-19T06:04:37.752Z] [INFO]    Health: http://localhost:3001/health
+[2026-02-19T06:04:37.753Z] [INFO]    API Info: http://localhost:3001/api
+[2026-02-19T06:04:37.753Z] [INFO]    Generate: POST http://localhost:3001/api/generate
+[2026-02-19T06:04:37.753Z] [INFO]    Stream: GET http://localhost:3001/api/generate/stream?prompt=...
+[2026-02-19T06:06:49.961Z] [INFO] 📡 SSE Stream (POST) started: sessionId=8fcbfa70-cdfd-4be2-9e1c-e1af2e125818
+[36m[2026-02-19T06:06:49.965Z] [ACTION] 🚀 Universal Conductor: Unified Pipeline[0m
+[36m[2026-02-19T06:06:49.969Z] [ACTION] 🧭 Pipeline Router: Analyzing Request[0m
+[2026-02-19T06:06:53.119Z] [INFO] Complexity: simple | Confidence: 100%
+[2026-02-19T06:06:53.120Z] [INFO] → Using QUICK pipeline
+[2026-02-19T06:06:53.121Z] [INFO] 
+📍 Route Decision: QUICK Pipeline
+[2026-02-19T06:06:53.122Z] [INFO]    Reason: The request is for a single, self-contained UI component (an 'email form section') to be added. This is a straightforward generation task, not requiring complex planning or multiple interconnected features.
+[2026-02-19T06:06:53.122Z] [INFO]    Confidence: 100%
+
+[36m[2026-02-19T06:06:53.123Z] [ACTION] ⚡ Executing Quick Generation Pipeline[0m
+[36m[2026-02-19T06:06:53.124Z] [ACTION] ⚡ Quick Builder: Starting Rapid Generation[0m
+[2026-02-19T06:06:53.124Z] [INFO] 📂 Output: C:\Users\Mohan Krishna\.gemini\antigravity\scratch\universal-conductor\output-quick-2026-02-19T06-06-53
+[2026-02-19T06:06:53.125Z] [INFO] 📝 Request: can you add a email form section at the bottom section above the footer
+[2026-02-19T06:06:53.126Z] [INFO] 📦 Setting up base project template...
+[2026-02-19T06:06:53.127Z] [INFO]   Copying base project files...
+[2026-02-19T06:06:53.171Z] [INFO]   Linking to shared node_modules...
+[2026-02-19T06:06:53.222Z] [INFO]   Installing core shadcn components...
+[32m[2026-02-19T06:06:56.377Z] [SUCCESS] ✅ Base project ready[0m
+[2026-02-19T06:06:56.379Z] [INFO] 🔨 Generating code...
+🤖 Engine Agent starting task (session: 8fcbfa70-cdfd-4be2-9e1c-e1af2e125818): You are building a React component/page based on this request:
+
+**USER REQUEST:**
+can you add a emai...
+Engine Agent attempt 1 failed: [GoogleGenerativeAI Error]: Error fetching from https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent: [429 Too Many Requests] You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ai.google.dev/gemini-api/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. 
+* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-3-flash
+Please retry in 43.596341531s. [{"@type":"type.googleapis.com/google.rpc.Help","links":[{"description":"Learn more about Gemini API quotas","url":"https://ai.google.dev/gemini-api/docs/rate-limits"}]},{"@type":"type.googleapis.com/google.rpc.QuotaFailure","violations":[{"quotaMetric":"generativelanguage.googleapis.com/generate_content_free_tier_requests","quotaId":"GenerateRequestsPerDayPerProjectPerModel-FreeTier","quotaDimensions":{"model":"gemini-3-flash","location":"global"},"quotaValue":"20"}]},{"@type":"type.googleapis.com/google.rpc.RetryInfo","retryDelay":"43s"}]
+Waiting 2000ms before retry...
+Engine Agent attempt 2 failed: [GoogleGenerativeAI Error]: Error fetching from https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent: [429 Too Many Requests] You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ai.google.dev/gemini-api/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. 
+* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-3-flash
+Please retry in 5.419482599s. [{"@type":"type.googleapis.com/google.rpc.Help","links":[{"description":"Learn more about Gemini API quotas","url":"https://ai.google.dev/gemini-api/docs/rate-limits"}]},{"@type":"type.googleapis.com/google.rpc.QuotaFailure","violations":[{"quotaMetric":"generativelanguage.googleapis.com/generate_content_free_tier_requests","quotaId":"GenerateRequestsPerDayPerProjectPerModel-FreeTier","quotaDimensions":{"model":"gemini-3-flash","location":"global"},"quotaValue":"20"}]},{"@type":"type.googleapis.com/google.rpc.RetryInfo","retryDelay":"5s"}]
+Waiting 4000ms before retry...
+[31m[nodemon] app crashed - waiting for file changes before starting...[39m
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `npx tsx conductor/server.ts`[39m
+[32m[2026-02-19T07:34:38.642Z] [SUCCESS] 🚀 Universal Conductor API running on port 3001[0m
+[2026-02-19T07:34:38.644Z] [INFO]    Health: http://localhost:3001/health
+[2026-02-19T07:34:38.645Z] [INFO]    API Info: http://localhost:3001/api
+[2026-02-19T07:34:38.645Z] [INFO]    Generate: POST http://localhost:3001/api/generate
+[2026-02-19T07:34:38.645Z] [INFO]    Stream: GET http://localhost:3001/api/generate/stream?prompt=...
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `npx tsx conductor/server.ts`[39m
+[32m[2026-02-19T07:34:45.420Z] [SUCCESS] 🚀 Universal Conductor API running on port 3001[0m
+[2026-02-19T07:34:45.422Z] [INFO]    Health: http://localhost:3001/health
+[2026-02-19T07:34:45.422Z] [INFO]    API Info: http://localhost:3001/api
+[2026-02-19T07:34:45.422Z] [INFO]    Generate: POST http://localhost:3001/api/generate
+[2026-02-19T07:34:45.422Z] [INFO]    Stream: GET http://localhost:3001/api/generate/stream?prompt=...
+[32m[nodemon] clean exit - waiting for changes before restart[39m
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `npx tsx conductor/server.ts`[39m
+[32m[2026-02-19T07:34:50.706Z] [SUCCESS] 🚀 Universal Conductor API running on port 3001[0m
+[2026-02-19T07:34:50.709Z] [INFO]    Health: http://localhost:3001/health
+[2026-02-19T07:34:50.709Z] [INFO]    API Info: http://localhost:3001/api
+[2026-02-19T07:34:50.710Z] [INFO]    Generate: POST http://localhost:3001/api/generate
+[2026-02-19T07:34:50.710Z] [INFO]    Stream: GET http://localhost:3001/api/generate/stream?prompt=...
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `npx tsx conductor/server.ts`[39m
+[32m[2026-02-19T07:35:20.398Z] [SUCCESS] 🚀 Universal Conductor API running on port 3001[0m
+[2026-02-19T07:35:20.402Z] [INFO]    Health: http://localhost:3001/health
+[2026-02-19T07:35:20.402Z] [INFO]    API Info: http://localhost:3001/api
+[2026-02-19T07:35:20.403Z] [INFO]    Generate: POST http://localhost:3001/api/generate
+[2026-02-19T07:35:20.403Z] [INFO]    Stream: GET http://localhost:3001/api/generate/stream?prompt=...
+[32m[nodemon] clean exit - waiting for changes before restart[39m
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `npx tsx conductor/server.ts`[39m
+[32m[2026-02-19T07:35:25.971Z] [SUCCESS] 🚀 Universal Conductor API running on port 3001[0m
+[2026-02-19T07:35:25.973Z] [INFO]    Health: http://localhost:3001/health
+[2026-02-19T07:35:25.973Z] [INFO]    API Info: http://localhost:3001/api
+[2026-02-19T07:35:25.974Z] [INFO]    Generate: POST http://localhost:3001/api/generate
+[2026-02-19T07:35:25.974Z] [INFO]    Stream: GET http://localhost:3001/api/generate/stream?prompt=...
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `npx tsx conductor/server.ts`[39m
+[32m[2026-02-19T07:35:40.402Z] [SUCCESS] 🚀 Universal Conductor API running on port 3001[0m
+[2026-02-19T07:35:40.403Z] [INFO]    Health: http://localhost:3001/health
+[2026-02-19T07:35:40.403Z] [INFO]    API Info: http://localhost:3001/api
+[2026-02-19T07:35:40.404Z] [INFO]    Generate: POST http://localhost:3001/api/generate
+[2026-02-19T07:35:40.404Z] [INFO]    Stream: GET http://localhost:3001/api/generate/stream?prompt=...
+[32m[nodemon] clean exit - waiting for changes before restart[39m
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `npx tsx conductor/server.ts`[39m
+[32m[2026-02-19T07:35:53.454Z] [SUCCESS] 🚀 Universal Conductor API running on port 3001[0m
+[2026-02-19T07:35:53.455Z] [INFO]    Health: http://localhost:3001/health
+[2026-02-19T07:35:53.456Z] [INFO]    API Info: http://localhost:3001/api
+[2026-02-19T07:35:53.456Z] [INFO]    Generate: POST http://localhost:3001/api/generate
+[2026-02-19T07:35:53.456Z] [INFO]    Stream: GET http://localhost:3001/api/generate/stream?prompt=...
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `npx tsx conductor/server.ts`[39m
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `npx tsx conductor/server.ts`[39m
+[32m[2026-02-19T07:36:04.441Z] [SUCCESS] 🚀 Universal Conductor API running on port 3001[0m
+[2026-02-19T07:36:04.443Z] [INFO]    Health: http://localhost:3001/health
+[2026-02-19T07:36:04.444Z] [INFO]    API Info: http://localhost:3001/api
+[2026-02-19T07:36:04.445Z] [INFO]    Generate: POST http://localhost:3001/api/generate
+[2026-02-19T07:36:04.445Z] [INFO]    Stream: GET http://localhost:3001/api/generate/stream?prompt=...
+[32m[nodemon] clean exit - waiting for changes before restart[39m
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `npx tsx conductor/server.ts`[39m
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `npx tsx conductor/server.ts`[39m
+[32m[2026-02-19T07:36:14.807Z] [SUCCESS] 🚀 Universal Conductor API running on port 3001[0m
+[2026-02-19T07:36:14.809Z] [INFO]    Health: http://localhost:3001/health
+[2026-02-19T07:36:14.809Z] [INFO]    API Info: http://localhost:3001/api
+[2026-02-19T07:36:14.810Z] [INFO]    Generate: POST http://localhost:3001/api/generate
+[2026-02-19T07:36:14.810Z] [INFO]    Stream: GET http://localhost:3001/api/generate/stream?prompt=...
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `npx tsx conductor/server.ts`[39m
+[32m[2026-02-19T07:36:20.961Z] [SUCCESS] 🚀 Universal Conductor API running on port 3001[0m
+[2026-02-19T07:36:20.963Z] [INFO]    Health: http://localhost:3001/health
+[2026-02-19T07:36:20.963Z] [INFO]    API Info: http://localhost:3001/api
+[2026-02-19T07:36:20.964Z] [INFO]    Generate: POST http://localhost:3001/api/generate
+[2026-02-19T07:36:20.964Z] [INFO]    Stream: GET http://localhost:3001/api/generate/stream?prompt=...
+[32m[nodemon] clean exit - waiting for changes before restart[39m
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `npx tsx conductor/server.ts`[39m
+[32m[2026-02-19T07:36:27.122Z] [SUCCESS] 🚀 Universal Conductor API running on port 3001[0m
+[2026-02-19T07:36:27.123Z] [INFO]    Health: http://localhost:3001/health
+[2026-02-19T07:36:27.124Z] [INFO]    API Info: http://localhost:3001/api
+[2026-02-19T07:36:27.124Z] [INFO]    Generate: POST http://localhost:3001/api/generate
+[2026-02-19T07:36:27.125Z] [INFO]    Stream: GET http://localhost:3001/api/generate/stream?prompt=...
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `npx tsx conductor/server.ts`[39m
+[32m[2026-02-19T07:36:32.212Z] [SUCCESS] 🚀 Universal Conductor API running on port 3001[0m
+[2026-02-19T07:36:32.214Z] [INFO]    Health: http://localhost:3001/health
+[2026-02-19T07:36:32.215Z] [INFO]    API Info: http://localhost:3001/api
+[2026-02-19T07:36:32.215Z] [INFO]    Generate: POST http://localhost:3001/api/generate
+[2026-02-19T07:36:32.215Z] [INFO]    Stream: GET http://localhost:3001/api/generate/stream?prompt=...
+[32m[nodemon] clean exit - waiting for changes before restart[39m
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `npx tsx conductor/server.ts`[39m
+[32m[2026-02-19T07:36:36.508Z] [SUCCESS] 🚀 Universal Conductor API running on port 3001[0m
+[2026-02-19T07:36:36.510Z] [INFO]    Health: http://localhost:3001/health
+[2026-02-19T07:36:36.511Z] [INFO]    API Info: http://localhost:3001/api
+[2026-02-19T07:36:36.511Z] [INFO]    Generate: POST http://localhost:3001/api/generate
+[2026-02-19T07:36:36.511Z] [INFO]    Stream: GET http://localhost:3001/api/generate/stream?prompt=...
+Failed to save GitHub token: {
+  code: 'PGRST204',
+  details: null,
+  hint: null,
+  message: "Could not find the 'github_token' column of 'profiles' in the schema cache"
+}
+Failed to save GitHub token: {
+  code: 'PGRST204',
+  details: null,
+  hint: null,
+  message: "Could not find the 'github_token' column of 'profiles' in the schema cache"
+}
+Failed to save GitHub token: {
+  code: 'PGRST204',
+  details: null,
+  hint: null,
+  message: "Could not find the 'github_token' column of 'profiles' in the schema cache"
+}
+Failed to save GitHub token: {
+  code: 'PGRST204',
+  details: null,
+  hint: null,
+  message: "Could not find the 'github_token' column of 'profiles' in the schema cache"
+}
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `npx tsx conductor/server.ts`[39m
+[32m[2026-02-19T07:47:09.847Z] [SUCCESS] 🚀 Universal Conductor API running on port 3001[0m
+[2026-02-19T07:47:09.849Z] [INFO]    Health: http://localhost:3001/health
+[2026-02-19T07:47:09.849Z] [INFO]    API Info: http://localhost:3001/api
+[2026-02-19T07:47:09.849Z] [INFO]    Generate: POST http://localhost:3001/api/generate
+[2026-02-19T07:47:09.850Z] [INFO]    Stream: GET http://localhost:3001/api/generate/stream?prompt=...
+[32m[nodemon] clean exit - waiting for changes before restart[39m
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `npx tsx conductor/server.ts`[39m
+[32m[2026-02-19T07:47:17.040Z] [SUCCESS] 🚀 Universal Conductor API running on port 3001[0m
+[2026-02-19T07:47:17.042Z] [INFO]    Health: http://localhost:3001/health
+[2026-02-19T07:47:17.042Z] [INFO]    API Info: http://localhost:3001/api
+[2026-02-19T07:47:17.043Z] [INFO]    Generate: POST http://localhost:3001/api/generate
+[2026-02-19T07:47:17.043Z] [INFO]    Stream: GET http://localhost:3001/api/generate/stream?prompt=...
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `npx tsx conductor/server.ts`[39m
+[32m[2026-02-19T07:47:24.293Z] [SUCCESS] 🚀 Universal Conductor API running on port 3001[0m
+[2026-02-19T07:47:24.296Z] [INFO]    Health: http://localhost:3001/health
+[2026-02-19T07:47:24.297Z] [INFO]    API Info: http://localhost:3001/api
+[2026-02-19T07:47:24.298Z] [INFO]    Generate: POST http://localhost:3001/api/generate
+[2026-02-19T07:47:24.298Z] [INFO]    Stream: GET http://localhost:3001/api/generate/stream?prompt=...
+Failed to save GitHub token: {
+  code: 'PGRST204',
+  details: null,
+  hint: null,
+  message: "Could not find the 'github_token' column of 'profiles' in the schema cache"
+}
+Failed to save GitHub token: {
+  code: 'PGRST204',
+  details: null,
+  hint: null,
+  message: "Could not find the 'github_token' column of 'profiles' in the schema cache"
+}
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `npx tsx conductor/server.ts`[39m
+[32m[2026-02-19T07:53:18.362Z] [SUCCESS] 🚀 Universal Conductor API running on port 3001[0m
+[2026-02-19T07:53:18.364Z] [INFO]    Health: http://localhost:3001/health
+[2026-02-19T07:53:18.365Z] [INFO]    API Info: http://localhost:3001/api
+[2026-02-19T07:53:18.365Z] [INFO]    Generate: POST http://localhost:3001/api/generate
+[2026-02-19T07:53:18.365Z] [INFO]    Stream: GET http://localhost:3001/api/generate/stream?prompt=...
+[32m[nodemon] clean exit - waiting for changes before restart[39m
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `npx tsx conductor/server.ts`[39m
+[32m[2026-02-19T08:07:01.996Z] [SUCCESS] 🚀 Universal Conductor API running on port 3001[0m
+[2026-02-19T08:07:01.999Z] [INFO]    Health: http://localhost:3001/health
+[2026-02-19T08:07:02.000Z] [INFO]    API Info: http://localhost:3001/api
+[2026-02-19T08:07:02.000Z] [INFO]    Generate: POST http://localhost:3001/api/generate
+[2026-02-19T08:07:02.008Z] [INFO]    Stream: GET http://localhost:3001/api/generate/stream?prompt=...
+[32m[nodemon] clean exit - waiting for changes before restart[39m
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `npx tsx conductor/server.ts`[39m
+[32m[2026-02-19T08:11:28.088Z] [SUCCESS] 🚀 Universal Conductor API running on port 3001[0m
+[2026-02-19T08:11:28.090Z] [INFO]    Health: http://localhost:3001/health
+[2026-02-19T08:11:28.092Z] [INFO]    API Info: http://localhost:3001/api
+[2026-02-19T08:11:28.094Z] [INFO]    Generate: POST http://localhost:3001/api/generate
+[2026-02-19T08:11:28.095Z] [INFO]    Stream: GET http://localhost:3001/api/generate/stream?prompt=...
+GET /repos/gpower-crypto/build-me-a-about-us-page-be-creative - 404 with id D478:0BFD:8C1FE:9690A:6996C6DE in 344ms
+PATCH /repos/gpower-crypto/build-me-a-about-us-page-be-creative/git/refs/heads%2Fmain - 422 with id D47A:101EDA:8B891D:A280BD:6996C6EA in 443ms
+GitHub push error: RequestError [HttpError]: Update is not a fast forward - https://docs.github.com/rest/git/refs#update-a-reference
+    at fetchWrapper (file:///C:/Users/Mohan%20Krishna/.gemini/antigravity/scratch/universal-conductor/node_modules/@octokit/request/dist-bundle/index.js:123:11)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at <anonymous> (C:\Users\Mohan Krishna\.gemini\antigravity\scratch\universal-conductor\conductor\auth\github-routes.ts:307:5) {
+  status: 422,
+  request: {
+    method: 'PATCH',
+    url: 'https://api.github.com/repos/gpower-crypto/build-me-a-about-us-page-be-creative/git/refs/heads%2Fmain',
+    headers: {
+      accept: 'application/vnd.github.v3+json',
+      'user-agent': 'octokit-rest.js/22.0.1 octokit-core.js/7.0.6 Node.js/20.16.0 (win32; x64)',
+      authorization: 'token [REDACTED]',
+      'content-type': 'application/json; charset=utf-8'
+    },
+    body: [Object: null prototype] {
+      sha: '21748acd9bf4ac29f517d61951e014224587b051'
+    },
+    request: { hook: [Function: bound bound register] }
+  },
+  response: {
+    url: 'https://api.github.com/repos/gpower-crypto/build-me-a-about-us-page-be-creative/git/refs/heads%2Fmain',
+    status: 422,
+    headers: {
+      'access-control-allow-origin': '*',
+      'access-control-expose-headers': 'ETag, Link, Location, Retry-After, X-GitHub-OTP, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Used, X-RateLimit-Resource, X-RateLimit-Reset, X-OAuth-Scopes, X-Accepted-OAuth-Scopes, X-Poll-Interval, X-GitHub-Media-Type, X-GitHub-SSO, X-GitHub-Request-Id, Deprecation, Sunset',
+      'content-length': '136',
+      'content-security-policy': "default-src 'none'",
+      'content-type': 'application/json; charset=utf-8',
+      date: 'Thu, 19 Feb 2026 08:16:43 GMT',
+      'referrer-policy': 'origin-when-cross-origin, strict-origin-when-cross-origin',
+      server: 'github.com',
+      'strict-transport-security': 'max-age=31536000; includeSubdomains; preload',
+      vary: 'Accept-Encoding, Accept, X-Requested-With',
+      'x-accepted-oauth-scopes': 'repo',
+      'x-content-type-options': 'nosniff',
+      'x-frame-options': 'deny',
+      'x-github-api-version-selected': '2022-11-28',
+      'x-github-media-type': 'github.v3; format=json',
+      'x-github-request-id': 'D47A:101EDA:8B891D:A280BD:6996C6EA',
+      'x-oauth-client-id': 'Ov23lizPw2eHysW7Jid5',
+      'x-oauth-scopes': 'repo',
+      'x-ratelimit-limit': '5000',
+      'x-ratelimit-remaining': '4953',
+      'x-ratelimit-reset': '1771490584',
+      'x-ratelimit-resource': 'core',
+      'x-ratelimit-used': '47',
+      'x-xss-protection': '0'
+    },
+    data: {
+      message: 'Update is not a fast forward',
+      documentation_url: 'https://docs.github.com/rest/git/refs#update-a-reference',
+      status: '422'
+    }
+  },
+  [cause]: undefined
+}
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `npx tsx conductor/server.ts`[39m
+[32m[2026-02-19T08:21:13.637Z] [SUCCESS] 🚀 Universal Conductor API running on port 3001[0m
+[2026-02-19T08:21:13.643Z] [INFO]    Health: http://localhost:3001/health
+[2026-02-19T08:21:13.644Z] [INFO]    API Info: http://localhost:3001/api
+[2026-02-19T08:21:13.644Z] [INFO]    Generate: POST http://localhost:3001/api/generate
+[2026-02-19T08:21:13.645Z] [INFO]    Stream: GET http://localhost:3001/api/generate/stream?prompt=...
+[32m[nodemon] clean exit - waiting for changes before restart[39m
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `npx tsx conductor/server.ts`[39m
+[32m[2026-02-19T08:29:48.211Z] [SUCCESS] 🚀 Universal Conductor API running on port 3001[0m
+[2026-02-19T08:29:48.213Z] [INFO]    Health: http://localhost:3001/health
+[2026-02-19T08:29:48.213Z] [INFO]    API Info: http://localhost:3001/api
+[2026-02-19T08:29:48.214Z] [INFO]    Generate: POST http://localhost:3001/api/generate
+[2026-02-19T08:29:48.214Z] [INFO]    Stream: GET http://localhost:3001/api/generate/stream?prompt=...
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `npx tsx conductor/server.ts`[39m
+[32m[2026-02-19T08:30:20.238Z] [SUCCESS] 🚀 Universal Conductor API running on port 3001[0m
+[2026-02-19T08:30:20.241Z] [INFO]    Health: http://localhost:3001/health
+[2026-02-19T08:30:20.242Z] [INFO]    API Info: http://localhost:3001/api
+[2026-02-19T08:30:20.242Z] [INFO]    Generate: POST http://localhost:3001/api/generate
+[2026-02-19T08:30:20.243Z] [INFO]    Stream: GET http://localhost:3001/api/generate/stream?prompt=...
+[32m[nodemon] clean exit - waiting for changes before restart[39m
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `npx tsx conductor/server.ts`[39m
+[32m[2026-02-19T08:30:40.569Z] [SUCCESS] 🚀 Universal Conductor API running on port 3001[0m
+[2026-02-19T08:30:40.573Z] [INFO]    Health: http://localhost:3001/health
+[2026-02-19T08:30:40.574Z] [INFO]    API Info: http://localhost:3001/api
+[2026-02-19T08:30:40.574Z] [INFO]    Generate: POST http://localhost:3001/api/generate
+[2026-02-19T08:30:40.575Z] [INFO]    Stream: GET http://localhost:3001/api/generate/stream?prompt=...
+[32m[nodemon] clean exit - waiting for changes before restart[39m
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `npx tsx conductor/server.ts`[39m
+[32m[2026-02-19T09:06:45.916Z] [SUCCESS] 🚀 Universal Conductor API running on port 3001[0m
+[2026-02-19T09:06:45.917Z] [INFO]    Health: http://localhost:3001/health
+[2026-02-19T09:06:45.918Z] [INFO]    API Info: http://localhost:3001/api
+[2026-02-19T09:06:45.918Z] [INFO]    Generate: POST http://localhost:3001/api/generate
+[2026-02-19T09:06:45.918Z] [INFO]    Stream: GET http://localhost:3001/api/generate/stream?prompt=...
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `npx tsx conductor/server.ts`[39m
+[32m[2026-02-19T09:08:43.679Z] [SUCCESS] 🚀 Universal Conductor API running on port 3001[0m
+[2026-02-19T09:08:43.681Z] [INFO]    Health: http://localhost:3001/health
+[2026-02-19T09:08:43.681Z] [INFO]    API Info: http://localhost:3001/api
+[2026-02-19T09:08:43.681Z] [INFO]    Generate: POST http://localhost:3001/api/generate
+[2026-02-19T09:08:43.682Z] [INFO]    Stream: GET http://localhost:3001/api/generate/stream?prompt=...
+[32m[nodemon] clean exit - waiting for changes before restart[39m
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `npx tsx conductor/server.ts`[39m
+[32m[2026-02-19T09:28:24.080Z] [SUCCESS] 🚀 Universal Conductor API running on port 3001[0m
+[2026-02-19T09:28:24.082Z] [INFO]    Health: http://localhost:3001/health
+[2026-02-19T09:28:24.083Z] [INFO]    API Info: http://localhost:3001/api
+[2026-02-19T09:28:24.083Z] [INFO]    Generate: POST http://localhost:3001/api/generate
+[2026-02-19T09:28:24.084Z] [INFO]    Stream: GET http://localhost:3001/api/generate/stream?prompt=...
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `npx tsx conductor/server.ts`[39m
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `npx tsx conductor/server.ts`[39m
+[32m[2026-02-19T09:28:34.208Z] [SUCCESS] 🚀 Universal Conductor API running on port 3001[0m
+[2026-02-19T09:28:34.209Z] [INFO]    Health: http://localhost:3001/health
+[2026-02-19T09:28:34.210Z] [INFO]    API Info: http://localhost:3001/api
+[2026-02-19T09:28:34.210Z] [INFO]    Generate: POST http://localhost:3001/api/generate
+[2026-02-19T09:28:34.211Z] [INFO]    Stream: GET http://localhost:3001/api/generate/stream?prompt=...
+[32m[nodemon] clean exit - waiting for changes before restart[39m
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `npx tsx conductor/server.ts`[39m
+[32m[2026-02-19T09:28:53.350Z] [SUCCESS] 🚀 Universal Conductor API running on port 3001[0m
+[2026-02-19T09:28:53.352Z] [INFO]    Health: http://localhost:3001/health
+[2026-02-19T09:28:53.352Z] [INFO]    API Info: http://localhost:3001/api
+[2026-02-19T09:28:53.353Z] [INFO]    Generate: POST http://localhost:3001/api/generate
+[2026-02-19T09:28:53.353Z] [INFO]    Stream: GET http://localhost:3001/api/generate/stream?prompt=...
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `npx tsx conductor/server.ts`[39m
+[32m[2026-02-19T09:29:02.079Z] [SUCCESS] 🚀 Universal Conductor API running on port 3001[0m
+[2026-02-19T09:29:02.083Z] [INFO]    Health: http://localhost:3001/health
+[2026-02-19T09:29:02.084Z] [INFO]    API Info: http://localhost:3001/api
+[2026-02-19T09:29:02.084Z] [INFO]    Generate: POST http://localhost:3001/api/generate
+[2026-02-19T09:29:02.085Z] [INFO]    Stream: GET http://localhost:3001/api/generate/stream?prompt=...
+[32m[nodemon] clean exit - waiting for changes before restart[39m
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `npx tsx conductor/server.ts`[39m
+[32m[2026-02-19T09:31:19.542Z] [SUCCESS] 🚀 Universal Conductor API running on port 3001[0m
+[2026-02-19T09:31:19.544Z] [INFO]    Health: http://localhost:3001/health
+[2026-02-19T09:31:19.544Z] [INFO]    API Info: http://localhost:3001/api
+[2026-02-19T09:31:19.545Z] [INFO]    Generate: POST http://localhost:3001/api/generate
+[2026-02-19T09:31:19.545Z] [INFO]    Stream: GET http://localhost:3001/api/generate/stream?prompt=...
+[2026-02-19T09:42:03.301Z] [INFO] 📡 SSE Stream (POST) started: sessionId=8fcbfa70-cdfd-4be2-9e1c-e1af2e125818
+[36m[2026-02-19T09:42:03.302Z] [ACTION] 🚀 Universal Conductor: Unified Pipeline[0m
+[36m[2026-02-19T09:42:03.303Z] [ACTION] 🧭 Pipeline Router: Analyzing Request[0m
+[2026-02-19T09:42:06.692Z] [INFO] Complexity: medium | Confidence: 95%
+[2026-02-19T09:42:06.693Z] [INFO] → Using QUICK pipeline
+[2026-02-19T09:42:06.694Z] [INFO] 
+📍 Route Decision: QUICK Pipeline
+[2026-02-19T09:42:06.694Z] [INFO]    Reason: The request is for a single UI component (a form) with a specific interaction (slide-in animation on click). This is a self-contained, straightforward generation task.
+[2026-02-19T09:42:06.695Z] [INFO]    Confidence: 95%
+
+[36m[2026-02-19T09:42:06.695Z] [ACTION] ⚡ Executing Quick Generation Pipeline[0m
+[36m[2026-02-19T09:42:06.696Z] [ACTION] ⚡ Quick Builder: Starting Rapid Generation[0m
+📂 Output: C:\Users\Mohan Krishna\.gemini\antigravity\scratch\universal-conductor\workspaces\8fcbfa70-cdfd-4be2-9e1c-e1af2e125818
+[2026-02-19T09:42:06.696Z] [INFO] 📝 Request: can you show the user a new form with a nice slide in when they click work with us
+[2026-02-19T09:42:06.697Z] [INFO] ✓ Workspace exists — skipping setup (follow-up generation)
+[2026-02-19T09:42:06.697Z] [INFO] 🔨 Generating code...
+📂 Workspace: C:\Users\Mohan Krishna\.gemini\antigravity\scratch\universal-conductor\workspaces\8fcbfa70-cdfd-4be2-9e1c-e1af2e125818
+🤖 Engine Agent starting task (session: 8fcbfa70-cdfd-4be2-9e1c-e1af2e125818): You are building a React component/page based on this request:
+
+**USER REQUEST:**
+can you show the u...
+Installing component: npx shadcn-ui@latest add sheet -y
+Installing component: npx shadcn-ui@latest add textarea -y
+Executing command in C:\Users\Mohan Krishna\.gemini\antigravity\scratch\universal-conductor\workspaces\8fcbfa70-cdfd-4be2-9e1c-e1af2e125818: npm install react-hook-form @hookform/resolvers zod lucide-react
+Engine Agent attempt 1 failed: [GoogleGenerativeAI Error]: Error fetching from https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent: [429 Too Many Requests] You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ai.google.dev/gemini-api/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. 
+* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-3-flash
+Please retry in 41.165621572s. [{"@type":"type.googleapis.com/google.rpc.Help","links":[{"description":"Learn more about Gemini API quotas","url":"https://ai.google.dev/gemini-api/docs/rate-limits"}]},{"@type":"type.googleapis.com/google.rpc.QuotaFailure","violations":[{"quotaMetric":"generativelanguage.googleapis.com/generate_content_free_tier_requests","quotaId":"GenerateRequestsPerDayPerProjectPerModel-FreeTier","quotaDimensions":{"model":"gemini-3-flash","location":"global"},"quotaValue":"20"}]},{"@type":"type.googleapis.com/google.rpc.RetryInfo","retryDelay":"41s"}]
+Waiting 2000ms before retry...
+Engine Agent attempt 2 failed: [GoogleGenerativeAI Error]: Error fetching from https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent: [429 Too Many Requests] You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ai.google.dev/gemini-api/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. 
+* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-3-flash
+Please retry in 56.319105591s. [{"@type":"type.googleapis.com/google.rpc.Help","links":[{"description":"Learn more about Gemini API quotas","url":"https://ai.google.dev/gemini-api/docs/rate-limits"}]},{"@type":"type.googleapis.com/google.rpc.QuotaFailure","violations":[{"quotaMetric":"generativelanguage.googleapis.com/generate_content_free_tier_requests","quotaId":"GenerateRequestsPerDayPerProjectPerModel-FreeTier","quotaDimensions":{"location":"global","model":"gemini-3-flash"},"quotaValue":"20"}]},{"@type":"type.googleapis.com/google.rpc.RetryInfo","retryDelay":"56s"}]
+Waiting 4000ms before retry...
+Engine Agent attempt 3 failed: [GoogleGenerativeAI Error]: Error fetching from https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent: [429 Too Many Requests] You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ai.google.dev/gemini-api/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. 
+* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-3-flash
+Please retry in 56.302645721s. [{"@type":"type.googleapis.com/google.rpc.Help","links":[{"description":"Learn more about Gemini API quotas","url":"https://ai.google.dev/gemini-api/docs/rate-limits"}]},{"@type":"type.googleapis.com/google.rpc.QuotaFailure","violations":[{"quotaMetric":"generativelanguage.googleapis.com/generate_content_free_tier_requests","quotaId":"GenerateRequestsPerDayPerProjectPerModel-FreeTier","quotaDimensions":{"location":"global","model":"gemini-3-flash"},"quotaValue":"20"}]},{"@type":"type.googleapis.com/google.rpc.RetryInfo","retryDelay":"56s"}]
+Engine Agent failed after all retries.
+[31m[2026-02-19T09:50:03.193Z] [ERROR] ❌ Quick Build Failed[0m
+[32m[2026-02-19T09:50:03.194Z] [SUCCESS] 
+🎉 Pipeline Complete in 479.9s[0m
+[2026-02-19T09:50:03.195Z] [INFO] 📂 Output: C:\Users\Mohan Krishna\.gemini\antigravity\scratch\universal-conductor\workspaces\8fcbfa70-cdfd-4be2-9e1c-e1af2e125818
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `npx tsx conductor/server.ts`[39m
+[32m[2026-02-19T09:57:09.769Z] [SUCCESS] 🚀 Universal Conductor API running on port 3001[0m
+[2026-02-19T09:57:09.770Z] [INFO]    Health: http://localhost:3001/health
+[2026-02-19T09:57:09.770Z] [INFO]    API Info: http://localhost:3001/api
+[2026-02-19T09:57:09.771Z] [INFO]    Generate: POST http://localhost:3001/api/generate
+[2026-02-19T09:57:09.771Z] [INFO]    Stream: GET http://localhost:3001/api/generate/stream?prompt=...
+[32m[nodemon] clean exit - waiting for changes before restart[39m
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `npx tsx conductor/server.ts`[39m
+[32m[2026-02-19T09:57:26.604Z] [SUCCESS] 🚀 Universal Conductor API running on port 3001[0m
+[2026-02-19T09:57:26.606Z] [INFO]    Health: http://localhost:3001/health
+[2026-02-19T09:57:26.607Z] [INFO]    API Info: http://localhost:3001/api
+[2026-02-19T09:57:26.607Z] [INFO]    Generate: POST http://localhost:3001/api/generate
+[2026-02-19T09:57:26.607Z] [INFO]    Stream: GET http://localhost:3001/api/generate/stream?prompt=...
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `npx tsx conductor/server.ts`[39m
+
+node:internal/modules/run_main:129
+    triggerUncaughtException(
+    ^
+Error [TransformError]: Transform failed with 1 error:
+C:\Users\Mohan Krishna\.gemini\antigravity\scratch\universal-conductor\conductor\quick-builder.ts:339:30: ERROR: Expected ";" but found "zod"
+    at failureErrorWithLog (C:\Users\Mohan Krishna\AppData\Local\npm-cache\_npx\fd45a72a545557e9\node_modules\esbuild\lib\main.js:1467:15)
+    at C:\Users\Mohan Krishna\AppData\Local\npm-cache\_npx\fd45a72a545557e9\node_modules\esbuild\lib\main.js:736:50
+    at responseCallbacks.<computed> (C:\Users\Mohan Krishna\AppData\Local\npm-cache\_npx\fd45a72a545557e9\node_modules\esbuild\lib\main.js:603:9)
+    at handleIncomingPacket (C:\Users\Mohan Krishna\AppData\Local\npm-cache\_npx\fd45a72a545557e9\node_modules\esbuild\lib\main.js:658:12)
+    at Socket.readFromStdout (C:\Users\Mohan Krishna\AppData\Local\npm-cache\_npx\fd45a72a545557e9\node_modules\esbuild\lib\main.js:581:7)
+    at Socket.emit (node:events:519:28)
+    at addChunk (node:internal/streams/readable:559:12)
+    at readableAddChunkPushByteMode (node:internal/streams/readable:510:3)
+    at Readable.push (node:internal/streams/readable:390:5)
+    at Pipe.onStreamRead (node:internal/stream_base_commons:191:23)
+
+Node.js v20.16.0
+[31m[nodemon] app crashed - waiting for file changes before starting...[39m
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `npx tsx conductor/server.ts`[39m
+[32m[2026-02-19T10:09:21.865Z] [SUCCESS] 🚀 Universal Conductor API running on port 3001[0m
+[2026-02-19T10:09:21.868Z] [INFO]    Health: http://localhost:3001/health
+[2026-02-19T10:09:21.870Z] [INFO]    API Info: http://localhost:3001/api
+[2026-02-19T10:09:21.871Z] [INFO]    Generate: POST http://localhost:3001/api/generate
+[2026-02-19T10:09:21.871Z] [INFO]    Stream: GET http://localhost:3001/api/generate/stream?prompt=...
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `npx tsx conductor/server.ts`[39m
+[32m[2026-02-19T10:15:13.464Z] [SUCCESS] 🚀 Universal Conductor API running on port 3001[0m
+[2026-02-19T10:15:13.465Z] [INFO]    Health: http://localhost:3001/health
+[2026-02-19T10:15:13.466Z] [INFO]    API Info: http://localhost:3001/api
+[2026-02-19T10:15:13.466Z] [INFO]    Generate: POST http://localhost:3001/api/generate
+[2026-02-19T10:15:13.466Z] [INFO]    Stream: GET http://localhost:3001/api/generate/stream?prompt=...
+[32m[nodemon] clean exit - waiting for changes before restart[39m
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `npx tsx conductor/server.ts`[39m
+[32m[2026-02-19T10:23:11.980Z] [SUCCESS] 🚀 Universal Conductor API running on port 3001[0m
+[2026-02-19T10:23:11.982Z] [INFO]    Health: http://localhost:3001/health
+[2026-02-19T10:23:11.983Z] [INFO]    API Info: http://localhost:3001/api
+[2026-02-19T10:23:11.983Z] [INFO]    Generate: POST http://localhost:3001/api/generate
+[2026-02-19T10:23:11.983Z] [INFO]    Stream: GET http://localhost:3001/api/generate/stream?prompt=...
+[32m[nodemon] clean exit - waiting for changes before restart[39m
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `npx tsx conductor/server.ts`[39m
+[32m[2026-02-19T10:29:59.726Z] [SUCCESS] 🚀 Universal Conductor API running on port 3001[0m
+[2026-02-19T10:29:59.728Z] [INFO]    Health: http://localhost:3001/health
+[2026-02-19T10:29:59.729Z] [INFO]    API Info: http://localhost:3001/api
+[2026-02-19T10:29:59.729Z] [INFO]    Generate: POST http://localhost:3001/api/generate
+[2026-02-19T10:29:59.730Z] [INFO]    Stream: GET http://localhost:3001/api/generate/stream?prompt=...
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `npx tsx conductor/server.ts`[39m
+[32m[2026-02-19T10:33:14.329Z] [SUCCESS] 🚀 Universal Conductor API running on port 3001[0m
+[2026-02-19T10:33:14.330Z] [INFO]    Health: http://localhost:3001/health
+[2026-02-19T10:33:14.330Z] [INFO]    API Info: http://localhost:3001/api
+[2026-02-19T10:33:14.331Z] [INFO]    Generate: POST http://localhost:3001/api/generate
+[2026-02-19T10:33:14.331Z] [INFO]    Stream: GET http://localhost:3001/api/generate/stream?prompt=...
+[32m[nodemon] clean exit - waiting for changes before restart[39m
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `npx tsx conductor/server.ts`[39m
+[32m[2026-02-19T10:33:20.425Z] [SUCCESS] 🚀 Universal Conductor API running on port 3001[0m
+[2026-02-19T10:33:20.427Z] [INFO]    Health: http://localhost:3001/health
+[2026-02-19T10:33:20.428Z] [INFO]    API Info: http://localhost:3001/api
+[2026-02-19T10:33:20.428Z] [INFO]    Generate: POST http://localhost:3001/api/generate
+[2026-02-19T10:33:20.428Z] [INFO]    Stream: GET http://localhost:3001/api/generate/stream?prompt=...
+[32m[nodemon] clean exit - waiting for changes before restart[39m
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `npx tsx conductor/server.ts`[39m
+[32m[2026-02-19T10:36:09.443Z] [SUCCESS] 🚀 Universal Conductor API running on port 3001[0m
+[2026-02-19T10:36:09.444Z] [INFO]    Health: http://localhost:3001/health
+[2026-02-19T10:36:09.445Z] [INFO]    API Info: http://localhost:3001/api
+[2026-02-19T10:36:09.446Z] [INFO]    Generate: POST http://localhost:3001/api/generate
+[2026-02-19T10:36:09.446Z] [INFO]    Stream: GET http://localhost:3001/api/generate/stream?prompt=...
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `npx tsx conductor/server.ts`[39m
+[32m[2026-02-19T10:36:19.837Z] [SUCCESS] 🚀 Universal Conductor API running on port 3001[0m
+[2026-02-19T10:36:19.839Z] [INFO]    Health: http://localhost:3001/health
+[2026-02-19T10:36:19.839Z] [INFO]    API Info: http://localhost:3001/api
+[2026-02-19T10:36:19.840Z] [INFO]    Generate: POST http://localhost:3001/api/generate
+[2026-02-19T10:36:19.840Z] [INFO]    Stream: GET http://localhost:3001/api/generate/stream?prompt=...
+[32m[nodemon] clean exit - waiting for changes before restart[39m
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `npx tsx conductor/server.ts`[39m
+[32m[2026-02-19T10:43:34.315Z] [SUCCESS] 🚀 Universal Conductor API running on port 3001[0m
+[2026-02-19T10:43:34.322Z] [INFO]    Health: http://localhost:3001/health
+[2026-02-19T10:43:34.323Z] [INFO]    API Info: http://localhost:3001/api
+[2026-02-19T10:43:34.324Z] [INFO]    Generate: POST http://localhost:3001/api/generate
+[2026-02-19T10:43:34.325Z] [INFO]    Stream: GET http://localhost:3001/api/generate/stream?prompt=...
+[32m[nodemon] clean exit - waiting for changes before restart[39m
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `npx tsx conductor/server.ts`[39m
+[32m[2026-02-19T10:43:47.248Z] [SUCCESS] 🚀 Universal Conductor API running on port 3001[0m
+[2026-02-19T10:43:47.251Z] [INFO]    Health: http://localhost:3001/health
+[2026-02-19T10:43:47.252Z] [INFO]    API Info: http://localhost:3001/api
+[2026-02-19T10:43:47.254Z] [INFO]    Generate: POST http://localhost:3001/api/generate
+[2026-02-19T10:43:47.255Z] [INFO]    Stream: GET http://localhost:3001/api/generate/stream?prompt=...
+[2026-02-19T10:44:57.668Z] [INFO] 📡 SSE Stream (POST) started: sessionId=8fcbfa70-cdfd-4be2-9e1c-e1af2e125818
+[36m[2026-02-19T10:44:57.674Z] [ACTION] 🚀 Universal Conductor: Unified Pipeline[0m
+[2026-02-19T10:44:57.699Z] [INFO] 📁 Existing workspace detected → forcing QUICK pipeline (follow-up edit)
+[2026-02-19T10:44:57.701Z] [INFO] 
+📍 Route Decision: QUICK Pipeline
+[2026-02-19T10:44:57.702Z] [INFO]    Reason: Forced by user
+[2026-02-19T10:44:57.704Z] [INFO]    Confidence: 100%
+
+[36m[2026-02-19T10:44:57.705Z] [ACTION] ⚡ Executing Quick Generation Pipeline[0m
+[36m[2026-02-19T10:44:57.709Z] [ACTION] ⚡ Quick Builder: Starting Rapid Generation[0m
+📂 Output: C:\Users\Mohan Krishna\.gemini\antigravity\scratch\universal-conductor\workspaces\8fcbfa70-cdfd-4be2-9e1c-e1af2e125818
+[2026-02-19T10:44:57.711Z] [INFO] 📝 Request: well i would like to see the about us page first , then on the header when they click work with us it should show the slide in form that is already built
+[2026-02-19T10:44:57.717Z] [INFO] ✓ Workspace exists — skipping setup (follow-up generation)
+[2026-02-19T10:44:57.718Z] [INFO] 🔨 Generating code...
+📂 Workspace: C:\Users\Mohan Krishna\.gemini\antigravity\scratch\universal-conductor\workspaces\8fcbfa70-cdfd-4be2-9e1c-e1af2e125818
+🤖 Engine Agent starting task (session: 8fcbfa70-cdfd-4be2-9e1c-e1af2e125818): You are building a React component/page based on this request:
+
+**USER REQUEST:**
+well i would like ...
+Engine Agent attempt 1 failed: [GoogleGenerativeAI Error]: Error fetching from https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent: [429 Too Many Requests] You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ai.google.dev/gemini-api/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. 
+* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-2.5-flash
+Please retry in 58.195051184s. [{"@type":"type.googleapis.com/google.rpc.Help","links":[{"description":"Learn more about Gemini API quotas","url":"https://ai.google.dev/gemini-api/docs/rate-limits"}]},{"@type":"type.googleapis.com/google.rpc.QuotaFailure","violations":[{"quotaMetric":"generativelanguage.googleapis.com/generate_content_free_tier_requests","quotaId":"GenerateRequestsPerDayPerProjectPerModel-FreeTier","quotaDimensions":{"location":"global","model":"gemini-2.5-flash"},"quotaValue":"20"}]},{"@type":"type.googleapis.com/google.rpc.RetryInfo","retryDelay":"58s"}]
+⏳ API rate limit hit — retrying in 59s (attempt 1/3)...
+Engine Agent attempt 2 failed: [GoogleGenerativeAI Error]: Error fetching from https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent: [429 Too Many Requests] You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ai.google.dev/gemini-api/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. 
+* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-2.5-flash
+Please retry in 27.619557042s. [{"@type":"type.googleapis.com/google.rpc.Help","links":[{"description":"Learn more about Gemini API quotas","url":"https://ai.google.dev/gemini-api/docs/rate-limits"}]},{"@type":"type.googleapis.com/google.rpc.QuotaFailure","violations":[{"quotaMetric":"generativelanguage.googleapis.com/generate_content_free_tier_requests","quotaId":"GenerateRequestsPerDayPerProjectPerModel-FreeTier","quotaDimensions":{"location":"global","model":"gemini-2.5-flash"},"quotaValue":"20"}]},{"@type":"type.googleapis.com/google.rpc.RetryInfo","retryDelay":"27s"}]
+⏳ API rate limit hit — retrying in 28s (attempt 2/3)...
+Engine Agent attempt 3 failed: [GoogleGenerativeAI Error]: Error fetching from https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent: [429 Too Many Requests] You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://ai.google.dev/gemini-api/docs/rate-limits. To monitor your current usage, head to: https://ai.dev/rate-limit. 
+* Quota exceeded for metric: generativelanguage.googleapis.com/generate_content_free_tier_requests, limit: 20, model: gemini-2.5-flash
+Please retry in 34.257125589s. [{"@type":"type.googleapis.com/google.rpc.Help","links":[{"description":"Learn more about Gemini API quotas","url":"https://ai.google.dev/gemini-api/docs/rate-limits"}]},{"@type":"type.googleapis.com/google.rpc.QuotaFailure","violations":[{"quotaMetric":"generativelanguage.googleapis.com/generate_content_free_tier_requests","quotaId":"GenerateRequestsPerDayPerProjectPerModel-FreeTier","quotaDimensions":{"location":"global","model":"gemini-2.5-flash"},"quotaValue":"20"}]},{"@type":"type.googleapis.com/google.rpc.RetryInfo","retryDelay":"34s"}]
+Engine Agent failed after all retries.
+[31m[2026-02-19T10:53:25.406Z] [ERROR] ❌ Quick Build Failed[0m
+[32m[2026-02-19T10:53:25.407Z] [SUCCESS] 
+🎉 Pipeline Complete in 507.7s[0m
+[2026-02-19T10:53:25.408Z] [INFO] 📂 Output: C:\Users\Mohan Krishna\.gemini\antigravity\scratch\universal-conductor\workspaces\8fcbfa70-cdfd-4be2-9e1c-e1af2e125818
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `npx tsx conductor/server.ts`[39m
+[32m[2026-02-19T10:59:02.209Z] [SUCCESS] 🚀 Universal Conductor API running on port 3001[0m
+[2026-02-19T10:59:02.215Z] [INFO]    Health: http://localhost:3001/health
+[2026-02-19T10:59:02.215Z] [INFO]    API Info: http://localhost:3001/api
+[2026-02-19T10:59:02.216Z] [INFO]    Generate: POST http://localhost:3001/api/generate
+[2026-02-19T10:59:02.216Z] [INFO]    Stream: GET http://localhost:3001/api/generate/stream?prompt=...
+[32m[nodemon] clean exit - waiting for changes before restart[39m
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `npx tsx conductor/server.ts`[39m
+[32m[2026-02-19T11:17:22.449Z] [SUCCESS] 🚀 Universal Conductor API running on port 3001[0m
+[2026-02-19T11:17:22.450Z] [INFO]    Health: http://localhost:3001/health
+[2026-02-19T11:17:22.451Z] [INFO]    API Info: http://localhost:3001/api
+[2026-02-19T11:17:22.451Z] [INFO]    Generate: POST http://localhost:3001/api/generate
+[2026-02-19T11:17:22.452Z] [INFO]    Stream: GET http://localhost:3001/api/generate/stream?prompt=...
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `npx tsx conductor/server.ts`[39m
+[32m[2026-02-19T11:17:30.735Z] [SUCCESS] 🚀 Universal Conductor API running on port 3001[0m
+[2026-02-19T11:17:30.739Z] [INFO]    Health: http://localhost:3001/health
+[2026-02-19T11:17:30.740Z] [INFO]    API Info: http://localhost:3001/api
+[2026-02-19T11:17:30.740Z] [INFO]    Generate: POST http://localhost:3001/api/generate
+[2026-02-19T11:17:30.741Z] [INFO]    Stream: GET http://localhost:3001/api/generate/stream?prompt=...
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `npx tsx conductor/server.ts`[39m
+[32m[2026-02-19T11:17:45.668Z] [SUCCESS] 🚀 Universal Conductor API running on port 3001[0m
+[2026-02-19T11:17:45.670Z] [INFO]    Health: http://localhost:3001/health
+[2026-02-19T11:17:45.671Z] [INFO]    API Info: http://localhost:3001/api
+[2026-02-19T11:17:45.671Z] [INFO]    Generate: POST http://localhost:3001/api/generate
+[2026-02-19T11:17:45.672Z] [INFO]    Stream: GET http://localhost:3001/api/generate/stream?prompt=...
+[32m[nodemon] clean exit - waiting for changes before restart[39m
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `npx tsx conductor/server.ts`[39m
+[32m[2026-02-19T11:35:38.442Z] [SUCCESS] 🚀 Universal Conductor API running on port 3001[0m
+[2026-02-19T11:35:38.444Z] [INFO]    Health: http://localhost:3001/health
+[2026-02-19T11:35:38.445Z] [INFO]    API Info: http://localhost:3001/api
+[2026-02-19T11:35:38.445Z] [INFO]    Generate: POST http://localhost:3001/api/generate
+[2026-02-19T11:35:38.446Z] [INFO]    Stream: GET http://localhost:3001/api/generate/stream?prompt=...
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `npx tsx conductor/server.ts`[39m
+[32m[2026-02-19T11:35:46.898Z] [SUCCESS] 🚀 Universal Conductor API running on port 3001[0m
+[2026-02-19T11:35:46.904Z] [INFO]    Health: http://localhost:3001/health
+[2026-02-19T11:35:46.906Z] [INFO]    API Info: http://localhost:3001/api
+[2026-02-19T11:35:46.908Z] [INFO]    Generate: POST http://localhost:3001/api/generate
+[2026-02-19T11:35:46.909Z] [INFO]    Stream: GET http://localhost:3001/api/generate/stream?prompt=...
+[32m[nodemon] clean exit - waiting for changes before restart[39m
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `npx tsx conductor/server.ts`[39m
+[32m[2026-02-19T11:37:24.820Z] [SUCCESS] 🚀 Universal Conductor API running on port 3001[0m
+[2026-02-19T11:37:24.841Z] [INFO]    Health: http://localhost:3001/health
+[2026-02-19T11:37:24.842Z] [INFO]    API Info: http://localhost:3001/api
+[2026-02-19T11:37:24.842Z] [INFO]    Generate: POST http://localhost:3001/api/generate
+[2026-02-19T11:37:24.843Z] [INFO]    Stream: GET http://localhost:3001/api/generate/stream?prompt=...
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `npx tsx conductor/server.ts`[39m
+[32m[2026-02-19T11:38:58.955Z] [SUCCESS] 🚀 Universal Conductor API running on port 3001[0m
+[2026-02-19T11:38:58.958Z] [INFO]    Health: http://localhost:3001/health
+[2026-02-19T11:38:58.958Z] [INFO]    API Info: http://localhost:3001/api
+[2026-02-19T11:38:58.959Z] [INFO]    Generate: POST http://localhost:3001/api/generate
+[2026-02-19T11:38:58.959Z] [INFO]    Stream: GET http://localhost:3001/api/generate/stream?prompt=...
+[32m[nodemon] clean exit - waiting for changes before restart[39m
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `npx tsx conductor/server.ts`[39m
+[32m[2026-02-19T11:40:59.336Z] [SUCCESS] 🚀 Universal Conductor API running on port 3001[0m
+[2026-02-19T11:40:59.338Z] [INFO]    Health: http://localhost:3001/health
+[2026-02-19T11:40:59.339Z] [INFO]    API Info: http://localhost:3001/api
+[2026-02-19T11:40:59.339Z] [INFO]    Generate: POST http://localhost:3001/api/generate
+[2026-02-19T11:40:59.340Z] [INFO]    Stream: GET http://localhost:3001/api/generate/stream?prompt=...
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `npx tsx conductor/server.ts`[39m
+[32m[2026-02-19T11:41:17.895Z] [SUCCESS] 🚀 Universal Conductor API running on port 3001[0m
+[2026-02-19T11:41:17.896Z] [INFO]    Health: http://localhost:3001/health
+[2026-02-19T11:41:17.897Z] [INFO]    API Info: http://localhost:3001/api
+[2026-02-19T11:41:17.897Z] [INFO]    Generate: POST http://localhost:3001/api/generate
+[2026-02-19T11:41:17.898Z] [INFO]    Stream: GET http://localhost:3001/api/generate/stream?prompt=...
+[32m[nodemon] clean exit - waiting for changes before restart[39m
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `npx tsx conductor/server.ts`[39m
+[32m[2026-02-19T11:44:00.428Z] [SUCCESS] 🚀 Universal Conductor API running on port 3001[0m
+[2026-02-19T11:44:00.436Z] [INFO]    Health: http://localhost:3001/health
+[2026-02-19T11:44:00.437Z] [INFO]    API Info: http://localhost:3001/api
+[2026-02-19T11:44:00.438Z] [INFO]    Generate: POST http://localhost:3001/api/generate
+[2026-02-19T11:44:00.438Z] [INFO]    Stream: GET http://localhost:3001/api/generate/stream?prompt=...
+[Vercel] Reading files from workspace disk: C:\Users\Mohan Krishna\.gemini\antigravity\scratch\universal-conductor\workspaces\8fcbfa70-cdfd-4be2-9e1c-e1af2e125818
+Vercel build state: BUILDING
+Vercel build state: BUILDING
+Vercel build state: BUILDING
+Vercel build state: BUILDING
+Vercel build state: BUILDING
+Vercel build state: ERROR
+[Vercel] Reading files from workspace disk: C:\Users\Mohan Krishna\.gemini\antigravity\scratch\universal-conductor\workspaces\8fcbfa70-cdfd-4be2-9e1c-e1af2e125818
+Vercel build state: BUILDING
+Vercel build state: BUILDING
+Vercel build state: BUILDING
+Vercel build state: BUILDING
+Vercel build state: ERROR
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `npx tsx conductor/server.ts`[39m
+[32m[2026-02-19T11:47:07.346Z] [SUCCESS] 🚀 Universal Conductor API running on port 3001[0m
+[2026-02-19T11:47:07.350Z] [INFO]    Health: http://localhost:3001/health
+[2026-02-19T11:47:07.352Z] [INFO]    API Info: http://localhost:3001/api
+[2026-02-19T11:47:07.353Z] [INFO]    Generate: POST http://localhost:3001/api/generate
+[2026-02-19T11:47:07.354Z] [INFO]    Stream: GET http://localhost:3001/api/generate/stream?prompt=...
+[32m[nodemon] clean exit - waiting for changes before restart[39m
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `npx tsx conductor/server.ts`[39m
+[32m[2026-02-19T12:07:43.496Z] [SUCCESS] 🚀 Universal Conductor API running on port 3001[0m
+[2026-02-19T12:07:43.498Z] [INFO]    Health: http://localhost:3001/health
+[2026-02-19T12:07:43.499Z] [INFO]    API Info: http://localhost:3001/api
+[2026-02-19T12:07:43.499Z] [INFO]    Generate: POST http://localhost:3001/api/generate
+[2026-02-19T12:07:43.500Z] [INFO]    Stream: GET http://localhost:3001/api/generate/stream?prompt=...
+[32m[nodemon] clean exit - waiting for changes before restart[39m
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `npx tsx conductor/server.ts`[39m
+[32m[2026-02-19T12:31:59.548Z] [SUCCESS] 🚀 Universal Conductor API running on port 3001[0m
+[2026-02-19T12:31:59.553Z] [INFO]    Health: http://localhost:3001/health
+[2026-02-19T12:31:59.554Z] [INFO]    API Info: http://localhost:3001/api
+[2026-02-19T12:31:59.555Z] [INFO]    Generate: POST http://localhost:3001/api/generate
+[2026-02-19T12:31:59.556Z] [INFO]    Stream: GET http://localhost:3001/api/generate/stream?prompt=...
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `npx tsx conductor/server.ts`[39m
+[32m[2026-02-19T12:32:14.427Z] [SUCCESS] 🚀 Universal Conductor API running on port 3001[0m
+[2026-02-19T12:32:14.432Z] [INFO]    Health: http://localhost:3001/health
+[2026-02-19T12:32:14.442Z] [INFO]    API Info: http://localhost:3001/api
+[2026-02-19T12:32:14.444Z] [INFO]    Generate: POST http://localhost:3001/api/generate
+[2026-02-19T12:32:14.445Z] [INFO]    Stream: GET http://localhost:3001/api/generate/stream?prompt=...
+[Vercel] Using DB sandpack_files for project 8fcbfa70-cdfd-4be2-9e1c-e1af2e125818
+Vercel build state: BUILDING
+Vercel build state: BUILDING
+Vercel build state: BUILDING
+Vercel build state: BUILDING
+Vercel build state: BUILDING
+Vercel build state: READY
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `npx tsx conductor/server.ts`[39m
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `npx tsx conductor/server.ts`[39m
+[32m[2026-02-19T12:38:00.215Z] [SUCCESS] 🚀 Universal Conductor API running on port 3001[0m
+[2026-02-19T12:38:00.226Z] [INFO]    Health: http://localhost:3001/health
+[2026-02-19T12:38:00.226Z] [INFO]    API Info: http://localhost:3001/api
+[2026-02-19T12:38:00.227Z] [INFO]    Generate: POST http://localhost:3001/api/generate
+[2026-02-19T12:38:00.228Z] [INFO]    Stream: GET http://localhost:3001/api/generate/stream?prompt=...
+[32m[nodemon] clean exit - waiting for changes before restart[39m
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `npx tsx conductor/server.ts`[39m
+[32m[2026-02-19T12:43:52.617Z] [SUCCESS] 🚀 Universal Conductor API running on port 3001[0m
+[2026-02-19T12:43:52.622Z] [INFO]    Health: http://localhost:3001/health
+[2026-02-19T12:43:52.623Z] [INFO]    API Info: http://localhost:3001/api
+[2026-02-19T12:43:52.623Z] [INFO]    Generate: POST http://localhost:3001/api/generate
+[2026-02-19T12:43:52.623Z] [INFO]    Stream: GET http://localhost:3001/api/generate/stream?prompt=...
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `npx tsx conductor/server.ts`[39m
+[32m[2026-02-19T12:43:58.771Z] [SUCCESS] 🚀 Universal Conductor API running on port 3001[0m
+[2026-02-19T12:43:58.776Z] [INFO]    Health: http://localhost:3001/health
+[2026-02-19T12:43:58.778Z] [INFO]    API Info: http://localhost:3001/api
+[2026-02-19T12:43:58.779Z] [INFO]    Generate: POST http://localhost:3001/api/generate
+[2026-02-19T12:43:58.780Z] [INFO]    Stream: GET http://localhost:3001/api/generate/stream?prompt=...
+[32m[nodemon] clean exit - waiting for changes before restart[39m
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `npx tsx conductor/server.ts`[39m
+[32m[2026-02-19T12:46:17.780Z] [SUCCESS] 🚀 Universal Conductor API running on port 3001[0m
+[2026-02-19T12:46:17.789Z] [INFO]    Health: http://localhost:3001/health
+[2026-02-19T12:46:17.790Z] [INFO]    API Info: http://localhost:3001/api
+[2026-02-19T12:46:17.795Z] [INFO]    Generate: POST http://localhost:3001/api/generate
+[2026-02-19T12:46:17.801Z] [INFO]    Stream: GET http://localhost:3001/api/generate/stream?prompt=...
+[Vercel] Using DB sandpack_files for project 8fcbfa70-cdfd-4be2-9e1c-e1af2e125818
+Vercel build state: BUILDING
+Vercel build state: BUILDING
+Vercel build state: BUILDING
+Vercel build state: BUILDING
+Vercel build state: BUILDING
+Vercel build state: BUILDING
+Vercel build state: READY
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `npx tsx conductor/server.ts`[39m
+[32m[2026-02-19T12:52:53.247Z] [SUCCESS] 🚀 Universal Conductor API running on port 3001[0m
+[2026-02-19T12:52:53.248Z] [INFO]    Health: http://localhost:3001/health
+[2026-02-19T12:52:53.249Z] [INFO]    API Info: http://localhost:3001/api
+[2026-02-19T12:52:53.249Z] [INFO]    Generate: POST http://localhost:3001/api/generate
+[2026-02-19T12:52:53.250Z] [INFO]    Stream: GET http://localhost:3001/api/generate/stream?prompt=...
+[32m[nodemon] clean exit - waiting for changes before restart[39m
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `npx tsx conductor/server.ts`[39m
+[32m[2026-02-19T12:53:02.178Z] [SUCCESS] 🚀 Universal Conductor API running on port 3001[0m
+[2026-02-19T12:53:02.200Z] [INFO]    Health: http://localhost:3001/health
+[2026-02-19T12:53:02.200Z] [INFO]    API Info: http://localhost:3001/api
+[2026-02-19T12:53:02.201Z] [INFO]    Generate: POST http://localhost:3001/api/generate
+[2026-02-19T12:53:02.201Z] [INFO]    Stream: GET http://localhost:3001/api/generate/stream?prompt=...
+[Vercel] Using DB sandpack_files for project 8fcbfa70-cdfd-4be2-9e1c-e1af2e125818
+Vercel build state: BUILDING
+Vercel build state: BUILDING
+Vercel build state: BUILDING
+Vercel build state: BUILDING
+Vercel build state: READY
+[Vercel] Deployment ready. alias: build-me-a-about-us-page-be-creative-mohanlmos-8085s-projects.vercel.app url: build-me-a-about-us-page-be-creative-qivtmjz26.vercel.app

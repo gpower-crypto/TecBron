@@ -8,8 +8,12 @@ import { z } from "zod";
 import * as fs from "fs";
 import * as path from "path";
 import { execSync } from "child_process";
+import { logger } from "../conductor/utils/logger.js";
 
-export function createTools(outputDir: string) {
+export function createTools(
+    outputDir: string,
+    onFileGenerated?: (file: { path: string; content: string }) => void
+) {
     const absoluteOutputDir = path.resolve(process.cwd(), outputDir);
 
     const writeFile = tool(
@@ -31,6 +35,12 @@ export function createTools(outputDir: string) {
             }
 
             fs.writeFileSync(fullPath, content, "utf-8");
+
+            // Fire real-time callback so the frontend code panel updates immediately
+            if (onFileGenerated) {
+                const sandpackPath = sanitizedPath.startsWith('/') ? sanitizedPath : `/${sanitizedPath}`;
+                onFileGenerated({ path: sandpackPath, content });
+            }
 
             // Warn if path was changed
             if (sanitizedPath !== filePath) {
@@ -87,7 +97,7 @@ export function createTools(outputDir: string) {
     const runCommand = tool(
         async ({ command }) => {
             try {
-                console.log(`Executing command in ${absoluteOutputDir}: ${command}`);
+                logger.info(`⚙️  Running: ${command}`);
                 const output = execSync(command, {
                     cwd: absoluteOutputDir,
                     encoding: "utf-8",
@@ -111,7 +121,7 @@ export function createTools(outputDir: string) {
         async ({ componentName }) => {
             try {
                 const cmd = `npx shadcn-ui@latest add ${componentName} -y`;
-                console.log(`Installing component: ${cmd}`);
+                logger.info(`📦 Installing ${componentName} component...`);
                 execSync(cmd, {
                     cwd: absoluteOutputDir,
                     encoding: "utf-8",

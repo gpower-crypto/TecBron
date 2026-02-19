@@ -9,8 +9,13 @@ export interface User {
 export interface AuthContextType {
   isAuthenticated: boolean;
   user: User | null;
-  login: (email: string) => Promise<void>;
-  logout: () => void;
+  loading: boolean;
+  login: (email: string, password: string) => Promise<any>;
+  logout: () => Promise<void>;
+  signup: (email: string, password: string, name?: string) => Promise<any>;
+  signInWithOAuth: (provider: 'google' | 'github') => Promise<void>;
+  resetPassword: (email: string) => Promise<void>;
+  updatePassword: (newPassword: string) => Promise<void>;
 }
 
 export type ToastType = 'success' | 'error' | 'info' | 'warning';

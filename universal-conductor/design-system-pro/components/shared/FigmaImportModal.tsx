@@ -1,60 +1,189 @@
 
-import React, { useState } from 'react';
-import { Figma, Search, Check, Globe, Layout, Layers, ArrowRight, ExternalLink } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { Figma, Search, Check, Globe, Layout, Layers, ArrowRight, ExternalLink, AlertCircle, Settings } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import Modal from '../ui/Modal';
 import Button from '../ui/Button';
 import Input from '../ui/Input';
 import { cn } from '../../lib/utils';
 import { useToast } from '../../context/ToastContext';
+import { supabase } from '../../lib/supabase';
 
 interface FigmaFrame {
   id: string;
   name: string;
   page: string;
-  thumbnail: string;
+  thumbnail?: string;
 }
-
-const MOCK_FRAMES: FigmaFrame[] = [
-  { id: 'f1', name: 'Sign In Screen', page: 'Authentication', thumbnail: 'https://images.unsplash.com/photo-1614332287897-cdc485fa562d?w=300&h=200&fit=crop' },
-  { id: 'f2', name: 'User Dashboard', page: 'Core UI', thumbnail: 'https://images.unsplash.com/photo-1551288049-bbbda5366a71?w=300&h=200&fit=crop' },
-  { id: 'f3', name: 'Product Grid', page: 'E-commerce', thumbnail: 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=300&h=200&fit=crop' },
-  { id: 'f4', name: 'Settings Menu', page: 'Core UI', thumbnail: 'https://images.unsplash.com/photo-1581291518633-83b4ebd1d83e?w=300&h=200&fit=crop' },
-  { id: 'f5', name: 'Checkout Flow', page: 'E-commerce', thumbnail: 'https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?w=300&h=200&fit=crop' },
-  { id: 'f6', name: 'Analytics Page', page: 'Marketing', thumbnail: 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=300&h=200&fit=crop' },
-];
 
 interface FigmaImportModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onFinalize: (selectedFrameIds: string[]) => void;
+  onFinalize: (selectedFrameIds: string[], fileKey: string) => void;
   initialSelection?: string[];
 }
 
-const FigmaImportModal: React.FC<FigmaImportModalProps> = ({ 
-  isOpen, 
-  onClose, 
-  onFinalize, 
-  initialSelection = [] 
+const FigmaImportModal: React.FC<FigmaImportModalProps> = ({
+  isOpen,
+  onClose,
+  onFinalize,
+  initialSelection = []
 }) => {
   const { addToast } = useToast();
-  const [step, setStep] = useState<'url' | 'selection'>(initialSelection.length > 0 ? 'selection' : 'url');
+  const navigate = useNavigate();
+  const [step, setStep] = useState<'auth-check' | 'url' | 'selection'>('auth-check');
   const [url, setUrl] = useState('');
+  const [fileKey, setFileKey] = useState('');
   const [isConnecting, setIsConnecting] = useState(false);
+  const [isCheckingAuth, setIsCheckingAuth] = useState(true);
+  const [figmaConnected, setFigmaConnected] = useState(false);
+  const [frames, setFrames] = useState<FigmaFrame[]>([]);
   const [selectedIds, setSelectedIds] = useState<string[]>(initialSelection);
   const [searchQuery, setSearchQuery] = useState('');
 
-  const handleConnect = () => {
+  // Check Figma connection status when modal opens
+  useEffect(() => {
+    if (isOpen) {
+      checkFigmaConnection();
+    } else {
+      // Reset modal state when closed
+      setStep('auth-check');
+      setUrl('');
+      setFileKey('');
+      setFrames([]);
+      setSearchQuery('');
+      setIsCheckingAuth(true);
+    }
+  }, [isOpen]);
+
+  const checkFigmaConnection = async () => {
+    setIsCheckingAuth(true);
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) {
+        setFigmaConnected(false);
+        setStep('auth-check');
+        setIsCheckingAuth(false);
+        return;
+      }
+
+      const response = await fetch(`${import.meta.env.VITE_API_URL}/api/auth/figma/status`, {
+        headers: {
+          Authorization: `Bearer ${session.access_token}`
+        }
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        setFigmaConnected(data.connected);
+        setStep(data.connected ? 'url' : 'auth-check');
+      } else {
+        setFigmaConnected(false);
+        setStep('auth-check');
+      }
+    } catch (error) {
+      console.error('Failed to check Figma status:', error);
+      setFigmaConnected(false);
+      setStep('auth-check');
+    } finally {
+      setIsCheckingAuth(false);
+    }
+  };
+
+  const handleFigmaConnect = async () => {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) {
+      addToast('error', 'Authentication Required', 'Please log in first.');
+      return;
+    }
+
+    try {
+      // Get OAuth URL from backend
+      const response = await fetch(`${import.meta.env.VITE_API_URL}/api/auth/figma/init-oauth`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${session.access_token}`
+        }
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to initialize OAuth');
+      }
+
+      const { authUrl } = await response.json();
+
+      // Open Figma OAuth in new tab
+      const authWindow = window.open(authUrl, '_blank');
+
+      // Poll for OAuth completion
+      const checkWindow = setInterval(() => {
+        if (authWindow?.closed) {
+          clearInterval(checkWindow);
+          // Recheck connection status
+          setTimeout(async () => {
+            await checkFigmaConnection();
+            if (figmaConnected) {
+              addToast('success', 'Figma Connected', 'Your Figma account has been linked successfully.');
+            }
+          }, 500);
+        }
+      }, 500);
+    } catch (error) {
+      console.error('OAuth initialization failed:', error);
+      addToast('error', 'Connection Failed', 'Unable to start Figma OAuth flow.');
+    }
+  };
+
+  const extractFileKey = (figmaUrl: string): string | null => {
+    // Extract file key from Figma URL
+    // Format: https://www.figma.com/file/{file_key}/...
+    // or: https://www.figma.com/design/{file_key}/...
+    const match = figmaUrl.match(/figma\.com\/(file|design)\/([a-zA-Z0-9]+)/);
+    return match ? match[2] : null;
+  };
+
+  const handleConnect = async () => {
     if (!url.includes('figma.com')) {
       addToast('error', 'Invalid URL', 'Please provide a valid Figma file URL.');
       return;
     }
+
+    const key = extractFileKey(url);
+    if (!key) {
+      addToast('error', 'Invalid URL', 'Could not extract file key from URL.');
+      return;
+    }
+
+    setFileKey(key);
     setIsConnecting(true);
-    // Simulate API fetch delay
-    setTimeout(() => {
-      setIsConnecting(false);
+
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) {
+        addToast('error', 'Authentication Required', 'Please log in first.');
+        setIsConnecting(false);
+        return;
+      }
+
+      const response = await fetch(`${import.meta.env.VITE_API_URL}/api/figma/frames/${key}`, {
+        headers: {
+          Authorization: `Bearer ${session.access_token}`
+        }
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to fetch Figma file');
+      }
+
+      const data = await response.json();
+      setFrames(data.frames || []);
       setStep('selection');
-      addToast('success', 'Connected to Figma', 'File successfully parsed. Select the frames you want to build.');
-    }, 1500);
+      addToast('success', 'File Loaded', `Found ${data.frames?.length || 0} frames to import.`);
+    } catch (error: any) {
+      addToast('error', 'Failed to Load File', error.message || 'Unable to fetch frames from Figma.');
+    } finally {
+      setIsConnecting(false);
+    }
   };
 
   const toggleFrame = (id: string) => {
@@ -64,24 +193,89 @@ const FigmaImportModal: React.FC<FigmaImportModalProps> = ({
   };
 
   const handleFinalize = () => {
-    onFinalize(selectedIds);
+    onFinalize(selectedIds, fileKey);
     onClose();
   };
 
-  const filteredFrames = MOCK_FRAMES.filter(f => 
+  const filteredFrames = frames.filter(f => 
     f.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
     f.page.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
   return (
-    <Modal 
-      isOpen={isOpen} 
-      onClose={onClose} 
-      title="Import from Figma" 
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title="Import from Figma"
       className="max-w-2xl"
     >
       <div className="space-y-6">
-        {step === 'url' ? (
+        {/* Step 0: Auth Check / Not Connected */}
+        {step === 'auth-check' && (
+          <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2">
+            {isCheckingAuth ? (
+              <div className="py-12 flex flex-col items-center justify-center">
+                <div className="w-12 h-12 border-4 border-primary/30 border-t-primary rounded-full animate-spin mb-4" />
+                <p className="text-sm text-foreground-secondary font-medium">Checking Figma connection...</p>
+              </div>
+            ) : (
+              <>
+                <div className="p-6 bg-warning/5 border border-warning/20 rounded-xl flex items-start gap-4">
+                  <div className="p-3 bg-warning/10 rounded-lg text-warning shrink-0">
+                    <AlertCircle className="w-6 h-6" />
+                  </div>
+                  <div className="flex-1">
+                    <h4 className="font-bold text-sm mb-2">Figma Account Not Connected</h4>
+                    <p className="text-xs text-foreground-secondary font-medium leading-relaxed mb-4">
+                      To import designs from Figma, you need to connect your Figma account first. This gives us permission to read your files.
+                    </p>
+                    <div className="flex flex-col sm:flex-row gap-3">
+                      <Button
+                        variant="primary"
+                        size="sm"
+                        onClick={handleFigmaConnect}
+                        className="font-bold"
+                      >
+                        <Figma className="w-4 h-4 mr-2" />
+                        Connect Figma Now
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          onClose();
+                          navigate('/settings');
+                        }}
+                        className="font-bold"
+                      >
+                        <Settings className="w-4 h-4 mr-2" />
+                        Go to Settings
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="space-y-3 text-xs text-foreground-tertiary font-medium">
+                  <p className="flex items-start gap-2">
+                    <span className="text-primary mt-0.5">•</span>
+                    <span>Quick and secure OAuth connection</span>
+                  </p>
+                  <p className="flex items-start gap-2">
+                    <span className="text-primary mt-0.5">•</span>
+                    <span>Read-only access to your Figma files</span>
+                  </p>
+                  <p className="flex items-start gap-2">
+                    <span className="text-primary mt-0.5">•</span>
+                    <span>You can disconnect anytime from Settings</span>
+                  </p>
+                </div>
+              </>
+            )}
+          </div>
+        )}
+
+        {/* Step 1: URL Entry */}
+        {step === 'url' && (
           <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2">
             <div className="p-4 bg-primary/5 border border-primary/20 rounded-xl flex items-center gap-4">
               <div className="p-3 bg-primary/10 rounded-lg text-primary">
@@ -117,7 +311,10 @@ const FigmaImportModal: React.FC<FigmaImportModalProps> = ({
               </Button>
             </div>
           </div>
-        ) : (
+        )}
+
+        {/* Step 2: Frame Selection */}
+        {step === 'selection' && (
           <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="relative flex-1">
@@ -136,37 +333,67 @@ const FigmaImportModal: React.FC<FigmaImportModalProps> = ({
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 max-h-[400px] overflow-y-auto p-1 scrollbar-thin">
-              {filteredFrames.map((frame) => (
-                <button
-                  key={frame.id}
-                  onClick={() => toggleFrame(frame.id)}
-                  className={cn(
-                    "group relative aspect-[4/3] rounded-xl overflow-hidden border transition-all text-left",
-                    selectedIds.includes(frame.id) 
-                      ? "border-primary ring-2 ring-primary/50" 
-                      : "border-border hover:border-foreground-tertiary"
-                  )}
-                >
-                  <img src={frame.thumbnail} alt={frame.name} className="w-full h-full object-cover grayscale-[0.5] group-hover:grayscale-0 transition-all" />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
-                  
-                  <div className="absolute top-2 right-2">
-                    <div className={cn(
-                      "w-5 h-5 rounded-full border flex items-center justify-center transition-all",
-                      selectedIds.includes(frame.id) 
-                        ? "bg-primary border-primary scale-110" 
-                        : "bg-black/20 border-white/50 group-hover:bg-black/40"
-                    )}>
-                      {selectedIds.includes(frame.id) && <Check className="w-3 h-3 text-white" />}
-                    </div>
-                  </div>
+              {filteredFrames.length === 0 ? (
+                <div className="col-span-3 py-12 text-center text-foreground-tertiary">
+                  <Layout className="w-12 h-12 mx-auto mb-3 opacity-50" />
+                  <p className="text-sm font-medium">No frames found</p>
+                </div>
+              ) : (
+                filteredFrames.map((frame) => (
+                  <button
+                    key={frame.id}
+                    onClick={() => toggleFrame(frame.id)}
+                    className={cn(
+                      "group relative aspect-[4/3] rounded-xl overflow-hidden border transition-all text-left",
+                      selectedIds.includes(frame.id)
+                        ? "border-primary ring-2 ring-primary/50"
+                        : "border-border hover:border-foreground-tertiary"
+                    )}
+                  >
+                    {frame.thumbnail ? (
+                      <>
+                        <img src={frame.thumbnail} alt={frame.name} className="w-full h-full object-cover grayscale-[0.5] group-hover:grayscale-0 transition-all" />
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
+                      </>
+                    ) : (
+                      <div className="w-full h-full bg-background-elevated flex items-center justify-center">
+                        <Layout className="w-8 h-8 text-foreground-tertiary" />
+                      </div>
+                    )}
 
-                  <div className="absolute bottom-3 left-3 right-3">
-                    <p className="text-[10px] font-black uppercase text-white/60 tracking-tighter mb-0.5">{frame.page}</p>
-                    <p className="text-xs font-bold text-white truncate">{frame.name}</p>
-                  </div>
-                </button>
-              ))}
+                    <div className="absolute top-2 right-2">
+                      <div className={cn(
+                        "w-5 h-5 rounded-full border flex items-center justify-center transition-all",
+                        selectedIds.includes(frame.id)
+                          ? "bg-primary border-primary scale-110"
+                          : frame.thumbnail
+                            ? "bg-black/20 border-white/50 group-hover:bg-black/40"
+                            : "bg-background border-border group-hover:bg-background-elevated"
+                      )}>
+                        {selectedIds.includes(frame.id) && <Check className="w-3 h-3 text-white" />}
+                      </div>
+                    </div>
+
+                    <div className={cn(
+                      "absolute bottom-3 left-3 right-3",
+                      frame.thumbnail && "text-white"
+                    )}>
+                      <p className={cn(
+                        "text-[10px] font-black uppercase tracking-tighter mb-0.5",
+                        frame.thumbnail ? "text-white/60" : "text-foreground-tertiary"
+                      )}>
+                        {frame.page}
+                      </p>
+                      <p className={cn(
+                        "text-xs font-bold truncate",
+                        frame.thumbnail ? "text-white" : "text-foreground-primary"
+                      )}>
+                        {frame.name}
+                      </p>
+                    </div>
+                  </button>
+                ))
+              )}
             </div>
 
             <div className="flex items-center justify-between pt-4 border-t border-border">

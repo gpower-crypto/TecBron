@@ -20,9 +20,9 @@ export interface APIGenerateRequest {
 
     // Options
     forcePipeline?: "quick" | "full";
-    outputDir?: string;
     userRequirements?: any;
-    sessionId?: string; // For conversation memory - enables iterative refinement
+    sessionId?: string; // Project UUID — used as workspace folder name on the server
+    signal?: AbortSignal; // For cancellation - abort mid-generation
 
     // Callbacks (optional)
     onProgress?: (message: string) => void;
@@ -96,9 +96,9 @@ export class ConductorAPI {
                 figmaFileKey: request.figmaFileKey,
                 figmaNodeId: request.figmaNodeId,
                 forcePipeline: request.forcePipeline,
-                outputDir: request.outputDir,
                 userRequirements: request.userRequirements,
                 sessionId: request.sessionId,
+                signal: request.signal,
                 onPlanReady: request.onPlanReady,
                 onFileGenerated: request.onFileGenerated
             };

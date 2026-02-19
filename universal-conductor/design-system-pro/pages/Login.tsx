@@ -7,6 +7,7 @@ import { Eye, EyeOff, Chrome, Sparkles } from 'lucide-react';
 import Input from '../components/ui/Input';
 import Button from '../components/ui/Button';
 import Card from '../components/ui/Card';
+import LoadingSpinner from '../components/ui/LoadingSpinner';
 
 const Login: React.FC = () => {
   const [email, setEmail] = useState('');
@@ -15,7 +16,7 @@ const Login: React.FC = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
 
-  const { login, isAuthenticated } = useAuth();
+  const { login, signInWithOAuth, isAuthenticated, loading } = useAuth();
   const { addToast } = useToast();
   const navigate = useNavigate();
   const location = useLocation();
@@ -26,6 +27,15 @@ const Login: React.FC = () => {
       navigate('/home');
     }
   }, [isAuthenticated, navigate]);
+
+  // Show loading spinner while checking auth
+  if (loading) {
+    return (
+      <div className="h-screen w-screen flex items-center justify-center bg-background">
+        <LoadingSpinner size="lg" />
+      </div>
+    );
+  }
 
   const validate = () => {
     const newErrors: { email?: string; password?: string } = {};
@@ -47,13 +57,12 @@ const Login: React.FC = () => {
 
     setIsLoading(true);
     try {
-      await new Promise(resolve => setTimeout(resolve, 800));
-      await login(email);
+      await login(email, password);
       addToast('success', 'Welcome back!', 'Successfully signed in to your CodeForge account.');
       const from = (location.state as any)?.from?.pathname || '/home';
       navigate(from, { replace: true });
-    } catch (error) {
-      addToast('error', 'Login Failed', 'Unable to sign in. Please check your credentials.');
+    } catch (error: any) {
+      addToast('error', 'Login Failed', error?.message || 'Unable to sign in. Please check your credentials.');
     } finally {
       setIsLoading(false);
     }
@@ -117,7 +126,7 @@ const Login: React.FC = () => {
             <div className="relative flex justify-center text-[10px] font-black uppercase tracking-[0.2em]"><span className="bg-[#141415] px-4 text-foreground-tertiary">Third Party</span></div>
           </div>
 
-          <Button variant="outline" type="button" className="w-full h-11 group font-bold" onClick={() => addToast('info', 'Demo Only', 'Google sign-in is not available in the demo.')}>
+          <Button variant="outline" type="button" className="w-full h-11 group font-bold" onClick={() => signInWithOAuth('google')}>
             <Chrome className="w-4 h-4 mr-2 group-hover:text-primary transition-colors" />
             Continue with Google
           </Button>

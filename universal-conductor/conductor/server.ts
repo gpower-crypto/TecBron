@@ -16,10 +16,18 @@
  *   npm run server
  */
 
+import "dotenv/config";
 import express from "express";
 import cors from "cors";
+import cookieParser from "cookie-parser";
 import { createExpressEndpoint } from "./api.js";
 import { createStreamRouter } from "./stream-endpoint.js";
+import authRoutes from "./auth/routes.js";
+import figmaRoutes from "./auth/figma-routes.js";
+import figmaApiRoutes from "./auth/figma-api.js";
+import projectsRoutes from "./auth/projects-routes.js";
+import githubRoutes from "./auth/github-routes.js";
+import vercelRoutes from "./auth/vercel-routes.js";
 import { logger } from "./utils/logger.js";
 
 const PORT = process.env.PORT || 3001;
@@ -28,10 +36,11 @@ const app = express();
 
 // Middleware
 app.use(cors({
-    origin: process.env.CORS_ORIGIN || "*",
+    origin: process.env.CORS_ORIGIN || ['http://localhost:3000', 'http://localhost:5173'],
     credentials: true
 }));
 app.use(express.json());
+app.use(cookieParser());
 
 // Health check
 app.get("/health", (req, res) => {
@@ -44,6 +53,20 @@ app.get("/api", (req, res) => {
         name: "Universal Conductor API",
         version: "1.0.0",
         endpoints: {
+            "POST /api/auth/signup": "Create new user account",
+            "POST /api/auth/login": "Sign in with email and password",
+            "POST /api/auth/logout": "Sign out current user",
+            "GET /api/auth/me": "Get current user profile",
+            "POST /api/auth/reset-password": "Request password reset email",
+            "POST /api/auth/update-password": "Update user password",
+            "PUT /api/auth/profile": "Update user profile",
+            "GET /api/auth/figma/login": "Initiate Figma OAuth connection (requires auth)",
+            "GET /api/auth/figma/callback": "Figma OAuth callback handler",
+            "GET /api/auth/figma/status": "Check Figma connection status (requires auth)",
+            "DELETE /api/auth/figma/disconnect": "Disconnect Figma account (requires auth)",
+            "GET /api/figma/frames/:fileKey": "Fetch frames from Figma file (requires auth + Figma connection)",
+            "GET /api/figma/file/:fileKey": "Fetch complete Figma file data (requires auth + Figma connection)",
+            "GET /api/figma/images/:fileKey": "Fetch image URLs for Figma nodes (requires auth + Figma connection)",
             "POST /api/generate": "Standard generation (returns when complete)",
             "GET /api/generate/stream": "SSE streaming generation with query params",
             "POST /api/generate/stream": "SSE streaming generation with body params",
@@ -67,6 +90,25 @@ app.get("/api", (req, res) => {
         }
     });
 });
+
+// Authentication routes
+app.use("/api/auth", authRoutes);
+
+// Figma OAuth routes
+app.use("/api/auth", figmaRoutes);
+
+// Figma API routes (file fetching)
+app.use("/api/figma", figmaApiRoutes);
+
+// Project management routes
+app.use("/api/projects", projectsRoutes);
+
+// GitHub OAuth routes + project push
+app.use("/api/auth", githubRoutes);
+app.use("/api/projects", githubRoutes);
+
+// Vercel deploy routes
+app.use("/api/projects", vercelRoutes);
 
 // Standard generation endpoint
 app.post("/api/generate", createExpressEndpoint());

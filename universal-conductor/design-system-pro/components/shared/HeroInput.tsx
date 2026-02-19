@@ -9,7 +9,7 @@ import FigmaImportModal from './FigmaImportModal';
 import { cn } from '../../lib/utils';
 
 interface HeroInputProps {
-  onGenerate: (prompt: string, figmaFrames?: string[]) => void;
+  onGenerate: (prompt: string, figmaData?: { frames: string[]; fileKey: string }) => void;
   placeholder?: string;
   className?: string;
   initialValue?: string;
@@ -24,6 +24,7 @@ const HeroInput: React.FC<HeroInputProps> = ({
   const [prompt, setPrompt] = useState(initialValue);
   const [isFigmaModalOpen, setIsFigmaModalOpen] = useState(false);
   const [selectedFrames, setSelectedFrames] = useState<string[]>([]);
+  const [figmaFileKey, setFigmaFileKey] = useState<string>('');
   const { addToast } = useToast();
   const { isAuthenticated } = useAuth();
   const navigate = useNavigate();
@@ -43,8 +44,8 @@ const HeroInput: React.FC<HeroInputProps> = ({
 
   const handleFigmaClick = () => {
     if (!isAuthenticated) {
-      navigate('/signup', { state: { initialPrompt: prompt } });
-      addToast('info', 'Authentication Required', 'Please sign in to import from Figma.');
+      navigate('/login', { state: { initialPrompt: prompt } });
+      addToast('info', 'Sign in required', 'Please sign in to import from Figma.');
       return;
     }
     setIsFigmaModalOpen(true);
@@ -52,16 +53,24 @@ const HeroInput: React.FC<HeroInputProps> = ({
 
   const handleGenerate = () => {
     if (!isAuthenticated) {
-      navigate('/signup', { state: { initialPrompt: prompt } });
+      navigate('/login', { state: { initialPrompt: prompt } });
       return;
     }
     if (prompt.trim() || selectedFrames.length > 0) {
-      onGenerate(prompt, selectedFrames);
+      const figmaData = selectedFrames.length > 0 && figmaFileKey
+        ? { frames: selectedFrames, fileKey: figmaFileKey }
+        : undefined;
+      onGenerate(prompt, figmaData);
     }
   };
 
   const removeFrame = (id: string) => {
     setSelectedFrames(prev => prev.filter(f => f !== id));
+  };
+
+  const handleFigmaFinalize = (frameIds: string[], fileKey: string) => {
+    setSelectedFrames(frameIds);
+    setFigmaFileKey(fileKey);
   };
 
   return (
@@ -126,10 +135,10 @@ const HeroInput: React.FC<HeroInputProps> = ({
         </div>
       </div>
 
-      <FigmaImportModal 
+      <FigmaImportModal
         isOpen={isFigmaModalOpen}
         onClose={() => setIsFigmaModalOpen(false)}
-        onFinalize={(ids) => setSelectedFrames(ids)}
+        onFinalize={handleFigmaFinalize}
         initialSelection={selectedFrames}
       />
     </div>

@@ -65,8 +65,16 @@ export class Logger {
         this.log(LogLevel.INFO, message);
     }
 
+    warn(message: string, err?: any) {
+        this.log(LogLevel.ERROR, `⚠️ ${message}`, err);
+    }
+
     error(message: string, err?: any) {
-        this.log(LogLevel.ERROR, message, err);
+        // Serialize Error objects properly (their properties are non-enumerable)
+        const data = err instanceof Error
+            ? { message: err.message, stack: err.stack }
+            : err;
+        this.log(LogLevel.ERROR, message, data);
     }
 
     success(message: string) {

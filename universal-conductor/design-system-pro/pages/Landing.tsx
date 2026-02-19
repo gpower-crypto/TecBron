@@ -65,25 +65,22 @@ const Landing: React.FC = () => {
       
       {/* Hero Section (Prompt View) */}
       <section className="min-h-[calc(100vh-64px)] flex flex-col items-center justify-center px-4 relative z-10 pb-20">
-        <div className="w-full max-w-4xl text-center mb-12 animate-in fade-in slide-in-from-bottom-4 duration-700">
+        <div className="w-full max-w-4xl text-center mb-12">
           <h1 className="text-4xl md:text-7xl font-black tracking-tight mb-4 bg-clip-text text-transparent bg-gradient-to-b from-foreground-primary to-foreground-primary/40">
             Build software with AI
           </h1>
-          <p className="text-foreground-secondary text-lg md:text-xl font-medium max-w-2xl mx-auto opacity-0 animate-in fade-in slide-in-from-bottom-2 duration-700 delay-300 fill-mode-forwards">
-            From Figma frames to production-ready React code in seconds. Engineering-first AI for modern builders.
-          </p>
         </div>
 
         {/* Hero Input Card */}
-        <div className="w-full max-w-2xl animate-in fade-in slide-in-from-bottom-8 duration-700 delay-500">
-          <HeroInput 
-            onGenerate={handleGenerate} 
+        <div className="w-full max-w-2xl">
+          <HeroInput
+            onGenerate={handleGenerate}
             initialValue={initialValue}
           />
         </div>
 
         {/* Example Pills */}
-        <div className="mt-8 flex flex-wrap justify-center gap-2 max-w-2xl animate-in fade-in duration-1000 delay-700">
+        <div className="mt-8 flex flex-wrap justify-center gap-2 max-w-2xl">
           {examples.map((ex, i) => (
             <button 
               key={i} 

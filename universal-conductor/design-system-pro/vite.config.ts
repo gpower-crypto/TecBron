@@ -8,6 +8,11 @@ export default defineConfig(({ mode }) => {
       server: {
         port: 3000,
         host: '0.0.0.0',
+        open: false,
+        watch: {
+          usePolling: true,
+          interval: 300,
+        },
       },
       plugins: [react()],
       define: {
