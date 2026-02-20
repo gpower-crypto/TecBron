@@ -200,6 +200,7 @@ const ProjectDetails: React.FC = () => {
   const [inputValue, setInputValue] = useState('');
   const [isFigmaModalOpen, setIsFigmaModalOpen] = useState(false);
   const [attachedFigmaFrames, setAttachedFigmaFrames] = useState<string[]>([]);
+  const [attachedFigmaFileKey, setAttachedFigmaFileKey] = useState<string | null>(null);
 
   // ── Code / file explorer ──
   const [fileTree, setFileTree] = useState<FileItem[]>([]);
@@ -400,7 +401,7 @@ const ProjectDetails: React.FC = () => {
   // ── Auto-send initial prompt from Home ──────────────────────────────────────
   // Fires once after the page finishes loading, using the prompt passed via
   // React Router navigate() state.
-  const { initialPrompt } = (location.state as { initialPrompt?: string }) ?? {};
+  const { initialPrompt, initialFigmaFileKey, initialFigmaFrameIds } = (location.state as { initialPrompt?: string; initialFigmaFileKey?: string; initialFigmaFrameIds?: string[] }) ?? {};
 
   // We use a ref-guarded effect so it only fires once even in strict mode.
   // navigate() is called AFTER triggerSend (inside the inner timeout) so that
@@ -411,13 +412,15 @@ const ProjectDetails: React.FC = () => {
     autoSentRef.current = true;
 
     const capturedPrompt = initialPrompt;
+    const capturedFigmaFileKey = initialFigmaFileKey;
+    const capturedFrames = initialFigmaFrameIds ?? [];
 
     // Small delay so the welcome message is visible before generation starts
     const t = setTimeout(() => {
       setInputValue(capturedPrompt);
       setTimeout(() => {
         setInputValue('');
-        triggerSend(capturedPrompt, []);
+        triggerSend(capturedPrompt, capturedFrames, capturedFigmaFileKey);
         // Clear router state AFTER sending so reload/back-nav can't re-trigger
         navigate(location.pathname, { replace: true, state: {} });
       }, 50);
@@ -794,7 +797,7 @@ const ProjectDetails: React.FC = () => {
 
   // ── Core send logic (shared by manual send + auto-send) ───────────────────
 
-  const triggerSend = useCallback(async (prompt: string, frames: string[]) => {
+  const triggerSend = useCallback(async (prompt: string, frames: string[], overrideFigmaFileKey?: string) => {
     if (!prompt && frames.length === 0) return;
 
     const userContent = frames.length > 0 ? `${prompt}\n[Figma: ${frames.length} frame(s) attached]` : prompt;
@@ -854,10 +857,15 @@ const ProjectDetails: React.FC = () => {
 
     // 6. Stream — sessionId = project UUID, server derives workspace path automatically
     await start(
-      { prompt, sessionId: id },
+      {
+        prompt,
+        sessionId: id,
+        ...((overrideFigmaFileKey || attachedFigmaFileKey) ? { figmaFileKey: overrideFigmaFileKey ?? attachedFigmaFileKey } : {}),
+        ...(frames.length > 0 ? { figmaFrameIds: frames } : {})
+      },
       (event) => handleSSEEvent(genMsgId, event)
     );
-  }, [id, start, handleSSEEvent, saveMessageToDB]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [id, start, handleSSEEvent, saveMessageToDB, attachedFigmaFileKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── Restore a previous generation version ────────────────────────────────────
 
@@ -966,6 +974,7 @@ const ProjectDetails: React.FC = () => {
     if (!prompt && frames.length === 0) return;
     setInputValue('');
     setAttachedFigmaFrames([]);
+    setAttachedFigmaFileKey(null);
     await triggerSend(prompt, frames);
   };
 
@@ -1528,7 +1537,7 @@ const ProjectDetails: React.FC = () => {
       <FigmaImportModal
         isOpen={isFigmaModalOpen}
         onClose={() => setIsFigmaModalOpen(false)}
-        onFinalize={ids => setAttachedFigmaFrames(ids)}
+        onFinalize={(ids, fileKey) => { setAttachedFigmaFrames(ids); setAttachedFigmaFileKey(fileKey); }}
         initialSelection={attachedFigmaFrames}
       />
     </div>

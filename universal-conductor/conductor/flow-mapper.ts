@@ -14,6 +14,7 @@ import * as fs from "fs";
 import * as path from "path";
 import { logger } from "./utils/logger.js";
 import type { SkeletonData } from "../context-layer/figma-modules/extractors/skeleton-extractor.js";
+import { ingestFigmaFile } from "./figma-ingester.js";
 
 const genAI = new GoogleGenerativeAI(process.env.GOOGLE_API_KEY || "");
 
@@ -65,28 +66,49 @@ export class FlowMapper {
 
     /**
      * Analyze skeleton and map flows
+     * @param figmaFrameIds - Optional list of frame node IDs selected by the user.
+     *                        When provided, only those frames are planned and built.
+     *                        When absent / empty, all frames in the file are used.
      */
     async analyze(
         fileKey: string,
-        userRequirements: any
+        userRequirements: any,
+        figmaFrameIds?: string[],
+        figmaToken?: string
     ): Promise<InternalPlan> {
         logger.action("Phase 1: Flow Mapping");
         console.log("─".repeat(50));
 
-        // Load skeleton.json (lean structure)
+        // Phase 0: ensure skeleton exists — ingest on-demand if not cached
         const cacheDir = path.resolve(process.cwd(), `context-layer/cache/figma-${fileKey}`);
         const skeletonPath = path.join(cacheDir, "skeleton.json");
 
         if (!fs.existsSync(skeletonPath)) {
-            throw new Error(`Skeleton not found. Run Phase 0 ingestion first.`);
+            logger.info(`Skeleton not cached — running Phase 0 ingestion for ${fileKey}...`);
+            await ingestFigmaFile(fileKey, figmaToken);
         }
 
         const skeleton: SkeletonData = JSON.parse(fs.readFileSync(skeletonPath, "utf-8"));
         logger.info(`Loaded skeleton: ${skeleton.name}`);
 
-        // Extract frame list
-        const frames = this.extractFrames(skeleton);
-        logger.info(`Found ${frames.length} frames`);
+        // Extract frame list — filter to user's selection when provided
+        const allFrames = this.extractFrames(skeleton);
+        const selectedSet = figmaFrameIds && figmaFrameIds.length > 0
+            ? new Set(figmaFrameIds)
+            : null;
+        const frames = selectedSet
+            ? allFrames.filter(f => selectedSet.has(f.id))
+            : allFrames;
+
+        if (selectedSet) {
+            logger.info(`Frame filter applied: ${frames.length} / ${allFrames.length} selected`);
+        } else {
+            logger.info(`Found ${frames.length} frames (no filter — building all)`);
+        }
+
+        if (frames.length === 0) {
+            throw new Error("No matching frames found. Check the selected frame IDs.");
+        }
 
         // Detect component reuse
         const components = this.detectComponents(skeleton);

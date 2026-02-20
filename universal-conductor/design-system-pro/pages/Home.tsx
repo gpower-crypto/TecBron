@@ -13,7 +13,7 @@ const Home: React.FC = () => {
   const [initialPrompt, setInitialPrompt] = useState('');
   const [isCreating, setIsCreating] = useState(false);
 
-  const handleGenerate = async (prompt: string) => {
+  const handleGenerate = async (prompt: string, figmaData?: { frames: string[]; fileKey: string }) => {
     if (isCreating) return;
     setIsCreating(true);
 
@@ -39,7 +39,10 @@ const Home: React.FC = () => {
       addToast('success', 'Project Created', 'Opening your workspace…');
 
       // Pass the initial prompt via route state so the workspace auto-sends it
-      navigate(`/project/${project.id}`, { state: { initialPrompt: prompt } });
+      navigate(`/project/${project.id}`, { state: {
+        initialPrompt: prompt,
+        ...(figmaData ? { initialFigmaFileKey: figmaData.fileKey, initialFigmaFrameIds: figmaData.frames } : {})
+      } });
     } catch (err) {
       console.error('Create project failed:', err);
       addToast('error', 'Could not create project', 'Check that the server is running and try again.');

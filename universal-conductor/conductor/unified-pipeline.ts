@@ -26,6 +26,8 @@ export interface UnifiedRequest {
     prompt?: string;
     figmaFileKey?: string;
     figmaNodeId?: string;
+    figmaFrameIds?: string[];   // Selected frame node IDs — empty / absent means build all frames
+    figmaToken?: string;        // User's Figma OAuth token (for on-demand ingestion)
 
     // Options
     forcePipeline?: "quick" | "full"; // Override router decision
@@ -87,7 +89,11 @@ export class UnifiedPipeline {
             // Step 1: Route decision
             // Rule 0: If a workspace already exists for this session, always use QUICK.
             // Follow-up edits should never go through the full architect/planner/orchestrator flow.
-            const workspacesRoot = path.join(process.cwd(), "workspaces");
+            // IMPORTANT: Must use the same WORKSPACES_DIR env var as QuickBuilder + Orchestrator,
+            // otherwise on Railway (WORKSPACES_DIR=/projects) the check always misses.
+            const workspacesRoot = process.env.WORKSPACES_DIR
+                ? path.resolve(process.env.WORKSPACES_DIR)
+                : path.join(process.cwd(), "workspaces");
             const existingWorkspace = request.sessionId
                 && fs.existsSync(path.join(workspacesRoot, request.sessionId));
 
@@ -109,6 +115,12 @@ export class UnifiedPipeline {
 
             // Step 2: Execute appropriate pipeline
             let result: UnifiedResult;
+
+            // Full pipeline requires a Figma file key — downgrade to quick if missing
+            if (routeDecision.pipeline === "full" && !request.figmaFileKey) {
+                logger.info("⚠️  FULL pipeline selected but no Figma file key provided → falling back to QUICK");
+                routeDecision.pipeline = "quick";
+            }
 
             if (routeDecision.pipeline === "chat") {
                 result = await this.executeChatPipeline(request, routeDecision);
@@ -271,7 +283,7 @@ Keep responses concise and natural. No bullet-point dumps unless asked. Be warm,
             const userRequirements = request.userRequirements || this.getDefaultRequirements(request.prompt);
 
             const mapper = new FlowMapper();
-            const internalPlan = await mapper.analyze(fileKey, userRequirements);
+            const internalPlan = await mapper.analyze(fileKey, userRequirements, request.figmaFrameIds, request.figmaToken);
 
             // Emit plan to frontend if callback provided
             if (request.onPlanReady) {
@@ -300,17 +312,30 @@ Keep responses concise and natural. No bullet-point dumps unless asked. Be warm,
             // Phase 2: Orchestration (Build Execution)
             logger.info("\n🔨 Phase 2: Build Orchestration");
 
-            const orchestrator = new Orchestrator(fileKey, request.sessionId);
+            const orchestrator = new Orchestrator(fileKey, request.sessionId, request.figmaToken, request.onFileGenerated, request.signal);
             await orchestrator.execute();
+
+            // Read all generated files back into Sandpack format — same as QuickBuilder does.
+            // This enables: Sandpack preview, Supabase generations storage, version history, GitHub auto-sync.
+            const sandpackFiles = orchestrator.getSandpackFiles();
+
+            // Derive filesCreated from sandpackFiles — same shape as QuickBuilder.scanCreatedFiles().
+            // Frontend gates ALL post-generation work (DB save, version history, status update, toast)
+            // on filesCreated.length > 0, so this MUST be populated.
+            const filesCreated = Object.keys(sandpackFiles)
+                .filter(k => k.startsWith('/src/') && (k.endsWith('.tsx') || k.endsWith('.ts')))
+                .map(k => k.slice(1)); // strip leading '/' → "src/pages/Login.tsx"
 
             return {
                 success: true,
                 pipeline: "full",
-                outputDir: orchestrator['outputDir'], // Access private property for result
+                outputDir: orchestrator.getOutputDir(),
                 duration: 0, // Will be set by caller
                 metadata: {
                     routeDecision,
-                    flows: internalPlan.flows.map((f: any) => f.name)
+                    flows: internalPlan.flows.map((f: any) => f.name),
+                    filesCreated,
+                    sandpackFiles
                 }
             };
 

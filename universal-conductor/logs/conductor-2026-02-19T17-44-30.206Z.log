@@ -1,0 +1,21 @@
+[2026-02-19T17:44:30.663Z] [SUCCESS] 🚀 Universal Conductor API running on port 3001
+[2026-02-19T17:44:30.668Z] [INFO]    Health: http://localhost:3001/health
+[2026-02-19T17:44:30.669Z] [INFO]    API Info: http://localhost:3001/api
+[2026-02-19T17:44:30.669Z] [INFO]    Generate: POST http://localhost:3001/api/generate
+[2026-02-19T17:44:30.670Z] [INFO]    Stream: GET http://localhost:3001/api/generate/stream?prompt=...
+[2026-02-19T17:44:49.332Z] [INFO] 📡 SSE Stream (POST) started: sessionId=43f0eee6-f648-47fc-83c5-9d60eea80d8b
+[2026-02-19T17:44:49.339Z] [ACTION] 🚀 Universal Conductor: Unified Pipeline
+[2026-02-19T17:44:49.360Z] [ACTION] 🧭 Pipeline Router: Analyzing Request
+[2026-02-19T17:45:00.726Z] [INFO] Complexity: medium | Confidence: 80%
+[2026-02-19T17:45:00.731Z] [INFO] → Using FULL pipeline
+[2026-02-19T17:45:00.732Z] [INFO] 
+📍 Route Decision: FULL Pipeline
+[2026-02-19T17:45:00.736Z] [INFO]    Reason: The request to generate UI for 'these figma frames' (plural) suggests a scope beyond a single component or simple page. It implies translating a potentially complex visual design, likely involving multiple interconnected UI elements or screens, which would require planning for structure, component reusability, and visual fidelity across frames. This aligns with the 'Multiple interconnected features' aspect of the FULL Pipeline, even if explicit routing or state management isn't mentioned.
+[2026-02-19T17:45:00.738Z] [INFO]    Confidence: 80%
+
+[2026-02-19T17:45:00.740Z] [ACTION] 🏗️ Executing Full Pipeline (Architect → Planner → Orchestrator)
+[2026-02-19T17:45:00.759Z] [ERROR] ❌ Pipeline Failed
+{
+  "message": "Full pipeline requires Figma file key",
+  "stack": "Error: Full pipeline requires Figma file key\n    at UnifiedPipeline.executeFullPipeline (C:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\unified-pipeline.ts:267:19)\n    at UnifiedPipeline.execute (C:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\unified-pipeline.ts:124:37)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at ConductorAPI.generate (C:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\api.ts:110:28)\n    at <anonymous> (C:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\stream-endpoint.ts:216:13)"
+}

@@ -1,0 +1,39 @@
+[2026-02-19T17:46:15.369Z] [SUCCESS] 🚀 Universal Conductor API running on port 3001
+[2026-02-19T17:46:15.371Z] [INFO]    Health: http://localhost:3001/health
+[2026-02-19T17:46:15.372Z] [INFO]    API Info: http://localhost:3001/api
+[2026-02-19T17:46:15.373Z] [INFO]    Generate: POST http://localhost:3001/api/generate
+[2026-02-19T17:46:15.373Z] [INFO]    Stream: GET http://localhost:3001/api/generate/stream?prompt=...
+[2026-02-19T17:56:33.486Z] [INFO] 📡 SSE Stream (POST) started: sessionId=f5559d63-a1ff-4f2c-9c49-4c7a3f977298
+[2026-02-19T17:56:33.543Z] [ACTION] 🚀 Universal Conductor: Unified Pipeline
+[2026-02-19T17:56:33.551Z] [ERROR] ⚠️ ⚠️ Both prompt and Figma file provided. Using Figma file.
+[2026-02-19T17:56:33.553Z] [ACTION] 🧭 Pipeline Router: Analyzing Request
+[2026-02-19T17:56:33.555Z] [INFO] ✓ Figma file detected → Full Pipeline
+[2026-02-19T17:56:33.557Z] [INFO] 
+📍 Route Decision: FULL Pipeline
+[2026-02-19T17:56:33.560Z] [INFO]    Reason: Figma file requires full architect/planner/orchestrator flow
+[2026-02-19T17:56:33.563Z] [INFO]    Confidence: 100%
+
+[2026-02-19T17:56:33.564Z] [ACTION] 🏗️ Executing Full Pipeline (Architect → Planner → Orchestrator)
+[2026-02-19T17:56:33.566Z] [INFO] 
+📊 Phase 1: Flow Mapping (Architect)
+[2026-02-19T17:56:33.569Z] [ACTION] Phase 1: Flow Mapping
+[2026-02-19T17:56:33.572Z] [INFO] Loaded skeleton: Fashion E-commerce Website (Community)
+[2026-02-19T17:56:33.578Z] [INFO] Frame filter applied: 3 / 16 selected
+[2026-02-19T17:56:33.582Z] [INFO] Detected 2 reusable components
+[2026-02-19T17:56:33.585Z] [INFO] Analyzing flows with LLM...
+[2026-02-19T17:56:54.650Z] [SUCCESS] Mapped 3 flows
+[2026-02-19T17:56:54.653Z] [INFO] Build order: foundation → core_pages → search
+[2026-02-19T17:56:54.660Z] [SUCCESS] Saved internal plan: c:\Users\Mohan Krishna\.gemini\antigravity\scratch\universal-conductor\output\internal_plan_mpUju8jQNgo3YvulsV63mR.json
+[2026-02-19T17:56:54.662Z] [INFO] 
+📝 Phase 1.5: Writing User Plan
+[2026-02-19T17:56:54.665Z] [ACTION] Phase 1.5: Generating Agentic User Plan
+[2026-02-19T17:56:54.695Z] [ERROR] Full pipeline execution failed
+{
+  "message": "Cannot read properties of undefined (reading 'frontend')",
+  "stack": "TypeError: Cannot read properties of undefined (reading 'frontend')\n    at PlanWriter.generate (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\plan-writer.ts:50:94)\n    at UnifiedPipeline.executeFullPipeline (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\unified-pipeline.ts:305:26)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at UnifiedPipeline.execute (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\unified-pipeline.ts:130:26)\n    at ConductorAPI.generate (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\api.ts:110:28)\n    at <anonymous> (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\stream-endpoint.ts:216:13)"
+}
+[2026-02-19T17:56:54.697Z] [ERROR] ❌ Pipeline Failed
+{
+  "message": "Cannot read properties of undefined (reading 'frontend')",
+  "stack": "TypeError: Cannot read properties of undefined (reading 'frontend')\n    at PlanWriter.generate (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\plan-writer.ts:50:94)\n    at UnifiedPipeline.executeFullPipeline (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\unified-pipeline.ts:305:26)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at UnifiedPipeline.execute (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\unified-pipeline.ts:130:26)\n    at ConductorAPI.generate (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\api.ts:110:28)\n    at <anonymous> (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\stream-endpoint.ts:216:13)"
+}

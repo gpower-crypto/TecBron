@@ -47,7 +47,7 @@ Target Audience: A pragmatic developer ("vibe coder") who wants to see the roadm
 
 STRUCTURE:
 1. **Executive Summary**: 1-2 sentences on what we are building.
-2. **Architecture Overview**: Brief bullet points on the stack (${userRequirements.techStack.frontend.framework}) and key technical decisions.
+2. **Architecture Overview**: Brief bullet points on the stack (${userRequirements.techStack?.frontend?.framework ?? userRequirements.stack?.frontend ?? "React + TypeScript + Tailwind CSS"}) and key technical decisions.
 3. **Phased Build Roadmap**: Group the flows by phase. For each phase:
    - Clear Heading (e.g., "Phase 1: Foundation")
    - Bullet points of what will be built and *why* (value/function).

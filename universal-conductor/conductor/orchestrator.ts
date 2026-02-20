@@ -51,6 +51,11 @@ interface BuildRegistry {
     routes: { path: string; componentId: string; flow: string; status: "STUB" | "ACTIVE" }[];
 }
 
+// Resolve workspace root — mirrors QuickBuilder so full-pipeline output lands in the same dir
+const WORKSPACES_DIR = process.env.WORKSPACES_DIR
+    ? path.resolve(process.env.WORKSPACES_DIR)
+    : path.resolve(process.cwd(), 'workspaces');
+
 export class Orchestrator {
     private fileKey: string;
     private plan: InternalPlan;
@@ -58,25 +63,41 @@ export class Orchestrator {
     private registry: BuildRegistry;
     private registryPath: string;
     private agent: EngineAgent;
-    private figmaApiKey: string;
+    private figmaAuthHeader: Record<string, string>;
 
-    constructor(fileKey: string, outputDir?: string) {
+    private onFileGenerated?: (file: { path: string; content: string }) => void;
+    private signal?: AbortSignal;
+
+    /**
+     * @param fileKey          Figma file key
+     * @param sessionId        Supabase project UUID → workspace folder (mirrors QuickBuilder)
+     * @param figmaToken       User OAuth token; falls back to FIGMA_API_KEY env var
+     * @param onFileGenerated  SSE callback — called for every file written (same as quick pipeline)
+     * @param signal           AbortSignal — allows Stop button to cancel mid-build
+     */
+    constructor(
+        fileKey: string,
+        sessionId?: string,
+        figmaToken?: string,
+        onFileGenerated?: (file: { path: string; content: string }) => void,
+        signal?: AbortSignal
+    ) {
         this.fileKey = fileKey;
 
-        // Load Internal Plan from default output directory
-        const defaultOutputDir = path.resolve(process.cwd(), "output");
-        const planPath = path.join(defaultOutputDir, `internal_plan_${fileKey}.json`);
+        // Load Internal Plan
+        const planDir = path.resolve(process.cwd(), "output");
+        const planPath = path.join(planDir, `internal_plan_${fileKey}.json`);
         if (!fs.existsSync(planPath)) {
             throw new Error(`Internal Plan not found at ${planPath}. Run 'conductor plan' first.`);
         }
         this.plan = JSON.parse(fs.readFileSync(planPath, "utf-8"));
 
-        // If no custom output directory provided, create a versioned one for the build
-        if (!outputDir) {
-            const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, -5);
-            this.outputDir = path.resolve(process.cwd(), `output-${timestamp}`);
+        // Output directory — use workspaces/{sessionId} to mirror QuickBuilder
+        if (sessionId) {
+            this.outputDir = path.join(WORKSPACES_DIR, sessionId);
         } else {
-            this.outputDir = path.resolve(process.cwd(), outputDir);
+            const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, -5);
+            this.outputDir = path.join(WORKSPACES_DIR, `figma-${timestamp}`);
         }
         this.registryPath = path.join(this.outputDir, `.build-registry-${fileKey}.json`);
 
@@ -86,11 +107,25 @@ export class Orchestrator {
         // Initialize Engine
         this.agent = new EngineAgent(this.outputDir);
 
-        // Figma API Key for Deep Fetches (Librarian role)
-        this.figmaApiKey = process.env.FIGMA_API_KEY || "";
-        if (!this.figmaApiKey) {
-            throw new Error("FIGMA_API_KEY not found in environment");
+        // Figma auth: prefer OAuth token, fall back to Personal Access Token
+        if (figmaToken) {
+            this.figmaAuthHeader = { "Authorization": `Bearer ${figmaToken}` };
+        } else {
+            const pat = process.env.FIGMA_API_KEY || "";
+            if (!pat) {
+                throw new Error(
+                    "No Figma credentials available. " +
+                    "Connect Figma OAuth in Settings, or set FIGMA_API_KEY in .env."
+                );
+            }
+            this.figmaAuthHeader = { "X-Figma-Token": pat };
         }
+
+        // SSE file streaming callback — same pattern as QuickBuilder
+        this.onFileGenerated = onFileGenerated;
+
+        // Abort signal — same pattern as QuickBuilder (checked between major steps)
+        this.signal = signal;
     }
 
     async execute() {
@@ -101,11 +136,21 @@ export class Orchestrator {
         // Phase 3: Foundation (Implicit first step)
         await this.ensureFoundation();
 
+        // Abort check after potentially long foundation setup
+        if (this.signal?.aborted) {
+            throw new DOMException("Generation aborted by user", "AbortError");
+        }
+
         // Phase 3.5: Setup Routing Shell
         await this.setupRouting();
 
         // Phase 4: Iterative Build Loop
         for (const flowId of this.plan.buildOrder) {
+            // Check abort before each flow
+            if (this.signal?.aborted) {
+                throw new DOMException("Generation aborted by user", "AbortError");
+            }
+
             const flow = this.plan.flows.find(f => f.id === flowId);
             if (!flow) continue;
 
@@ -118,6 +163,11 @@ export class Orchestrator {
 
             // Build each frame in the flow
             for (let i = 0; i < flow.frames.length; i++) {
+                // Check abort before each frame
+                if (this.signal?.aborted) {
+                    throw new DOMException("Generation aborted by user", "AbortError");
+                }
+
                 const frameName = flow.frames[i];
                 const frameId = flow.frameIds[i];
 
@@ -349,7 +399,7 @@ export class Orchestrator {
             }
         `;
 
-        const result = await this.agent.run(prompt, { fileKey: this.fileKey });
+        const result = await this.agent.run(prompt, { fileKey: this.fileKey, onFileGenerated: this.onFileGenerated });
 
         if (!result) {
             logger.error("❌ Agent returned empty result during deduction (likely API Rate Limit)");
@@ -389,7 +439,8 @@ export class Orchestrator {
 
         logger.info(`     [Primitive] Installing ${name}...`);
         await this.agent.run(`Install shadcn component: ${name}`, {
-            tools: ["install_shadcn_component"]
+            tools: ["install_shadcn_component"],
+            onFileGenerated: this.onFileGenerated
         });
 
         this.registry.components[id] = {
@@ -417,7 +468,7 @@ export class Orchestrator {
             3. Call finish_task with metadata.
         `;
 
-        await this.agent.run(prompt, { fileKey: this.fileKey });
+        await this.agent.run(prompt, { fileKey: this.fileKey, onFileGenerated: this.onFileGenerated });
 
         // Registry update will eventually be driven by finish_task result.
         // For now, we manually update to keep progress moving.
@@ -443,7 +494,7 @@ export class Orchestrator {
             3. Call finish_task with metadata.
         `;
 
-        await this.agent.run(prompt, { fileKey: this.fileKey });
+        await this.agent.run(prompt, { fileKey: this.fileKey, onFileGenerated: this.onFileGenerated });
 
         const routePath = `/${frameName.toLowerCase().replace(/\s+/g, '-')}`;
         this.registry.pages[frameId] = {
@@ -479,7 +530,7 @@ export class Orchestrator {
 
         // Fetch from API
         const response = await fetch(`${FIGMA_API_BASE}/files/${this.fileKey}/nodes?ids=${nodeId}`, {
-            headers: { "X-Figma-Token": this.figmaApiKey }
+            headers: this.figmaAuthHeader
         });
 
         if (!response.ok) {
@@ -496,6 +547,75 @@ export class Orchestrator {
         fs.writeFileSync(cachePath, JSON.stringify(simplified, null, 2));
 
         return simplified;
+    }
+
+    /**
+     * Format all generated workspace files for Sandpack in-browser preview.
+     * Identical logic to QuickBuilder.formatForSandpack() — reads disk → builds { [path]: { code } } map.
+     * Called by unified-pipeline after execute() so the complete SSE event carries sandpackFiles.
+     */
+    public getOutputDir(): string {
+        return this.outputDir;
+    }
+
+    public getSandpackFiles(): Record<string, { code: string; hidden?: boolean }> {
+        const files: Record<string, { code: string; hidden?: boolean }> = {};
+
+        // Config files at the workspace root
+        const configFiles = [
+            { diskPath: "package.json",          sandpackPath: "/package.json" },
+            { diskPath: "index.html",            sandpackPath: "/index.html" },
+            { diskPath: "vite.config.ts",        sandpackPath: "/vite.config.ts",        hidden: true },
+            { diskPath: "tsconfig.json",         sandpackPath: "/tsconfig.json",         hidden: true },
+            { diskPath: "tsconfig.node.json",    sandpackPath: "/tsconfig.node.json",    hidden: true },
+            { diskPath: "tsconfig.app.json",     sandpackPath: "/tsconfig.app.json",     hidden: true },
+            { diskPath: "tailwind.config.js",    sandpackPath: "/tailwind.config.js",    hidden: true },
+            { diskPath: "postcss.config.js",     sandpackPath: "/postcss.config.js",     hidden: true }
+        ];
+
+        for (const config of configFiles) {
+            const filePath = path.join(this.outputDir, config.diskPath);
+            if (fs.existsSync(filePath)) {
+                files[config.sandpackPath] = {
+                    code: fs.readFileSync(filePath, "utf-8"),
+                    hidden: config.hidden
+                };
+            }
+        }
+
+        // All src/ files
+        const srcDir = path.join(this.outputDir, "src");
+        if (fs.existsSync(srcDir)) {
+            this.addDirectoryToSandpack(srcDir, "/src", files);
+        }
+
+        return files;
+    }
+
+    private addDirectoryToSandpack(
+        dir: string,
+        sandpackPath: string,
+        files: Record<string, { code: string; hidden?: boolean }>
+    ): void {
+        const webExtensions = [".ts", ".tsx", ".js", ".jsx", ".css", ".json", ".svg", ".html"];
+
+        for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+            const fullPath = path.join(dir, entry.name);
+            const entryPath = `${sandpackPath}/${entry.name}`;
+
+            if (entry.isDirectory()) {
+                this.addDirectoryToSandpack(fullPath, entryPath, files);
+            } else if (entry.isFile() && webExtensions.includes(path.extname(entry.name).toLowerCase())) {
+                const isHidden = entry.name.startsWith(".") ||
+                    entryPath.includes("/lib/") ||
+                    entryPath.includes("/components/ui/");
+
+                files[entryPath] = {
+                    code: fs.readFileSync(fullPath, "utf-8"),
+                    hidden: isHidden
+                };
+            }
+        }
     }
 
     private loadRegistry(): BuildRegistry {
@@ -523,10 +643,10 @@ export class Orchestrator {
         logger.info("🔗 Phase 3.5: Setting up Routing Shell...");
         await this.agent.run(`
             Create 'src/App.tsx' with an initial React Router shell.
-            - Import { BrowserRouter, Routes, Route } from 'react-router-dom'.
+            - Import { Routes, Route } from 'react-router-dom' (do NOT import BrowserRouter — main.tsx already wraps the app in one).
             - Create a placeholder Home route at '/'.
             - Export App as default.
-        `, { fileKey: this.fileKey });
+        `, { fileKey: this.fileKey, onFileGenerated: this.onFileGenerated });
 
         this.registry.completedFlows.push("routing_setup");
         this.saveRegistry();
@@ -539,7 +659,7 @@ export class Orchestrator {
             Update 'src/App.tsx' to include a new route:
             1. Import '${frameName}Page' from './pages/${frameName}'.
             2. Add <Route path="${routePath}" element={<${frameName}Page />} /> inside <Routes>.
-        `, { fileKey: this.fileKey });
+        `, { fileKey: this.fileKey, onFileGenerated: this.onFileGenerated });
     }
 
     /**
@@ -571,19 +691,22 @@ export class Orchestrator {
             })
             .join('\n');
 
-        // Generate complete App.tsx
+        // First page becomes the default "/" route (no hardcoded name assumption)
+        const firstPage = pages[0];
+        const defaultComponent = firstPage.name.replace(/[^a-zA-Z0-9]/g, '');
+        const defaultRoute = `        <Route path="/" element={<${defaultComponent} />} />`;
+
+        // Generate App.tsx — NO BrowserRouter here; main.tsx already wraps the app in one
         const appContent = `import React from "react";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { Routes, Route } from "react-router-dom";
 ${imports}
 
 const App = () => {
   return (
-    <BrowserRouter>
-      <Routes>
-        <Route path="/" element={<Landing />} />
+    <Routes>
+${defaultRoute}
 ${routes}
-      </Routes>
-    </BrowserRouter>
+    </Routes>
   );
 };
 
@@ -593,6 +716,10 @@ export default App;
         // Write App.tsx
         const appPath = path.join(this.outputDir, 'src/App.tsx');
         fs.writeFileSync(appPath, appContent);
+
+        // Emit to SSE stream so frontend code panel updates (same as write_file tool does for agent calls).
+        // Use leading slash to match the format write_file tool emits: '/src/App.tsx'
+        this.onFileGenerated?.({ path: '/src/App.tsx', content: appContent });
 
         logger.success(`✅ Wired ${pages.length} routes in App.tsx`);
     }

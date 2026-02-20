@@ -10,6 +10,7 @@ import { requireAuth } from "./middleware.js";
 import { getFigmaToken } from "./figma-routes.js";
 import { FigmaService } from "../../context-layer/figma-modules/services/figma.js";
 import { simplifyRawFigmaObject, layoutOnly } from "../../context-layer/figma-modules/extractors/index.js";
+import { ingestFigmaFile } from "../figma-ingester.js";
 import fs from "fs";
 import path from "path";
 
@@ -121,6 +122,13 @@ router.get('/frames/:fileKey', requireAuth, getFigmaToken, async (req: Request, 
 
         // Cache the result
         fs.writeFileSync(cachePath, JSON.stringify(result, null, 2));
+
+        // Kick off full depth-3 ingestion in the background so the skeleton
+        // is ready by the time the user picks frames and hits "Build".
+        // Non-blocking — modal response is returned immediately.
+        ingestFigmaFile(fileKey, figmaToken).catch((err) => {
+            console.warn(`[Figma API] Background ingestion failed for ${fileKey}:`, err.message);
+        });
 
         res.json(result);
 

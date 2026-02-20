@@ -156,10 +156,12 @@ export class QuickBuilder {
 
             if (fs.existsSync(sharedNodeModules)) {
                 logger.info("  Linking to shared node_modules...");
-                if (process.platform === 'win32') {
-                    execSync(`mklink /J "${targetNodeModules}" "${sharedNodeModules}"`, { stdio: 'pipe' });
-                } else {
-                    fs.symlinkSync(sharedNodeModules, targetNodeModules, 'dir');
+                if (!fs.existsSync(targetNodeModules)) {
+                    if (process.platform === 'win32') {
+                        execSync(`mklink /J "${targetNodeModules}" "${sharedNodeModules}"`, { stdio: 'pipe' });
+                    } else {
+                        fs.symlinkSync(sharedNodeModules, targetNodeModules, 'dir');
+                    }
                 }
             } else {
                 logger.info("  Installing dependencies (first time setup)...");

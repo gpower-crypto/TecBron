@@ -17,6 +17,8 @@ export interface APIGenerateRequest {
     prompt?: string;
     figmaFileKey?: string;
     figmaNodeId?: string;
+    figmaFrameIds?: string[];   // Selected frame node IDs (empty / absent = build all frames)
+    figmaToken?: string;        // User's Figma OAuth token for on-demand ingestion
 
     // Options
     forcePipeline?: "quick" | "full";
@@ -95,6 +97,8 @@ export class ConductorAPI {
                 prompt: request.prompt,
                 figmaFileKey: request.figmaFileKey,
                 figmaNodeId: request.figmaNodeId,
+                figmaFrameIds: request.figmaFrameIds,
+                figmaToken: request.figmaToken,
                 forcePipeline: request.forcePipeline,
                 userRequirements: request.userRequirements,
                 sessionId: request.sessionId,

@@ -75,6 +75,7 @@ export interface GenerateOptions {
   prompt?: string;
   sessionId?: string;
   figmaFileKey?: string;
+  figmaFrameIds?: string[];   // Selected frame node IDs to build (empty = build all)
   forcePipeline?: 'quick' | 'full';
 }
 

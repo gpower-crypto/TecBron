@@ -1,0 +1,86 @@
+{
+  "flows": [
+    {
+      "id": "foundation",
+      "name": "Foundation & Core Layout",
+      "frames": [
+        "Header Component",
+        "Footer Component",
+        "Navigation Menu State"
+      ],
+      "frameIds": [
+        "4:69",
+        "4:595",
+        "6:368"
+      ],
+      "buildPriority": 1,
+      "dependencies": [],
+      "provides": [
+        "App shell/layout",
+        "Global navigation structure",
+        "Reusable header and footer",
+        "Core design system tokens (colors, typography)"
+      ]
+    },
+    {
+      "id": "core_pages",
+      "name": "Core Pages & Discovery",
+      "frames": [
+        "Landing",
+        "About",
+        "Blog",
+        "Stores"
+      ],
+      "frameIds": [
+        "4:181",
+        "6:726",
+        "10:1163",
+        "10:906"
+      ],
+      "buildPriority": 2,
+      "dependencies": [
+        "foundation"
+      ],
+      "provides": [
+        "Main user entry point (homepage)",
+        "Static content pages",
+        "Brand and company information"
+      ]
+    },
+    {
+      "id": "search",
+      "name": "Search Functionality",
+      "frames": [
+        "Search"
+      ],
+      "frameIds": [
+        "6:552"
+      ],
+      "buildPriority": 3,
+      "dependencies": [
+        "foundation"
+      ],
+      "provides": [
+        "User-initiated search interface",
+        "Search results display logic"
+      ]
+    }
+  ],
+  "buildOrder": [
+    "foundation",
+    "core_pages",
+    "search"
+  ],
+  "explicitComponents": [
+    {
+      "name": "Header",
+      "id": "4:69",
+      "usedInFrames": 8
+    },
+    {
+      "name": "Footer",
+      "id": "4:595",
+      "usedInFrames": 6
+    }
+  ]
+}

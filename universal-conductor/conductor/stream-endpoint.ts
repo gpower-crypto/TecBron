@@ -166,7 +166,7 @@ export function createStreamRouter(): Router {
         res.setHeader("Connection", "keep-alive");
         res.setHeader("X-Accel-Buffering", "no");
 
-        const { prompt, sessionId, figmaFileKey, forcePipeline, userRequirements } = req.body;
+        const { prompt, sessionId, figmaFileKey, figmaFrameIds, forcePipeline, userRequirements } = req.body;
 
         if (!prompt && !figmaFileKey) {
             sendEvent(res, {
@@ -178,6 +178,22 @@ export function createStreamRouter(): Router {
         }
 
         logger.info(`📡 SSE Stream (POST) started: sessionId=${sessionId}`);
+
+        // Resolve the user's Figma OAuth token so the full pipeline can ingest
+        // any Figma file on-demand without requiring a manual CLI pre-step.
+        let figmaToken: string | undefined;
+        if (figmaFileKey && req.user) {
+            try {
+                const { data } = await supabase
+                    .from("profiles")
+                    .select("figma_token")
+                    .eq("id", req.user.id)
+                    .single();
+                figmaToken = data?.figma_token ?? undefined;
+            } catch {
+                // Non-fatal — pipeline falls back to FIGMA_API_KEY env var
+            }
+        }
 
         // Same fix as GET handler: use res.on('close') not req.on('close').
         const backendAbort = new AbortController();
@@ -200,6 +216,8 @@ export function createStreamRouter(): Router {
             await api.generate({
                 prompt,
                 figmaFileKey,
+                figmaFrameIds,
+                figmaToken,
                 forcePipeline,
                 sessionId,
                 userRequirements,
