@@ -8,44 +8,66 @@
  *   1. OAuth token passed from the logged-in user (preferred)
  *   2. FIGMA_API_KEY env var (Personal Access Token — server fallback)
  *
- * Cache: context-layer/cache/figma-{fileKey}/
- *   - skeleton.json            ← lean structure for planning
- *   - full-simplified-data.json
- *   - styles.json              ← design tokens
- *   - nodes/                   ← deep per-frame data (populated later)
+ * Cache Strategy (Zero filesystem bloat):
+ *   - In-memory: Map cache for same-request optimization (fast, ephemeral)
+ *   - Database: figma_cache table with 24-hour TTL (persistent, auto-cleanup)
+ *   - NO filesystem cache (avoids accumulation, Vercel compatible)
  *
- * The skeleton is treated as a permanent cache (no TTL).
- * If you need to refresh, delete context-layer/cache/figma-{fileKey}/.
+ * Cache contents:
+ *   - skeleton (lean structure for planning)
+ *   - styles (design tokens)
+ *   - Frame data cached separately by orchestrator
  */
 
 import { FigmaService } from "../context-layer/figma-modules/services/figma.js";
 import { simplifyRawFigmaObject, allExtractors } from "../context-layer/figma-modules/extractors/index.js";
 import { extractDesignTokens } from "../context-layer/figma-modules/extractors/design-tokens.js";
 import { simplifiedToSkeleton } from "../context-layer/figma-modules/extractors/skeleton-extractor.js";
-import fs from "fs";
-import path from "path";
+import { FigmaCacheService } from "./auth/figma-cache-service.js";
 import { logger } from "./utils/logger.js";
+
+const cacheService = new FigmaCacheService();
+
+// In-memory cache for same-request optimization (ephemeral)
+const memoryCache = new Map<string, { skeleton: any; styles: any; timestamp: number }>();
+const MEMORY_CACHE_TTL = 5 * 60 * 1000; // 5 minutes
 
 /**
  * Ensure the skeleton cache exists for a Figma file.
  * If it already exists, returns immediately (cache hit).
- * Otherwise, fetches the file and writes all cache artefacts.
+ * Otherwise, fetches the file and caches to database.
  *
  * @param fileKey   Figma file key (from the URL / user input)
+ * @param projectId  Supabase project UUID (for database cache)
  * @param figmaToken  User's OAuth token if available; falls back to FIGMA_API_KEY
- * @returns Absolute path to skeleton.json
+ * @returns Skeleton data object (NOT a file path)
  */
 export async function ingestFigmaFile(
     fileKey: string,
+    projectId?: string,
     figmaToken?: string
-): Promise<string> {
-    const cacheDir = path.resolve(process.cwd(), `context-layer/cache/figma-${fileKey}`);
-    const skeletonPath = path.join(cacheDir, "skeleton.json");
+): Promise<any> {
+    // ── In-memory cache hit (fastest) ────────────────────────────────────────
+    const cacheKey = `${projectId || 'default'}-${fileKey}`;
+    const cached = memoryCache.get(cacheKey);
+    if (cached && Date.now() - cached.timestamp < MEMORY_CACHE_TTL) {
+        logger.info(`[Ingester] Skeleton cache hit (memory) for ${fileKey}`);
+        return cached.skeleton;
+    }
 
-    // ── Cache hit ────────────────────────────────────────────────────────────
-    if (fs.existsSync(skeletonPath)) {
-        logger.info(`[Ingester] Skeleton cache hit for ${fileKey} — skipping fetch`);
-        return skeletonPath;
+    // ── Database cache hit ───────────────────────────────────────────────────
+    if (projectId) {
+        const cachedSkeleton = await cacheService.get(projectId, fileKey, 'skeleton');
+        if (cachedSkeleton) {
+            logger.info(`[Ingester] Skeleton cache hit (database) for ${fileKey}`);
+            // Store in memory for subsequent requests
+            memoryCache.set(cacheKey, {
+                skeleton: cachedSkeleton,
+                styles: await cacheService.get(projectId, fileKey, 'styles'),
+                timestamp: Date.now()
+            });
+            return cachedSkeleton;
+        }
     }
 
     // ── Auth resolution ───────────────────────────────────────────────────────
@@ -67,32 +89,34 @@ export async function ingestFigmaFile(
         useOAuth
     });
 
-    // ── Single API call ───────────────────────────────────────────────────────
+    // ── Fetch from Figma API ─────────────────────────────────────────────────
     const rawData = await figmaService.getRawFile(fileKey, 3);
 
     logger.info(`[Ingester] File fetched — simplifying...`);
 
     const simplified = simplifyRawFigmaObject(rawData, allExtractors, { maxDepth: 3 });
 
-    // ── Create cache directory ────────────────────────────────────────────────
-    fs.mkdirSync(path.join(cacheDir, "nodes"), { recursive: true });
-
-    // ── Skeleton (lean — for planning) ────────────────────────────────────────
+    // ── Extract skeleton and tokens ───────────────────────────────────────────
     const skeleton = simplifiedToSkeleton(simplified, 3);
-    fs.writeFileSync(skeletonPath, JSON.stringify(skeleton, null, 2));
-
-    // ── Full simplified data (for orchestrator deep inspection) ───────────────
-    fs.writeFileSync(
-        path.join(cacheDir, "full-simplified-data.json"),
-        JSON.stringify(simplified, null, 2)
-    );
-
-    // ── Design tokens ─────────────────────────────────────────────────────────
     const tokens = extractDesignTokens(simplified.globalVars);
-    fs.writeFileSync(path.join(cacheDir, "styles.json"), JSON.stringify(tokens, null, 2));
 
-    const sizeKb = (fs.statSync(skeletonPath).size / 1024).toFixed(1);
+    // ── Cache to database (persistent, 24h TTL) ───────────────────────────────
+    if (projectId) {
+        await Promise.all([
+            cacheService.set(projectId, fileKey, 'skeleton', skeleton),
+            cacheService.set(projectId, fileKey, 'styles', tokens)
+        ]).catch(err => {
+            logger.warn(`[Ingester] Failed to cache to database: ${err.message}`);
+            // Don't fail the ingestion if database cache fails
+        });
+        logger.info(`[Ingester] 💾 Cached to database (24h TTL)`);
+    }
+
+    // ── Cache to memory (ephemeral, 5min TTL) ─────────────────────────────────
+    memoryCache.set(cacheKey, { skeleton, styles: tokens, timestamp: Date.now() });
+
+    const sizeKb = (JSON.stringify(skeleton).length / 1024).toFixed(1);
     logger.info(`[Ingester] ✅ Ingested ${fileKey} — skeleton: ${sizeKb} KB`);
 
-    return skeletonPath;
+    return skeleton;
 }

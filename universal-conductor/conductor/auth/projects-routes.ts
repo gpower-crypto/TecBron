@@ -30,7 +30,7 @@ const router = Router();
 
 router.post('/', requireAuth, async (req, res) => {
     try {
-        const { name, description, figma_file_key } = req.body;
+        const { name, description, figma_file_key, figma_frames } = req.body;
 
         if (!name?.trim()) {
             return res.status(400).json({ error: 'Project name is required' });
@@ -43,6 +43,7 @@ router.post('/', requireAuth, async (req, res) => {
                 name: name.trim().slice(0, 120),
                 description: description ?? null,
                 figma_file_key: figma_file_key ?? null,
+                figma_frames: figma_frames ?? null,
                 status: 'idle'
             })
             .select()
@@ -99,7 +100,7 @@ router.get('/:id', requireAuth, async (req, res) => {
         // Fetch latest generation (most recent successful one)
         const { data: generation } = await supabase
             .from('generations')
-            .select('id, prompt, pipeline, status, files_created, sandpack_files, duration_ms, version, created_at')
+            .select('id, prompt, pipeline, status, files_created, sandpack_files, duration_ms, version, created_at, plan_data, file_actions')
             .eq('project_id', id)
             .eq('status', 'complete')
             .order('created_at', { ascending: false })
@@ -119,7 +120,7 @@ router.get('/:id', requireAuth, async (req, res) => {
 router.patch('/:id', requireAuth, async (req, res) => {
     try {
         const { id } = req.params;
-        const allowedFields = ['name', 'description', 'status', 'output_dir', 'figma_file_key'];
+        const allowedFields = ['name', 'description', 'status', 'output_dir', 'figma_file_key', 'figma_frames'];
         const updates: Record<string, any> = {};
 
         for (const field of allowedFields) {
@@ -178,7 +179,7 @@ router.delete('/:id', requireAuth, async (req, res) => {
 router.post('/:id/generations', requireAuth, async (req, res) => {
     try {
         const { id } = req.params;
-        const { prompt, pipeline, status, files_created, sandpack_files, duration_ms } = req.body;
+        const { prompt, pipeline, status, files_created, sandpack_files, duration_ms, plan_data, file_actions } = req.body;
 
         // Verify ownership
         const { data: project, error: projectError } = await supabase
@@ -208,7 +209,9 @@ router.post('/:id/generations', requireAuth, async (req, res) => {
                 files_created: files_created ?? [],
                 sandpack_files: sandpack_files ?? null,
                 duration_ms: duration_ms ?? 0,
-                version: (count ?? 0) + 1
+                version: (count ?? 0) + 1,
+                plan_data: plan_data ?? null,
+                file_actions: file_actions ?? null
             })
             .select()
             .single();

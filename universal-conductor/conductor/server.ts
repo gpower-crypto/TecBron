@@ -27,7 +27,7 @@ import figmaRoutes from "./auth/figma-routes.js";
 import figmaApiRoutes from "./auth/figma-api.js";
 import projectsRoutes from "./auth/projects-routes.js";
 import githubRoutes from "./auth/github-routes.js";
-import vercelRoutes from "./auth/vercel-routes.js";
+import cronRoutes from "./auth/cron-routes.js";
 import { logger } from "./utils/logger.js";
 
 const PORT = process.env.PORT || 3001;
@@ -67,6 +67,8 @@ app.get("/api", (req, res) => {
             "GET /api/figma/frames/:fileKey": "Fetch frames from Figma file (requires auth + Figma connection)",
             "GET /api/figma/file/:fileKey": "Fetch complete Figma file data (requires auth + Figma connection)",
             "GET /api/figma/images/:fileKey": "Fetch image URLs for Figma nodes (requires auth + Figma connection)",
+            "GET /api/cron/cleanup-figma-cache": "Cleanup expired Figma cache (cron job)",
+            "GET /api/cron/health": "Cron service health check",
             "POST /api/generate": "Standard generation (returns when complete)",
             "GET /api/generate/stream": "SSE streaming generation with query params",
             "POST /api/generate/stream": "SSE streaming generation with body params",
@@ -107,8 +109,8 @@ app.use("/api/projects", projectsRoutes);
 app.use("/api/auth", githubRoutes);
 app.use("/api/projects", githubRoutes);
 
-// Vercel deploy routes
-app.use("/api/projects", vercelRoutes);
+// Cron job routes (cleanup tasks)
+app.use("/api/cron", cronRoutes);
 
 // Standard generation endpoint
 app.post("/api/generate", createExpressEndpoint());

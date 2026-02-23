@@ -17,13 +17,21 @@ export enum LogLevel {
 
 export class Logger {
     private logFile: string;
+    private sessionId?: string;
 
-    constructor(projectName: string = "conductor") {
+    constructor(projectName: string = "conductor", sessionId?: string) {
         const logsDir = path.resolve(process.cwd(), "logs");
         if (!fs.existsSync(logsDir)) {
             fs.mkdirSync(logsDir);
         }
-        this.logFile = path.join(logsDir, `${projectName}-${new Date().toISOString().replace(/:/g, '-')}.log`);
+
+        // If sessionId provided, create session-specific log
+        const filename = sessionId
+            ? `session-${sessionId}.log`
+            : `${projectName}-${new Date().toISOString().replace(/:/g, '-')}.log`;
+
+        this.logFile = path.join(logsDir, filename);
+        this.sessionId = sessionId;
     }
 
     log(level: LogLevel, message: string, data?: any) {
@@ -79,6 +87,27 @@ export class Logger {
 
     success(message: string) {
         this.log(LogLevel.SUCCESS, message);
+    }
+
+    /**
+     * Log agent journey data (LLM calls, tool uses, decisions)
+     * This is structured JSON for later analysis
+     */
+    journey(data: any) {
+        const timestamp = new Date().toISOString();
+        const logEntry = `[${timestamp}] [JOURNEY] ${JSON.stringify(data, null, 2)}`;
+
+        console.log(`\x1b[35m🧠 Agent Journey:\x1b[0m`);
+        console.log(JSON.stringify(data, null, 2));
+
+        fs.appendFileSync(this.logFile, logEntry + "\n");
+    }
+
+    /**
+     * Get the log file path (useful for returning to frontend/DB)
+     */
+    getLogPath(): string {
+        return this.logFile;
     }
 }
 

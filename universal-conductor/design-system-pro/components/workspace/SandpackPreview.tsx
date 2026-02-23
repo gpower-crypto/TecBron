@@ -654,10 +654,10 @@ const SandpackPreview: React.FC<SandpackPreviewProps> = ({
   }, []);
 
   // Viewport width constraint for mobile/tablet previews
-  const viewportClass =
-    viewportSize === 'mobile' ? 'max-w-[375px] mx-auto' :
-    viewportSize === 'tablet' ? 'max-w-[768px] mx-auto' :
-    'w-full';
+  const viewportStyle =
+    viewportSize === 'mobile' ? { width: '375px', maxWidth: '375px', margin: '0 auto' } :
+    viewportSize === 'tablet' ? { width: '768px', maxWidth: '768px', margin: '0 auto' } :
+    { width: '100%' };
 
   return (
     <div className={cn('flex flex-col h-full overflow-hidden', className)}>
@@ -688,15 +688,19 @@ const SandpackPreview: React.FC<SandpackPreviewProps> = ({
           <RefreshCw className="w-3.5 h-3.5" />
         </button>
       </div>
-      {/* Preview iframe — key forces full remount on refresh */}
-      <iframe
-        key={refreshKey}
-        srcDoc={iframeDoc}
-        className={cn('border-0 bg-white', viewportClass)}
-        style={{ flex: 1, height: '100%', display: 'block' }}
-        sandbox="allow-scripts allow-forms allow-popups allow-modals"
-        title="Preview"
-      />
+      {/* Preview iframe container — viewport width constraint */}
+      <div className="flex-1 flex justify-center overflow-auto">
+        <div className="flex flex-col" style={viewportStyle}>
+          <iframe
+            key={refreshKey}
+            srcDoc={iframeDoc}
+            className="border-0 bg-white"
+            style={{ width: '100%', height: '100%', display: 'block' }}
+            sandbox="allow-scripts allow-forms allow-popups allow-modals"
+            title="Preview"
+          />
+        </div>
+      </div>
     </div>
   );
 };

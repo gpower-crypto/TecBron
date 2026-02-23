@@ -17,10 +17,16 @@ import * as fs from "fs";
 import * as path from "path";
 import { InternalPlan, Flow } from "./flow-mapper.js";
 import { EngineAgent } from "../engine/agent.js";
+import { FigmaCacheService } from "./auth/figma-cache-service.js";
 import { logger } from "./utils/logger.js";
 import { simplifyRawFigmaObject, allExtractors } from "../context-layer/figma-modules/extractors/index.js";
 
 const FIGMA_API_BASE = "https://api.figma.com/v1";
+const cacheService = new FigmaCacheService();
+
+// In-memory cache for frame data (ephemeral, per-container)
+const frameMemoryCache = new Map<string, { data: any; timestamp: number }>();
+const MEMORY_CACHE_TTL = 5 * 60 * 1000; // 5 minutes
 
 interface ComponentMetadata {
     id: string; // Figma Node ID (source of truth)
@@ -64,6 +70,7 @@ export class Orchestrator {
     private registryPath: string;
     private agent: EngineAgent;
     private figmaAuthHeader: Record<string, string>;
+    private projectId?: string;
 
     private onFileGenerated?: (file: { path: string; content: string }) => void;
     private signal?: AbortSignal;
@@ -83,6 +90,7 @@ export class Orchestrator {
         signal?: AbortSignal
     ) {
         this.fileKey = fileKey;
+        this.projectId = sessionId; // sessionId is the Supabase project UUID
 
         // Load Internal Plan
         const planDir = path.resolve(process.cwd(), "output");
@@ -104,8 +112,8 @@ export class Orchestrator {
         // Initialize Registry
         this.registry = this.loadRegistry();
 
-        // Initialize Engine
-        this.agent = new EngineAgent(this.outputDir);
+        // Initialize Engine with projectId for session persistence
+        this.agent = new EngineAgent(this.outputDir, this.projectId);
 
         // Figma auth: prefer OAuth token, fall back to Personal Access Token
         if (figmaToken) {
@@ -186,7 +194,7 @@ export class Orchestrator {
 
             // Mark flow as complete
             this.registry.completedFlows.push(flowId);
-            this.saveRegistry();
+            await this.saveRegistry();
             logger.success(`✅ Flow '${flow.name}' completed!`);
         }
 
@@ -273,7 +281,11 @@ export class Orchestrator {
                 };
             });
 
-            this.saveRegistry();
+            await this.saveRegistry();
+
+            // Emit all base files to frontend immediately so file explorer and preview work from the start
+            this.emitBaseFiles();
+
             logger.success("✅ Foundation ready (UI Primitives Installed & Registered)");
         } catch (error) {
             logger.error("Foundation setup failed", error);
@@ -315,7 +327,7 @@ export class Orchestrator {
         }
 
         this.registry.inProgress = { flow: flow.id, frame: frameId };
-        this.saveRegistry();
+        await this.saveRegistry();
 
         try {
             // 1. Fetch Deep Data (Librarian)
@@ -342,7 +354,7 @@ export class Orchestrator {
 
             this.registry.completedFrames.push(frameId);
             this.registry.inProgress = { flow: null, frame: null };
-            this.saveRegistry();
+            await this.saveRegistry();
 
         } catch (error) {
             logger.error(`Failed to build frame ${frameName}`, error);
@@ -358,7 +370,7 @@ export class Orchestrator {
                 this.registry.failedFrames.push(frameId);
             }
             this.registry.inProgress = { flow: null, frame: null };
-            this.saveRegistry();
+            await this.saveRegistry();
             throw error;
         }
     }
@@ -377,19 +389,20 @@ export class Orchestrator {
         const prompt = `
             Analyze the deep Figma design data for '${frameName}'.
             Deduce the component hierarchy required.
-            
+
             CONTEXT:
             - Stack: React + Vite + Tailwind + shadcn/ui
             - Existing in Registry:
             ${existingComponentsList || "(None)"}
-            
-            DESIGN DATA:
-            ${JSON.stringify(deepData).substring(0, 10000)}
-            
+
+            DESIGN DATA (Full Node Hierarchy):
+            ${JSON.stringify(deepData, null, 2)}
+
             TASK:
             1. List needed shadcn/ui primitives.
             2. Identify any new reusable components to create.
-            
+            3. Use the layout IDs (e.g., "layout_5E1NKS") to reference the globalVars.styles for exact spacing, padding, gaps.
+
             RETURN JSON ONLY:
             {
               "requiredPrimitives": ["button", "input"],
@@ -399,7 +412,11 @@ export class Orchestrator {
             }
         `;
 
-        const result = await this.agent.run(prompt, { fileKey: this.fileKey, onFileGenerated: this.onFileGenerated });
+        const result = await this.agent.run(prompt, {
+            fileKey: this.fileKey,
+            registry: this.getRegistryForAgent(),
+            onFileGenerated: this.onFileGenerated
+        });
 
         if (!result) {
             logger.error("❌ Agent returned empty result during deduction (likely API Rate Limit)");
@@ -440,6 +457,7 @@ export class Orchestrator {
         logger.info(`     [Primitive] Installing ${name}...`);
         await this.agent.run(`Install shadcn component: ${name}`, {
             tools: ["install_shadcn_component"],
+            registry: this.getRegistryForAgent(),
             onFileGenerated: this.onFileGenerated
         });
 
@@ -449,7 +467,7 @@ export class Orchestrator {
             filePath: `src/components/ui/${name.toLowerCase()}.tsx`,
             type: "PRIMITIVE"
         };
-        this.saveRegistry();
+        await this.saveRegistry();
     }
 
     private async buildComponent(spec: any, frameData: any) {
@@ -458,17 +476,26 @@ export class Orchestrator {
         const prompt = `
             Build the reusable component '${spec.name}' (ID: ${spec.id}).
             It uses: ${spec.elements.join(", ")}.
-            
-            SPEC:
-            ${JSON.stringify(spec).substring(0, 5000)}
-            
+
+            COMPONENT SPEC:
+            ${JSON.stringify(spec, null, 2)}
+
+            FULL FIGMA DESIGN CONTEXT:
+            ${JSON.stringify(frameData, null, 2)}
+
             INSTRUCTIONS:
             1. Create src/components/${spec.name}.tsx
-            2. Match Design.
-            3. Call finish_task with metadata.
+            2. Match the Figma design exactly - use the layout IDs to reference globalVars.styles for spacing, colors, typography.
+            3. Extract exact colors from fills (e.g., "white" -> "#FFFFFF", "fill_J6TKYL" -> image reference).
+            4. Match exact padding, gaps, and sizing from layout objects.
+            5. Call finish_task with metadata when done.
         `;
 
-        await this.agent.run(prompt, { fileKey: this.fileKey, onFileGenerated: this.onFileGenerated });
+        await this.agent.run(prompt, {
+            fileKey: this.fileKey,
+            registry: this.getRegistryForAgent(),
+            onFileGenerated: this.onFileGenerated
+        });
 
         // Registry update will eventually be driven by finish_task result.
         // For now, we manually update to keep progress moving.
@@ -478,7 +505,7 @@ export class Orchestrator {
             filePath: `src/components/${spec.name}.tsx`,
             type: "COMPONENT"
         };
-        this.saveRegistry();
+        await this.saveRegistry();
     }
 
     private async buildPage(frameName: string, frameId: string, deepData: any, analysis: any, flow: Flow) {
@@ -487,14 +514,40 @@ export class Orchestrator {
         const prompt = `
             Assemble the page '${frameName}' (ID: ${frameId}).
             Flow: ${flow.name}.
-            
+
+            FIGMA DESIGN DATA (Complete Node Hierarchy):
+            ${JSON.stringify(deepData, null, 2)}
+
+            GLOBAL STYLES REFERENCE:
+            The design data above uses style IDs (e.g., "layout_5E1NKS", "white", "fill_J6TKYL").
+            These IDs reference the globalVars.styles object included in the design data.
+            For example:
+            - "layout_5E1NKS" → { mode: "column", sizing: { horizontal: "fixed", vertical: "hug" }, dimensions: { width: 1400 } }
+            - "white" → ["#FFFFFF"]
+            - "fill_J6TKYL" → [{ type: "IMAGE", imageRef: "...", scaleMode: "FILL" }]
+
+            COMPONENT ANALYSIS:
+            Required shadcn/ui primitives: ${analysis.requiredPrimitives.join(", ")}
+            New components identified: ${analysis.newComponents.map((c: any) => c.name).join(", ")}
+
             INSTRUCTIONS:
             1. Create src/pages/${frameName}.tsx
-            2. Match Figma layout exactly.
-            3. Call finish_task with metadata.
+            2. Match the Figma layout EXACTLY:
+               - Use layout objects for flexbox (mode: "row"/"column", gap, padding, alignItems, justifyContent)
+               - Extract colors from fills (style IDs → hex codes in globalVars.styles)
+               - Match dimensions, sizing behavior (fixed/hug/fill)
+               - Use the exact component hierarchy from the children array
+               - Handle image fills by referencing imageRef
+            3. Import and use the reusable components identified in the analysis.
+            4. Apply Tailwind classes that match the Figma spacing, colors, and layout.
+            5. Call finish_task with metadata when done.
         `;
 
-        await this.agent.run(prompt, { fileKey: this.fileKey, onFileGenerated: this.onFileGenerated });
+        await this.agent.run(prompt, {
+            fileKey: this.fileKey,
+            registry: this.getRegistryForAgent(),
+            onFileGenerated: this.onFileGenerated
+        });
 
         const routePath = `/${frameName.toLowerCase().replace(/\s+/g, '-')}`;
         this.registry.pages[frameId] = {
@@ -515,20 +568,36 @@ export class Orchestrator {
             });
             await this.updateRouting(frameName, frameId, routePath);
         }
-        this.saveRegistry();
+        await this.saveRegistry();
     }
 
     /**
      * Librarian Role: Fetch unlimited depth data for specific node
+     * Database-only cache: in-memory (ephemeral) + database (persistent, 24h TTL)
      */
     private async fetchDeepNode(nodeId: string): Promise<any> {
-        // Check cache first
-        const cachePath = path.resolve(process.cwd(), `context-layer/cache/figma-${this.fileKey}/nodes/${nodeId.replace(/:/g, '_')}.json`);
-        if (fs.existsSync(cachePath)) {
-            return JSON.parse(fs.readFileSync(cachePath, 'utf-8'));
+        const cacheKey = `${this.projectId || 'default'}-${this.fileKey}-${nodeId}`;
+
+        // Check in-memory cache first (fastest)
+        const memCached = frameMemoryCache.get(cacheKey);
+        if (memCached && Date.now() - memCached.timestamp < MEMORY_CACHE_TTL) {
+            logger.info(`     Frame cache hit (memory): ${nodeId}`);
+            return memCached.data;
         }
 
-        // Fetch from API
+        // Check database cache
+        if (this.projectId) {
+            const cached = await cacheService.get(this.projectId, this.fileKey, 'frame', nodeId);
+            if (cached) {
+                logger.info(`     Frame cache hit (database): ${nodeId}`);
+                // Store in memory for subsequent requests
+                frameMemoryCache.set(cacheKey, { data: cached, timestamp: Date.now() });
+                return cached;
+            }
+        }
+
+        // Fetch from Figma API
+        logger.info(`     Fetching frame from Figma API: ${nodeId}`);
         const response = await fetch(`${FIGMA_API_BASE}/files/${this.fileKey}/nodes?ids=${nodeId}`, {
             headers: this.figmaAuthHeader
         });
@@ -541,10 +610,14 @@ export class Orchestrator {
         // Simplify using existing extractors
         const simplified = simplifyRawFigmaObject(data, allExtractors);
 
-        // Cache it
-        const cacheDir = path.dirname(cachePath);
-        if (!fs.existsSync(cacheDir)) fs.mkdirSync(cacheDir, { recursive: true });
-        fs.writeFileSync(cachePath, JSON.stringify(simplified, null, 2));
+        // Cache to database (persistent, 24h TTL)
+        if (this.projectId) {
+            cacheService.set(this.projectId, this.fileKey, 'frame', simplified, nodeId)
+                .catch(err => logger.warn(`Failed to cache frame to database: ${err.message}`));
+        }
+
+        // Cache to memory (ephemeral, 5min TTL)
+        frameMemoryCache.set(cacheKey, { data: simplified, timestamp: Date.now() });
 
         return simplified;
     }
@@ -618,10 +691,69 @@ export class Orchestrator {
         }
     }
 
+    /**
+     * Emit all base files immediately after foundation setup.
+     * This populates the frontend file explorer and enables preview to work from the start.
+     * Includes config files, base src/ files, and pre-installed ui/lib/hooks folders.
+     */
+    private emitBaseFiles() {
+        if (!this.onFileGenerated) return; // No callback registered, skip
+
+        logger.info("📤 Emitting base files to frontend...");
+
+        const webExtensions = [".ts", ".tsx", ".js", ".jsx", ".css", ".json", ".svg", ".html"];
+
+        // Only emit user-visible config files (not package.json, vite.config, etc.)
+        const configFiles = [
+            { diskPath: "tailwind.config.js", sandpackPath: "/tailwind.config.js" },
+            { diskPath: "postcss.config.js",  sandpackPath: "/postcss.config.js" }
+        ];
+
+        for (const { diskPath, sandpackPath } of configFiles) {
+            const fullPath = path.join(this.outputDir, diskPath);
+            if (fs.existsSync(fullPath)) {
+                this.onFileGenerated({
+                    path: sandpackPath,
+                    content: fs.readFileSync(fullPath, "utf-8")
+                });
+            }
+        }
+
+        // Recursively emit all src/ files (including ui/, lib/, hooks/ folders)
+        const emitDirectory = (dir: string, sandpackPath: string) => {
+            if (!fs.existsSync(dir)) return;
+
+            for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+                const fullPath = path.join(dir, entry.name);
+                const entryPath = `${sandpackPath}/${entry.name}`;
+
+                if (entry.isDirectory()) {
+                    emitDirectory(fullPath, entryPath);
+                } else if (entry.isFile() && webExtensions.includes(path.extname(entry.name).toLowerCase())) {
+                    this.onFileGenerated({
+                        path: entryPath,
+                        content: fs.readFileSync(fullPath, "utf-8")
+                    });
+                }
+            }
+        };
+
+        const srcDir = path.join(this.outputDir, "src");
+        if (fs.existsSync(srcDir)) {
+            emitDirectory(srcDir, "/src");
+        }
+
+        logger.info(`📤 Emitted base files (file explorer now populated)`);
+    }
+
     private loadRegistry(): BuildRegistry {
+        // Try filesystem first (fastest)
         if (fs.existsSync(this.registryPath)) {
             return JSON.parse(fs.readFileSync(this.registryPath, "utf-8"));
         }
+
+        // TODO: Make loadRegistry async and fetch from database as fallback
+        // For now, return empty registry if file doesn't exist
         return {
             completedFlows: [],
             completedFrames: [],
@@ -633,8 +765,42 @@ export class Orchestrator {
         };
     }
 
-    private saveRegistry() {
+    private async saveRegistry() {
+        // Save to filesystem (existing)
         fs.writeFileSync(this.registryPath, JSON.stringify(this.registry, null, 2));
+
+        // Sync to database for persistence
+        if (this.projectId) {
+            try {
+                const response = await fetch(`http://localhost:3001/api/projects/${this.projectId}`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        build_registry: this.registry,
+                        completed_frames: this.registry.completedFrames.length,
+                        total_frames: this.plan?.buildOrder.length || 0,
+                        status: this.registry.completedFlows.length === (this.plan?.flows.length || 0)
+                            ? 'complete'
+                            : 'generating'
+                    })
+                });
+
+                if (!response.ok) {
+                    console.error(`Failed to sync registry to database: ${response.statusText}`);
+                }
+            } catch (err) {
+                console.error('Error syncing registry to database:', err);
+                // Don't fail the build if database sync fails
+            }
+        }
+    }
+
+    /**
+     * Convert registry to array of component names for agent context.
+     * Agent's system prompt expects "Bricks in the Bucket" to list existing components.
+     */
+    private getRegistryForAgent(): string[] {
+        return Object.values(this.registry.components).map(c => c.name);
     }
 
     private async setupRouting() {
@@ -646,10 +812,14 @@ export class Orchestrator {
             - Import { Routes, Route } from 'react-router-dom' (do NOT import BrowserRouter — main.tsx already wraps the app in one).
             - Create a placeholder Home route at '/'.
             - Export App as default.
-        `, { fileKey: this.fileKey, onFileGenerated: this.onFileGenerated });
+        `, {
+            fileKey: this.fileKey,
+            registry: this.getRegistryForAgent(),
+            onFileGenerated: this.onFileGenerated
+        });
 
         this.registry.completedFlows.push("routing_setup");
-        this.saveRegistry();
+        await this.saveRegistry();
     }
 
     private async updateRouting(frameName: string, frameId: string, routePath: string) {
@@ -659,7 +829,11 @@ export class Orchestrator {
             Update 'src/App.tsx' to include a new route:
             1. Import '${frameName}Page' from './pages/${frameName}'.
             2. Add <Route path="${routePath}" element={<${frameName}Page />} /> inside <Routes>.
-        `, { fileKey: this.fileKey, onFileGenerated: this.onFileGenerated });
+        `, {
+            fileKey: this.fileKey,
+            registry: this.getRegistryForAgent(),
+            onFileGenerated: this.onFileGenerated
+        });
     }
 
     /**

@@ -30,7 +30,14 @@ const Home: React.FC = () => {
           'Content-Type': 'application/json',
           ...(token ? { Authorization: `Bearer ${token}` } : {})
         },
-        body: JSON.stringify({ name, description: prompt })
+        body: JSON.stringify({
+          name,
+          description: prompt,
+          ...(figmaData ? {
+            figma_file_key: figmaData.fileKey,
+            figma_frames: figmaData.frames
+          } : {})
+        })
       });
 
       if (!response.ok) throw new Error('Failed to create project');

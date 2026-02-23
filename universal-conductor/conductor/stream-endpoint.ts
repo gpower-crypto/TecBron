@@ -14,7 +14,7 @@
 
 import { Router } from "express";
 import { ConductorAPI, APIGenerateResponse, BuildPlan } from "./api.js";
-import { logger } from "./utils/logger.js";
+import { logger, Logger } from "./utils/logger.js";
 import { optionalAuth } from "./auth/middleware.js";
 import { supabase } from "./auth/supabase.js";
 import { Octokit } from "@octokit/rest";
@@ -65,6 +65,10 @@ export function createStreamRouter(): Router {
 
         logger.info(`📡 SSE Stream started: sessionId=${sessionId}, prompt="${prompt?.substring(0, 50)}..."`);
 
+        // Create session-specific logger to capture full agent journey
+        const sessionLogger = new Logger("conductor", sessionId);
+        sessionLogger.info(`📡 Session started: ${prompt?.substring(0, 100) || figmaFileKey}`);
+
         // Abort controller — fires only when the CLIENT closes the SSE connection prematurely.
         // IMPORTANT: use res.on('close') NOT req.on('close').
         // req.on('close') fires when the POST request BODY finishes being read (within ~5ms of the
@@ -75,6 +79,7 @@ export function createStreamRouter(): Router {
         res.on("close", () => {
             if (!serverEnded) {
                 logger.info(`📡 SSE Stream closed (client disconnect): sessionId=${sessionId}`);
+                sessionLogger.info(`📡 Client disconnected`);
                 backendAbort.abort();
             }
         });
@@ -88,6 +93,7 @@ export function createStreamRouter(): Router {
                 forcePipeline,
                 sessionId,
                 signal: backendAbort.signal,
+                logger: sessionLogger, // Pass session logger
 
                 onProgress: (message) => {
                     if (!res.writableEnded) sendEvent(res, { type: "progress", message });
@@ -179,6 +185,10 @@ export function createStreamRouter(): Router {
 
         logger.info(`📡 SSE Stream (POST) started: sessionId=${sessionId}`);
 
+        // Create session-specific logger to capture full agent journey
+        const sessionLogger = new Logger("conductor", sessionId);
+        sessionLogger.info(`📡 Session started (POST): ${prompt || figmaFileKey}`);
+
         // Resolve the user's Figma OAuth token so the full pipeline can ingest
         // any Figma file on-demand without requiring a manual CLI pre-step.
         let figmaToken: string | undefined;
@@ -222,6 +232,7 @@ export function createStreamRouter(): Router {
                 sessionId,
                 userRequirements,
                 signal: backendAbort.signal,
+                logger: sessionLogger, // Pass session logger
 
                 onProgress: (message) => {
                     if (!res.writableEnded) sendEvent(res, { type: "progress", message });

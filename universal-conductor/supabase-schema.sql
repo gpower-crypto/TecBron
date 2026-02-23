@@ -37,10 +37,6 @@ CREATE TABLE public.projects (
   github_branch TEXT DEFAULT 'main',
   github_last_sync TIMESTAMPTZ,
   github_token TEXT, -- Encrypted GitHub PAT
-  preview_url TEXT,
-  vercel_project_id TEXT,
-  vercel_deployment_id TEXT,
-  vercel_preview_url TEXT,
   created_at TIMESTAMPTZ DEFAULT NOW(),
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
@@ -103,6 +99,16 @@ CREATE TABLE public.usage (
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
+-- Agent Sessions table (for conversation persistence)
+CREATE TABLE public.agent_sessions (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  project_id UUID REFERENCES public.projects(id) ON DELETE CASCADE NOT NULL,
+  session_id TEXT NOT NULL UNIQUE,
+  messages JSONB NOT NULL,  -- Array of BaseMessage objects
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
 -- Enable Row Level Security (RLS)
 ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.projects ENABLE ROW LEVEL SECURITY;
@@ -111,6 +117,7 @@ ALTER TABLE public.chat_messages ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.version_snapshots ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.subscriptions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.usage ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.agent_sessions ENABLE ROW LEVEL SECURITY;
 
 -- RLS Policies for profiles
 CREATE POLICY "Users can view own profile"
@@ -202,6 +209,17 @@ CREATE POLICY "Users can view own usage"
   ON public.usage FOR SELECT
   USING (auth.uid() = user_id);
 
+-- RLS Policies for agent_sessions
+CREATE POLICY "Users can view own agent sessions"
+  ON public.agent_sessions FOR SELECT
+  USING (
+    EXISTS (
+      SELECT 1 FROM public.projects
+      WHERE projects.id = agent_sessions.project_id
+      AND projects.user_id = auth.uid()
+    )
+  );
+
 -- Function to handle profile creation on signup
 CREATE OR REPLACE FUNCTION public.handle_new_user()
 RETURNS TRIGGER AS $$
@@ -243,6 +261,10 @@ CREATE TRIGGER set_updated_at
   BEFORE UPDATE ON public.subscriptions
   FOR EACH ROW EXECUTE FUNCTION public.handle_updated_at();
 
+CREATE TRIGGER set_updated_at
+  BEFORE UPDATE ON public.agent_sessions
+  FOR EACH ROW EXECUTE FUNCTION public.handle_updated_at();
+
 -- Create indexes for better performance
 CREATE INDEX idx_projects_user_id ON public.projects(user_id);
 CREATE INDEX idx_projects_status ON public.projects(status);
@@ -252,6 +274,8 @@ CREATE INDEX idx_chat_messages_project_id ON public.chat_messages(project_id);
 CREATE INDEX idx_chat_messages_created_at ON public.chat_messages(created_at);
 CREATE INDEX idx_usage_user_id ON public.usage(user_id);
 CREATE INDEX idx_usage_created_at ON public.usage(created_at DESC);
+CREATE INDEX idx_agent_sessions_project_id ON public.agent_sessions(project_id);
+CREATE INDEX idx_agent_sessions_session_id ON public.agent_sessions(session_id);
 
 -- Grant necessary permissions
 GRANT USAGE ON SCHEMA public TO anon, authenticated;

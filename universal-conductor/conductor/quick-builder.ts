@@ -25,6 +25,7 @@ export interface QuickBuildRequest {
     signal?: AbortSignal; // For cancellation - abort mid-generation
     onFileGenerated?: (file: { path: string; content: string }) => void;
     onProgress?: (msg: string) => void; // Stream status/retry messages to the chat panel
+    logger?: any; // Session-specific logger for capturing agent journey
 }
 
 export interface SandpackFiles {
@@ -51,6 +52,7 @@ const WORKSPACES_DIR = process.env.WORKSPACES_DIR
 export class QuickBuilder {
     private outputDir: string;
     private agent: EngineAgent;
+    private onFileGenerated?: (file: { path: string; content: string }) => void;
 
     /**
      * @param projectId - Supabase project UUID (= sessionId). Used as the workspace folder name.
@@ -58,7 +60,7 @@ export class QuickBuilder {
      */
     constructor(projectId: string) {
         this.outputDir = path.join(WORKSPACES_DIR, projectId);
-        this.agent = new EngineAgent(this.outputDir);
+        this.agent = new EngineAgent(this.outputDir, projectId); // Pass projectId for session persistence
     }
 
     /**
@@ -66,6 +68,9 @@ export class QuickBuilder {
      */
     async build(request: QuickBuildRequest): Promise<QuickBuildResult> {
         const startTime = Date.now();
+
+        // Store callback for emitBaseFiles to use
+        this.onFileGenerated = request.onFileGenerated;
 
         logger.action("⚡ Quick Builder: Starting Rapid Generation");
         console.log(`📂 Output: ${this.outputDir}`);
@@ -134,13 +139,19 @@ export class QuickBuilder {
         // Case 1: Workspace already on disk
         if (fs.existsSync(packageJsonPath)) {
             logger.info("✓ Workspace exists — skipping setup (follow-up generation)");
+            // Still emit base files for follow-up requests (file explorer needs them)
+            this.emitBaseFiles();
             return;
         }
 
         // Case 2: Try to restore from Supabase if projectId is known
         if (projectId) {
             const restored = await this.restoreFromSupabase(projectId);
-            if (restored) return;
+            if (restored) {
+                // Emit restored files to frontend
+                this.emitBaseFiles();
+                return;
+            }
         }
 
         // Case 3: Fresh workspace setup from base-project template
@@ -188,6 +199,9 @@ export class QuickBuilder {
                     stdio: 'pipe'
                 });
             }
+
+            // Emit all base files to frontend immediately so file explorer and preview work from the start
+            this.emitBaseFiles();
 
             logger.success("✅ Base project ready");
 
@@ -304,7 +318,8 @@ export class QuickBuilder {
             fileKey: "quick-build",
             sessionId: request.sessionId,
             onFileGenerated: request.onFileGenerated,  // Files stream live into the code panel as written
-            onProgress: request.onProgress             // Retry / status messages stream to chat
+            onProgress: request.onProgress,             // Retry / status messages stream to chat
+            logger: request.logger                      // Session logger for agent journey
         });
 
         // Scan output directory for the final list (used for metadata / sandpack formatting)
@@ -534,6 +549,61 @@ Build exactly what was requested - no more, no less.
                 }
             }
         }
+    }
+
+    /**
+     * Emit all base files immediately after foundation setup.
+     * This populates the frontend file explorer and enables preview to work from the start.
+     * Includes config files, base src/ files, and pre-installed ui/lib/hooks folders.
+     */
+    private emitBaseFiles() {
+        if (!this.onFileGenerated) return; // No callback registered, skip
+
+        logger.info("📤 Emitting base files to frontend...");
+
+        const webExtensions = [".ts", ".tsx", ".js", ".jsx", ".css", ".json", ".svg", ".html"];
+
+        // Only emit user-visible config files (not package.json, vite.config, etc.)
+        const configFiles = [
+            { diskPath: "tailwind.config.js", sandpackPath: "/tailwind.config.js" },
+            { diskPath: "postcss.config.js",  sandpackPath: "/postcss.config.js" }
+        ];
+
+        for (const { diskPath, sandpackPath } of configFiles) {
+            const fullPath = path.join(this.outputDir, diskPath);
+            if (fs.existsSync(fullPath)) {
+                this.onFileGenerated?.({
+                    path: sandpackPath,
+                    content: fs.readFileSync(fullPath, "utf-8")
+                });
+            }
+        }
+
+        // Recursively emit all src/ files (including ui/, lib/, hooks/ folders)
+        const emitDirectory = (dir: string, sandpackPath: string) => {
+            if (!fs.existsSync(dir)) return;
+
+            for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+                const fullPath = path.join(dir, entry.name);
+                const entryPath = `${sandpackPath}/${entry.name}`;
+
+                if (entry.isDirectory()) {
+                    emitDirectory(fullPath, entryPath);
+                } else if (entry.isFile() && webExtensions.includes(path.extname(entry.name).toLowerCase())) {
+                    this.onFileGenerated?.({
+                        path: entryPath,
+                        content: fs.readFileSync(fullPath, "utf-8")
+                    });
+                }
+            }
+        };
+
+        const srcDir = path.join(this.outputDir, "src");
+        if (fs.existsSync(srcDir)) {
+            emitDirectory(srcDir, "/src");
+        }
+
+        logger.info(`📤 Emitted base files (file explorer now populated)`);
     }
 
     /**

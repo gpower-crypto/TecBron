@@ -14,6 +14,7 @@ import { z } from "zod";
 import * as path from "path";
 import { logger } from "../conductor/utils/logger.js";
 import { modelManager } from "../conductor/model-manager.js";
+import { AgentSessionService } from "../conductor/auth/agent-session-service.js";
 
 // Session storage for conversation memory
 const sessionStore: Map<string, BaseMessage[]> = new Map();
@@ -29,9 +30,13 @@ export class EngineAgent {
     private model: ChatGoogleGenerativeAI;
     private lastCallTime: number = 0;
     private minDelayMs: number = 2000; // 2 second delay between API calls
+    private sessionService: AgentSessionService;
+    private projectId?: string;
 
-    constructor(outputDir: string) {
+    constructor(outputDir: string, projectId?: string) {
         this.outputDir = outputDir;
+        this.projectId = projectId;
+        this.sessionService = new AgentSessionService();
         // Use ModelManager so the active model is always the best available
         this.model = modelManager.createInstance(0.7);
     }
@@ -65,7 +70,7 @@ export class EngineAgent {
         this.initialized = true;
     }
 
-    async run(task: string, context: { registry?: string[]; fileKey?: string; sessionId?: string; onFileGenerated?: (file: { path: string; content: string }) => void; onProgress?: (msg: string) => void } = {}) {
+    async run(task: string, context: { registry?: string[]; fileKey?: string; sessionId?: string; onFileGenerated?: (file: { path: string; content: string }) => void; onProgress?: (msg: string) => void; logger?: any } = {}) {
         await this.initialize();
 
         // If a streaming callback is provided, create a fresh agent wired to it.
@@ -81,6 +86,25 @@ export class EngineAgent {
         console.log(`🤖 Engine Agent starting task (session: ${sessionId}): ${task.substring(0, 100)}...`);
 
         const systemPrompt = this.buildSystemPrompt(context);
+
+        // Load history from database if not in memory
+        if (!sessionStore.has(sessionId) && this.projectId) {
+            const savedMessages = await this.sessionService.loadSession(sessionId);
+            if (savedMessages && savedMessages.length > 0) {
+                // Reconstruct BaseMessage objects from saved JSON
+                const reconstructedHistory = savedMessages.map((msg: any) => {
+                    if (msg.type === 'human') {
+                        return new HumanMessage(msg.content);
+                    } else if (msg.type === 'ai') {
+                        return new AIMessage(msg.content);
+                    } else {
+                        return new HumanMessage(msg.content); // Fallback
+                    }
+                });
+                sessionStore.set(sessionId, reconstructedHistory);
+                console.log(`📥 Restored session ${sessionId} with ${reconstructedHistory.length} messages from database`);
+            }
+        }
 
         // Get conversation history for this session
         const history = sessionStore.get(sessionId) || [];
@@ -126,8 +150,14 @@ export class EngineAgent {
                         tool_calls: m.tool_calls
                     }))
                 };
-                // Debug-only: log journey to terminal, not to SSE stream
-                console.log(`Journey: ${JSON.stringify(journeyData, null, 2)}`);
+
+                // Log full journey to session-specific log file
+                if (context.logger) {
+                    context.logger.journey(journeyData);
+                } else {
+                    // Fallback to console if no session logger provided
+                    console.log(`Journey: ${JSON.stringify(journeyData, null, 2)}`);
+                }
 
                 const lastMessage = result.messages[result.messages.length - 1];
 
@@ -145,6 +175,16 @@ export class EngineAgent {
                     newHistory.splice(0, newHistory.length - MAX_HISTORY_MESSAGES * 2);
                 }
                 sessionStore.set(sessionId, newHistory);
+
+                // Save updated history to database after each interaction
+                if (this.projectId && newHistory.length > 0) {
+                    await this.sessionService.saveSession(
+                        this.projectId,
+                        sessionId,
+                        newHistory
+                    );
+                    console.log(`💾 Saved session ${sessionId} to database (${newHistory.length} messages)`);
+                }
 
                 console.log(`📝 Session ${sessionId} now has ${newHistory.length} messages in history`);
 
@@ -278,6 +318,22 @@ Common components that need explicit installation:
 **4. File Naming:**
 - Use PascalCase without spaces: ProductDetail.tsx (NOT "Product Detail.tsx")
 - Remove all spaces from filenames automatically
+
+**5. Import/Export Consistency (CRITICAL - Prevents React Error #130):**
+- ✅ **ALWAYS use default exports for ALL custom components/pages:**
+  \`export default ComponentName;\` at the end of the file
+- ❌ **NEVER use named exports for custom components:**
+  \`export function ComponentName\` or \`export const ComponentName\`
+- ✅ **Import custom components as default imports:**
+  \`import ComponentName from './ComponentName';\` (NO curly braces)
+- ❌ **NEVER use named imports for custom components:**
+  \`import { ComponentName } from './ComponentName';\`
+- **Exception:** shadcn/ui components use named exports (keep as-is):
+  \`import { Button } from "@/components/ui/button";\`
+
+**Why this rule exists:** Mixing default and named exports causes React error #130
+("Element type is invalid: expected a string or a class/function but got undefined").
+Consistency prevents runtime errors.
 
 ═══════════════════════════════════════════════════════════════════
 ## FRONTEND DESIGN PRINCIPLES

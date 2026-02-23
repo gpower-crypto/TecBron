@@ -32,6 +32,9 @@ export interface APIGenerateRequest {
     onError?: (error: Error) => void;
     onPlanReady?: (plan: BuildPlan) => void; // Called when plan is ready (full pipeline)
     onFileGenerated?: (file: { path: string; content: string }) => void; // Called as files are created
+
+    // Session-specific logger
+    logger?: any; // Logger instance for this session
 }
 
 export interface BuildPlan {

@@ -6,7 +6,8 @@ import {
   Download, ExternalLink, FileCode, Folder, FolderOpen,
   Figma, Send, Sparkles, Copy, Layout, X,
   Terminal as TerminalIcon, Square, Clock, GitBranch, Loader2,
-  ChevronRight, ChevronDown, Check, Search, ChevronsUpDown
+  ChevronRight, ChevronDown, Check, Search, ChevronsUpDown,
+  Maximize2, Minimize2
 } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { useToast } from '../context/ToastContext';
@@ -189,8 +190,9 @@ const ProjectDetails: React.FC = () => {
   const [isPageLoading, setIsPageLoading] = useState(true);
   const [isTerminalOpen, setIsTerminalOpen] = useState(false);
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
-  const [isDeploying, setIsDeploying] = useState(false);
-  const [vercelUrl, setVercelUrl] = useState<string | null>(null);
+  const [isPreviewFullscreen, setIsPreviewFullscreen] = useState(false);
+  const [isAutoSynced, setIsAutoSynced] = useState(false);
+  const [isGithubPushing, setIsGithubPushing] = useState(false);
 
   // ── Project metadata ──
   const [projectName, setProjectName] = useState('Project Workspace');
@@ -364,6 +366,41 @@ const ProjectDetails: React.FC = () => {
               }
             }
 
+            // ── Reconstruct plan and generation UI from latest generation ─────
+            if (latestGeneration) {
+              const restoredMessages: ChatMessageData[] = [];
+
+              // Reconstruct plan message if plan_data exists
+              if (latestGeneration.plan_data) {
+                restoredMessages.push({
+                  id: `plan-restored-${latestGeneration.id}`,
+                  role: 'assistant',
+                  type: 'plan',
+                  content: '',
+                  timestamp: new Date(latestGeneration.created_at),
+                  plan: latestGeneration.plan_data
+                });
+              }
+
+              // Reconstruct generation message with file actions
+              const secs = Math.round((latestGeneration.duration_ms ?? 0) / 1000);
+              restoredMessages.push({
+                id: `gen-restored-${latestGeneration.id}`,
+                role: 'assistant',
+                type: 'generation',
+                content: `Generated ${latestGeneration.files_created?.length ?? 0} file(s) in ${secs}s [${latestGeneration.pipeline}]`,
+                timestamp: new Date(latestGeneration.created_at),
+                filesCreated: latestGeneration.files_created ?? [],
+                fileActions: latestGeneration.file_actions ?? [],
+                isComplete: true,
+                progress: 100
+              });
+
+              if (restoredMessages.length > 0) {
+                setMessages(restoredMessages);
+              }
+            }
+
             // ── Load chat history from DB (single source of truth) ────────────
             const msgRes = await fetch(`${API_URL}/api/projects/${id}/messages`, {
               headers: { Authorization: `Bearer ${token}` }
@@ -371,15 +408,17 @@ const ProjectDetails: React.FC = () => {
             if (msgRes.ok) {
               const { messages: dbMessages } = await msgRes.json();
               if (dbMessages && dbMessages.length > 0) {
-                // Restore persisted messages
-                const restored: ChatMessageData[] = dbMessages.map((m: any) => ({
+                // Restore persisted chat messages
+                const chatMsgs: ChatMessageData[] = dbMessages.map((m: any) => ({
                   id: m.id,
                   role: m.role as 'user' | 'assistant',
                   type: 'text' as const,
                   content: m.content,
                   timestamp: new Date(m.created_at)
                 }));
-                setMessages(restored);
+
+                // Merge chat history with restored plan/generation UI
+                setMessages(prev => [...chatMsgs, ...prev]);
                 setIsPageLoading(false);
                 return;
               }
@@ -708,7 +747,8 @@ const ProjectDetails: React.FC = () => {
           addToast('success', 'Generation Complete', `${filesCreated.length} files created in ${secs}s`);
 
           if (repoUrl) {
-            addToast('success', 'Synced to GitHub', `Pushed to ${repoUrl.replace('https://github.com/', '')}`);
+            setIsAutoSynced(true);
+            addToast('success', 'Auto-Synced to GitHub', `Pushed to ${repoUrl.replace('https://github.com/', '')}`);
           }
 
           // ── Persist to DB only for real generations ────────────────────────
@@ -721,12 +761,22 @@ const ProjectDetails: React.FC = () => {
                 const isUUID = /^[0-9a-f-]{36}$/.test(id ?? '');
                 if (!isUUID || !token) return;
 
-                // Get the prompt from the last user message
+                // Get the prompt from the last user message, plan data, and file actions
                 setMessages(prev => {
                   const lastUser = [...prev].reverse().find(m => m.role === 'user');
                   const prompt = lastUser?.content ?? '';
 
-                  // Save generation record
+                  // Extract plan data from plan message (if exists)
+                  const planMsg = prev.find(m => m.type === 'plan');
+                  const planData = planMsg?.plan ? {
+                    summary: planMsg.plan.summary,
+                    techStack: planMsg.plan.techStack,
+                    components: planMsg.plan.components,
+                    steps: planMsg.plan.steps,
+                    estimatedTime: planMsg.plan.estimatedTime
+                  } : null;
+
+                  // Save generation record with plan and file actions
                   fetch(`${API_URL}/api/projects/${id}/generations`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
@@ -736,7 +786,9 @@ const ProjectDetails: React.FC = () => {
                       status: 'complete',
                       files_created: filesCreated,
                       sandpack_files: sp ?? null,
-                      duration_ms: duration
+                      duration_ms: duration,
+                      plan_data: planData,
+                      file_actions: finalActions
                     })
                   }).catch(console.error);
 
@@ -801,6 +853,9 @@ const ProjectDetails: React.FC = () => {
     if (!prompt && frames.length === 0) return;
 
     const userContent = frames.length > 0 ? `${prompt}\n[Figma: ${frames.length} frame(s) attached]` : prompt;
+
+    // Reset auto-sync state for new generation
+    setIsAutoSynced(false);
 
     // 1. Append user bubble
     setMessages(prev => [
@@ -901,42 +956,34 @@ const ProjectDetails: React.FC = () => {
     setActiveEditorTab('preview');
   }, []);
 
-  // ── Vercel deploy ────────────────────────────────────────────────────────────
-
-  const handleVercelDeploy = useCallback(async () => {
-    if (!sandpackFiles || isDeploying) return;
-    const isUUID = /^[0-9a-f-]{36}$/.test(id ?? '');
-    if (!isUUID) { addToast('error', 'Not saved', 'Save the project first.'); return; }
-    setIsDeploying(true);
-    addToast('info', 'Deploying to Vercel…', 'Building your project — this takes ~1 min.');
-    try {
-      const { supabase: sb } = await import('../lib/supabase');
-      const { data: { session } } = await sb.auth.getSession();
-      const token = session?.access_token;
-      const res = await fetch(`${API_URL}/api/projects/${id}/deploy/vercel`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-        body: JSON.stringify({}),
-        signal: AbortSignal.timeout(4 * 60 * 1000) // 4 min timeout
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? 'Deploy failed');
-      const url = data.url;
-      setVercelUrl(url);
-      addToast('success', 'Deployed!', 'Your project is live on Vercel.');
-      window.open(url, '_blank', 'noopener');
-    } catch (err: any) {
-      addToast('error', 'Deploy Failed', err.message ?? 'Could not deploy to Vercel');
-    } finally {
-      setIsDeploying(false);
+  // ── Preview fullscreen toggle ────────────────────────────────────────────────
+  const togglePreviewFullscreen = useCallback(() => {
+    if (!isPreviewFullscreen) {
+      // Enter fullscreen
+      setActiveEditorTab('preview');
+      setIsPreviewFullscreen(true);
+      // Use browser's native fullscreen API
+      if (containerRef.current) {
+        containerRef.current.requestFullscreen?.();
+      }
+    } else {
+      // Exit fullscreen
+      setIsPreviewFullscreen(false);
+      if (document.fullscreenElement) {
+        document.exitFullscreen();
+      }
     }
-  }, [sandpackFiles, id, isDeploying, addToast]);
+  }, [isPreviewFullscreen]);
 
   // ── GitHub push ──────────────────────────────────────────────────────────────
 
   const handleGithubPush = useCallback(async () => {
+    if (isGithubPushing) return; // Prevent multiple simultaneous pushes
+
     const isUUID = /^[0-9a-f-]{36}$/.test(id ?? '');
     if (!isUUID) { addToast('error', 'Not saved', 'Save the project first.'); return; }
+
+    setIsGithubPushing(true);
     try {
       const { supabase: sb } = await import('../lib/supabase');
       const { data: { session } } = await sb.auth.getSession();
@@ -949,6 +996,7 @@ const ProjectDetails: React.FC = () => {
       const statusData = await statusRes.json();
       if (!statusData.connected) {
         addToast('error', 'GitHub Not Connected', 'Connect GitHub in Settings first.');
+        setIsGithubPushing(false);
         return;
       }
 
@@ -960,11 +1008,16 @@ const ProjectDetails: React.FC = () => {
       });
       const pushData = await pushRes.json();
       if (!pushRes.ok) throw new Error(pushData.error ?? 'Push failed');
+
+      // Mark as synced after successful manual push
+      setIsAutoSynced(true);
       addToast('success', 'Pushed to GitHub!', `Repository: ${pushData.repoUrl}`);
     } catch (err: any) {
       addToast('error', 'GitHub Push Failed', err.message ?? 'Could not push to GitHub');
+    } finally {
+      setIsGithubPushing(false);
     }
-  }, [id, addToast]);
+  }, [id, addToast, isGithubPushing]);
 
   // ── Manual send message ─────────────────────────────────────────────────────
 
@@ -1065,10 +1118,16 @@ const ProjectDetails: React.FC = () => {
   // ── Render ─────────────────────────────────────────────────────────────────
 
   return (
-    <div ref={containerRef} className="flex flex-col md:flex-row h-full w-full overflow-hidden bg-background text-foreground-primary" style={{ '--split-left': `${splitWidth}%` } as React.CSSProperties}>
+    <div ref={containerRef} className={cn(
+      "flex flex-col md:flex-row h-full w-full overflow-hidden bg-background text-foreground-primary",
+      isPreviewFullscreen && "fixed inset-0 z-50"
+    )} style={{ '--split-left': `${splitWidth}%` } as React.CSSProperties}>
 
       {/* Mobile Tab Switcher */}
-      <div className="md:hidden flex h-12 border-b border-border bg-background-card shrink-0">
+      <div className={cn(
+        "md:hidden flex h-12 border-b border-border bg-background-card shrink-0",
+        isPreviewFullscreen && "hidden"
+      )}>
         {(['chat', 'editor'] as const).map(tab => (
           <button
             key={tab}
@@ -1086,6 +1145,7 @@ const ProjectDetails: React.FC = () => {
 
       {/* ── Chat Panel ── */}
       <div
+        style={{ display: isPreviewFullscreen ? 'none' : undefined }}
         className={cn(
           'flex flex-col border-r border-border bg-background relative z-10 min-h-0 shrink-0',
           'w-full md:w-[var(--split-left)]',
@@ -1226,6 +1286,7 @@ const ProjectDetails: React.FC = () => {
 
       {/* ── Resizer (Desktop) ── */}
       <div
+        style={{ display: isPreviewFullscreen ? 'none' : undefined }}
         className={cn(
           'hidden md:flex items-center justify-center w-2 shrink-0 cursor-col-resize group z-50',
           'bg-border hover:bg-primary/40 transition-colors duration-150',
@@ -1245,12 +1306,13 @@ const ProjectDetails: React.FC = () => {
         className={cn(
           'flex-1 min-h-0 flex flex-col bg-background-elevated/5 relative overflow-hidden',
           activeTab === 'editor' ? 'flex' : 'hidden md:flex',
-          isResizing && 'pointer-events-none select-none'
+          isResizing && 'pointer-events-none select-none',
+          isPreviewFullscreen && 'flex w-full'
         )}
       >
         {/* Panel Header */}
         <div className="h-14 flex items-center justify-between px-4 border-b border-border bg-background shrink-0">
-          <div className="flex h-full">
+          <div className={cn("flex h-full", isPreviewFullscreen && "hidden")}>
             {(['preview', 'code'] as const).map(tab => (
               <button
                 key={tab}
@@ -1267,26 +1329,30 @@ const ProjectDetails: React.FC = () => {
             ))}
           </div>
 
-          <div className="flex items-center gap-3">
-            <button
-              onClick={() => setIsHistoryOpen(v => !v)}
-              title="Version history"
-              className={cn(
-                'p-2 rounded-lg transition-colors border',
-                isHistoryOpen ? 'bg-primary/10 border-primary text-primary' : 'text-foreground-tertiary border-transparent hover:bg-background-card'
-              )}
-            >
-              <Clock className="w-4 h-4" />
-            </button>
-            <button
-              onClick={() => setIsTerminalOpen(v => !v)}
-              className={cn(
-                'p-2 rounded-lg transition-colors border',
-                isTerminalOpen ? 'bg-primary/10 border-primary text-primary' : 'text-foreground-tertiary border-transparent hover:bg-background-card'
-              )}
-            >
-              <TerminalIcon className="w-4 h-4" />
-            </button>
+          <div className="flex items-center gap-3 ml-auto">
+            {!isPreviewFullscreen && (
+              <>
+                <button
+                  onClick={() => setIsHistoryOpen(v => !v)}
+                  title="Version history"
+                  className={cn(
+                    'p-2 rounded-lg transition-colors border',
+                    isHistoryOpen ? 'bg-primary/10 border-primary text-primary' : 'text-foreground-tertiary border-transparent hover:bg-background-card'
+                  )}
+                >
+                  <Clock className="w-4 h-4" />
+                </button>
+                <button
+                  onClick={() => setIsTerminalOpen(v => !v)}
+                  className={cn(
+                    'p-2 rounded-lg transition-colors border',
+                    isTerminalOpen ? 'bg-primary/10 border-primary text-primary' : 'text-foreground-tertiary border-transparent hover:bg-background-card'
+                  )}
+                >
+                  <TerminalIcon className="w-4 h-4" />
+                </button>
+              </>
+            )}
 
             {activeEditorTab === 'preview' && (
               <div className="hidden sm:flex items-center gap-1 bg-background-card p-1 rounded-lg border border-border">
@@ -1305,51 +1371,61 @@ const ProjectDetails: React.FC = () => {
               </div>
             )}
 
+            {!isPreviewFullscreen && (
+              <>
+                <button
+                  disabled={!sandpackFiles}
+                  title="Download all files as zip"
+                  onClick={async () => {
+                    if (!sandpackFiles) return;
+                    const zip = new JSZip();
+                    for (const [filePath, { code }] of Object.entries(sandpackFiles)) {
+                      zip.file(filePath.replace(/^\//, ''), code);
+                    }
+                    const blob = await zip.generateAsync({ type: 'blob' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `${projectName.replace(/\s+/g, '-').toLowerCase()}.zip`;
+                    a.click();
+                    URL.revokeObjectURL(url);
+                  }}
+                  className="p-2 hover:bg-background-card rounded-lg text-foreground-tertiary disabled:opacity-40"
+                >
+                  <Download className="w-4 h-4" />
+                </button>
+                {isAutoSynced ? (
+                  <div
+                    title="Auto-synced to GitHub"
+                    className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-success/10 text-success border border-success/20"
+                  >
+                    <Check className="w-3.5 h-3.5" />
+                    <span className="text-[10px] font-black uppercase tracking-wider">Synced</span>
+                  </div>
+                ) : (
+                  <button
+                    disabled={!sandpackFiles || isGithubPushing}
+                    onClick={handleGithubPush}
+                    title={isGithubPushing ? 'Pushing to GitHub...' : 'Push to GitHub'}
+                    className="p-2 hover:bg-background-card rounded-lg text-foreground-tertiary disabled:opacity-40"
+                  >
+                    {isGithubPushing ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <GitBranch className="w-4 h-4" />
+                    )}
+                  </button>
+                )}
+              </>
+            )}
+
             <button
               disabled={!sandpackFiles}
-              title="Download all files as zip"
-              onClick={async () => {
-                if (!sandpackFiles) return;
-                const zip = new JSZip();
-                for (const [filePath, { code }] of Object.entries(sandpackFiles)) {
-                  zip.file(filePath.replace(/^\//, ''), code);
-                }
-                const blob = await zip.generateAsync({ type: 'blob' });
-                const url = URL.createObjectURL(blob);
-                const a = document.createElement('a');
-                a.href = url;
-                a.download = `${projectName.replace(/\s+/g, '-').toLowerCase()}.zip`;
-                a.click();
-                URL.revokeObjectURL(url);
-              }}
-              className="p-2 hover:bg-background-card rounded-lg text-foreground-tertiary disabled:opacity-40"
+              onClick={togglePreviewFullscreen}
+              title={isPreviewFullscreen ? 'Exit fullscreen' : 'Fullscreen preview'}
+              className="p-2 hover:bg-background-card rounded-lg disabled:opacity-40 text-foreground-tertiary"
             >
-              <Download className="w-4 h-4" />
-            </button>
-            <button
-              disabled={!sandpackFiles}
-              onClick={handleGithubPush}
-              title="Push to GitHub"
-              className="p-2 hover:bg-background-card rounded-lg text-foreground-tertiary disabled:opacity-40"
-            >
-              <GitBranch className="w-4 h-4" />
-            </button>
-            <button
-              disabled={!sandpackFiles || isDeploying}
-              onClick={vercelUrl ? () => window.open(vercelUrl, '_blank', 'noopener') : handleVercelDeploy}
-              title={vercelUrl ? 'Open deployed preview' : 'Deploy to Vercel'}
-              className={cn(
-                'p-2 hover:bg-background-card rounded-lg disabled:opacity-40 transition-colors relative',
-                vercelUrl ? 'text-green-400' : 'text-foreground-tertiary'
-              )}
-            >
-              {isDeploying
-                ? <Loader2 className="w-4 h-4 animate-spin" />
-                : <ExternalLink className="w-4 h-4" />
-              }
-              {vercelUrl && (
-                <span className="absolute top-1 right-1 w-1.5 h-1.5 bg-green-400 rounded-full" />
-              )}
+              {isPreviewFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
             </button>
           </div>
         </div>

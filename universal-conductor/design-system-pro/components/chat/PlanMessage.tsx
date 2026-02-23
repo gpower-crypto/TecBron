@@ -104,29 +104,7 @@ const PlanMessage: React.FC<PlanMessageProps> = ({ message, onApprove }) => {
           </div>
         </div>
 
-        <div className="p-4 bg-background-card/50 border-t border-border flex gap-3">
-          {message.isApproved ? (
-            <div className="w-full flex items-center justify-center gap-2 py-3 bg-success/10 text-success rounded-xl font-black uppercase tracking-widest text-xs border border-success/20 animate-in zoom-in-95">
-              <Check className="w-4 h-4" /> Approved & Locked
-            </div>
-          ) : (
-            <>
-              <Button 
-                className="flex-1 bg-success hover:bg-success/90 py-6 text-sm font-black uppercase tracking-widest"
-                onClick={onApprove}
-              >
-                Approve Plan <Check className="w-4 h-4 ml-2" />
-              </Button>
-              <Button 
-                variant="outline" 
-                className="flex-1 py-6 text-sm font-black uppercase tracking-widest"
-                onClick={() => addToast('info', 'Adjustment mode', 'Tell me what to change in the plan.')}
-              >
-                Request Changes
-              </Button>
-            </>
-          )}
-        </div>
+        {/* Plan approval buttons removed - build starts automatically */}
       </div>
     </div>
   );

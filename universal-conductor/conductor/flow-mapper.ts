@@ -79,16 +79,9 @@ export class FlowMapper {
         logger.action("Phase 1: Flow Mapping");
         console.log("─".repeat(50));
 
-        // Phase 0: ensure skeleton exists — ingest on-demand if not cached
-        const cacheDir = path.resolve(process.cwd(), `context-layer/cache/figma-${fileKey}`);
-        const skeletonPath = path.join(cacheDir, "skeleton.json");
-
-        if (!fs.existsSync(skeletonPath)) {
-            logger.info(`Skeleton not cached — running Phase 0 ingestion for ${fileKey}...`);
-            await ingestFigmaFile(fileKey, figmaToken);
-        }
-
-        const skeleton: SkeletonData = JSON.parse(fs.readFileSync(skeletonPath, "utf-8"));
+        // Phase 0: ensure skeleton exists — ingest on-demand (database-backed)
+        logger.info(`Fetching skeleton for ${fileKey}...`);
+        const skeleton: SkeletonData = await ingestFigmaFile(fileKey, undefined, figmaToken);
         logger.info(`Loaded skeleton: ${skeleton.name}`);
 
         // Extract frame list — filter to user's selection when provided
@@ -259,8 +252,8 @@ INPUT CONTEXT:
    - Frames: ${frames.map(f => `- ${f.name} (${f.id})`).join('\n')}
    - Reusable Components: ${components.map(c => `- ${c.name} (${c.usedInFrames} uses)`).join('\n')}
 
-3. RAW SKELETON SNIPPET:
-   ${JSON.stringify(skeleton, null, 2).substring(0, 5000)}... (truncated)
+3. COMPLETE FIGMA SKELETON (Full Structure):
+   ${JSON.stringify(skeleton, null, 2)}
 
 TASK:
 Map these frames into logical "User Flows" for development.

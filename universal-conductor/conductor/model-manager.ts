@@ -5,8 +5,8 @@
  * When a model hits its rate limit or daily quota, it automatically
  * switches to the next available model so generation never gets stuck.
  *
- * Fallback chain (fast → capable):
- *   gemini-2.5-flash → gemini-2.0-flash → gemini-1.5-flash → gemini-2.0-flash-lite
+ * Fallback chain (latest → stable):
+ *   gemini-3-flash-preview → gemini-2.5-flash → gemini-2.0-flash → gemini-1.5-flash → gemini-2.0-flash-lite
  */
 
 import { ChatGoogleGenerativeAI } from "@langchain/google-genai";
@@ -14,6 +14,7 @@ import { logger } from "./utils/logger.js";
 
 // Ordered fallback chain — models tried in sequence
 export const FLASH_CHAIN = [
+    "gemini-3-flash-preview",  // Latest preview model (best for code generation)
     "gemini-2.5-flash",
     "gemini-2.0-flash",
     "gemini-1.5-flash",

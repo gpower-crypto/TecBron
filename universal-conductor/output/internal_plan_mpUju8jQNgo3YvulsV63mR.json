@@ -1,75 +1,71 @@
 {
   "flows": [
     {
-      "id": "foundation",
-      "name": "Foundation & Core Layout",
+      "id": "core_layout",
+      "name": "Core Application Layout & Navigation",
       "frames": [
-        "Header Component",
-        "Footer Component",
-        "Navigation Menu State"
+        "Navigation",
+        "Search"
       ],
       "frameIds": [
-        "4:69",
-        "4:595",
-        "6:368"
+        "6:368",
+        "6:552"
       ],
       "buildPriority": 1,
       "dependencies": [],
       "provides": [
-        "App shell/layout",
-        "Global navigation structure",
-        "Reusable header and footer",
-        "Core design system tokens (colors, typography)"
-      ]
+        "Application shell (Header/Footer)",
+        "Global navigation state",
+        "Search overlay/modal"
+      ],
+      "notes": "This foundational flow includes the reusable Header and Footer components and their interactive states (Navigation dropdown, Search overlay). It must be built first as all other pages depend on it."
     },
     {
-      "id": "core_pages",
-      "name": "Core Pages & Discovery",
+      "id": "home",
+      "name": "Homepage & Content Discovery",
       "frames": [
-        "Landing",
+        "Landing"
+      ],
+      "frameIds": [
+        "4:181"
+      ],
+      "buildPriority": 2,
+      "dependencies": [
+        "core_layout"
+      ],
+      "provides": [
+        "Main application entry point",
+        "Featured content and product sections"
+      ],
+      "notes": "The primary landing page for users. It's composed of multiple content sections that will be built as individual components."
+    },
+    {
+      "id": "informational",
+      "name": "Informational Pages",
+      "frames": [
         "About",
         "Blog",
         "Stores"
       ],
       "frameIds": [
-        "4:181",
         "6:726",
         "10:1163",
         "10:906"
       ],
-      "buildPriority": 2,
-      "dependencies": [
-        "foundation"
-      ],
-      "provides": [
-        "Main user entry point (homepage)",
-        "Static content pages",
-        "Brand and company information"
-      ]
-    },
-    {
-      "id": "search",
-      "name": "Search Functionality",
-      "frames": [
-        "Search"
-      ],
-      "frameIds": [
-        "6:552"
-      ],
       "buildPriority": 3,
       "dependencies": [
-        "foundation"
+        "core_layout"
       ],
       "provides": [
-        "User-initiated search interface",
-        "Search results display logic"
-      ]
+        "Static and semi-static content pages"
+      ],
+      "notes": "A group of standard content pages that share the same core layout. Can be developed in parallel after the core layout is complete."
     }
   ],
   "buildOrder": [
-    "foundation",
-    "core_pages",
-    "search"
+    "core_layout",
+    "home",
+    "informational"
   ],
   "explicitComponents": [
     {

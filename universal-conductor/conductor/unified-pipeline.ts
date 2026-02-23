@@ -15,7 +15,7 @@ import { PipelineRouter } from "./router.js";
 import { QuickBuilder, QuickBuildRequest } from "./quick-builder.js";
 import { Orchestrator } from "./orchestrator.js";
 import { FlowMapper } from "./flow-mapper.js";
-import { PlanWriter } from "./plan-writer.js";
+// import { PlanWriter } from "./plan-writer.js"; // Commented out - plan approval flow removed
 import { logger } from "./utils/logger.js";
 import { ChatGoogleGenerativeAI } from "@langchain/google-genai";
 import fs from "fs";
@@ -241,7 +241,8 @@ Keep responses concise and natural. No bullet-point dumps unless asked. Be warm,
             prompt: request.prompt!,
             sessionId: request.sessionId,
             signal: request.signal,
-            onFileGenerated: request.onFileGenerated
+            onFileGenerated: request.onFileGenerated,
+            logger: request.logger
         };
 
         const buildResult = await builder.build(buildRequest);
@@ -285,29 +286,32 @@ Keep responses concise and natural. No bullet-point dumps unless asked. Be warm,
             const mapper = new FlowMapper();
             const internalPlan = await mapper.analyze(fileKey, userRequirements, request.figmaFrameIds, request.figmaToken);
 
-            // Emit plan to frontend if callback provided
-            if (request.onPlanReady) {
-                request.onPlanReady({
-                    flows: internalPlan.flows.map((f: any) => ({
-                        name: f.name,
-                        frames: f.frames,
-                        estimatedTime: f.frames.length * 90 // ~90s per frame
-                    })),
-                    totalFrames: internalPlan.buildOrder.length,
-                    estimatedMinutes: Math.ceil(internalPlan.buildOrder.length * 1.5)
-                });
-            }
+            // User-facing build plan phase removed — build starts immediately after internal plan
+            // The internal plan (JSON) is sufficient for the orchestrator to execute
+            // TODO: Re-enable plan presentation when we add plan approval UI flow
 
-            // Phase 1.5: Plan Writing
-            logger.info("\n📝 Phase 1.5: Writing User Plan");
+            // // Emit plan to frontend if callback provided
+            // if (request.onPlanReady) {
+            //     request.onPlanReady({
+            //         flows: internalPlan.flows.map((f: any) => ({
+            //             name: f.name,
+            //             frames: f.frames,
+            //             estimatedTime: f.frames.length * 90 // ~90s per frame
+            //         })),
+            //         totalFrames: internalPlan.buildOrder.length,
+            //         estimatedMinutes: Math.ceil(internalPlan.buildOrder.length * 1.5)
+            //     });
+            // }
 
-            const writer = new PlanWriter();
-            await writer.generate(
-                fileKey,
-                internalPlan,
-                request.prompt || "Web application based on design",
-                userRequirements
-            );
+            // // Phase 1.5: Plan Writing (COMMENTED OUT — build starts immediately)
+            // logger.info("\n📝 Phase 1.5: Writing User Plan");
+            // const writer = new PlanWriter();
+            // await writer.generate(
+            //     fileKey,
+            //     internalPlan,
+            //     request.prompt || "Web application based on design",
+            //     userRequirements
+            // );
 
             // Phase 2: Orchestration (Build Execution)
             logger.info("\n🔨 Phase 2: Build Orchestration");
