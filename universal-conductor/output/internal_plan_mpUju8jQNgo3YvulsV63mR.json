@@ -1,8 +1,8 @@
 {
   "flows": [
     {
-      "id": "foundation",
-      "name": "Core Layout & Shared Components",
+      "id": "layout",
+      "name": "Global Layout & Shell",
       "frames": [
         "Header",
         "Footer"
@@ -14,32 +14,48 @@
       "buildPriority": 1,
       "dependencies": [],
       "provides": [
-        "Shared application layout",
-        "Global navigation",
-        "Consistent branding"
+        "Consistent page structure",
+        "Navigation",
+        "Site-wide links"
       ]
     },
     {
-      "id": "static_pages",
-      "name": "Static Content Pages",
+      "id": "about_page",
+      "name": "About Page Content",
       "frames": [
-        "About"
+        "About",
+        "Section 01",
+        "Section 02",
+        "Section 03",
+        "image",
+        "Section 04",
+        "image",
+        "Section 05",
+        "Section 06"
       ],
       "frameIds": [
-        "6:726"
+        "6:726",
+        "6:635",
+        "6:638",
+        "6:645",
+        "13:1759",
+        "6:648",
+        "6:655",
+        "6:656",
+        "6:674"
       ],
       "buildPriority": 2,
       "dependencies": [
-        "foundation"
+        "layout"
       ],
       "provides": [
-        "Informational content about the brand"
+        "Static content for the 'About' route"
       ]
     }
   ],
   "buildOrder": [
-    "foundation",
-    "static_pages"
+    "layout",
+    "about_page"
   ],
   "explicitComponents": []
 }

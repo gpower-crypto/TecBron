@@ -1,0 +1,51 @@
+{
+  "completedFlows": [
+    "foundation_setup"
+  ],
+  "completedFrames": [],
+  "failedFrames": [],
+  "inProgress": {
+    "flow": null,
+    "frame": null
+  },
+  "components": {
+    "primitive:button": {
+      "id": "primitive:button",
+      "name": "Button",
+      "filePath": "src/components/ui/button.tsx",
+      "type": "PRIMITIVE"
+    },
+    "primitive:input": {
+      "id": "primitive:input",
+      "name": "Input",
+      "filePath": "src/components/ui/input.tsx",
+      "type": "PRIMITIVE"
+    },
+    "primitive:card": {
+      "id": "primitive:card",
+      "name": "Card",
+      "filePath": "src/components/ui/card.tsx",
+      "type": "PRIMITIVE"
+    },
+    "primitive:badge": {
+      "id": "primitive:badge",
+      "name": "Badge",
+      "filePath": "src/components/ui/badge.tsx",
+      "type": "PRIMITIVE"
+    },
+    "primitive:separator": {
+      "id": "primitive:separator",
+      "name": "Separator",
+      "filePath": "src/components/ui/separator.tsx",
+      "type": "PRIMITIVE"
+    },
+    "primitive:label": {
+      "id": "primitive:label",
+      "name": "Label",
+      "filePath": "src/components/ui/label.tsx",
+      "type": "PRIMITIVE"
+    }
+  },
+  "pages": {},
+  "routes": []
+}

@@ -372,7 +372,7 @@ export function createStreamRouter(): Router {
         // Import EngineAgent to access session management
         const { EngineAgent } = await import("../engine/agent.js");
         const agent = new EngineAgent("");
-        agent.clearSession(sessionId);
+        await agent.clearSession(sessionId);
         await agent.close();
 
         res.json({ success: true, message: `Session ${sessionId} cleared` });

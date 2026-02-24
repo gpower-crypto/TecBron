@@ -1,0 +1,156 @@
+[2026-02-24T07:40:14.981Z] [SUCCESS] 🚀 Universal Conductor API running on port 3001
+[2026-02-24T07:40:14.983Z] [INFO]    Health: http://localhost:3001/health
+[2026-02-24T07:40:14.983Z] [INFO]    API Info: http://localhost:3001/api
+[2026-02-24T07:40:14.984Z] [INFO]    Generate: POST http://localhost:3001/api/generate
+[2026-02-24T07:40:14.984Z] [INFO]    Stream: GET http://localhost:3001/api/generate/stream?prompt=...
+[2026-02-24T08:00:53.727Z] [INFO] [Ingester] Phase 0 — fetching mpUju8jQNgo3YvulsV63mR (auth: OAuth)...
+[2026-02-24T08:00:54.952Z] [INFO] [Ingester] File fetched — simplifying...
+[2026-02-24T08:00:56.000Z] [INFO] [Ingester] ✅ Ingested mpUju8jQNgo3YvulsV63mR — skeleton: 10.6 KB
+[2026-02-24T08:01:09.373Z] [INFO] 📡 SSE Stream (POST) started: sessionId=471b688e-9900-4a32-8ad9-48dcd7e08675
+[2026-02-24T08:01:09.461Z] [ACTION] 🚀 Universal Conductor: Unified Pipeline
+[2026-02-24T08:01:09.467Z] [ERROR] ⚠️ ⚠️ Both prompt and Figma file provided. Using Figma file.
+[2026-02-24T08:01:09.468Z] [ACTION] 🧭 Pipeline Router: Analyzing Request
+[2026-02-24T08:01:09.471Z] [INFO] ✓ Figma file detected → Full Pipeline
+[2026-02-24T08:01:09.474Z] [INFO] 
+📍 Route Decision: FULL Pipeline
+[2026-02-24T08:01:09.476Z] [INFO]    Reason: Figma file requires full architect/planner/orchestrator flow
+[2026-02-24T08:01:09.478Z] [INFO]    Confidence: 100%
+
+[2026-02-24T08:01:09.483Z] [ACTION] 🏗️ Executing Full Pipeline (Architect → Planner → Orchestrator)
+[2026-02-24T08:01:09.484Z] [INFO] 
+📊 Phase 1: Flow Mapping (Architect)
+[2026-02-24T08:01:09.487Z] [ACTION] Phase 1: Flow Mapping
+[2026-02-24T08:01:09.489Z] [INFO] Fetching skeleton for mpUju8jQNgo3YvulsV63mR...
+[2026-02-24T08:01:09.568Z] [INFO] [Ingester] Phase 0 — fetching mpUju8jQNgo3YvulsV63mR (auth: OAuth)...
+[2026-02-24T08:01:10.274Z] [INFO] [Ingester] File fetched — simplifying...
+[2026-02-24T08:01:10.922Z] [INFO] [Ingester] 💾 Cached to database (24h TTL)
+[2026-02-24T08:01:10.924Z] [INFO] [Ingester] ✅ Ingested mpUju8jQNgo3YvulsV63mR — skeleton: 10.6 KB
+[2026-02-24T08:01:10.926Z] [INFO] Loaded skeleton: Fashion E-commerce Website (Community)
+[2026-02-24T08:01:10.934Z] [INFO] Frame filter applied: 1 / 16 selected
+[2026-02-24T08:01:10.936Z] [INFO] Detected 0 reusable components
+[2026-02-24T08:01:10.939Z] [INFO] Analyzing flows with LLM...
+[2026-02-24T08:01:32.098Z] [SUCCESS] Mapped 2 flows
+[2026-02-24T08:01:32.102Z] [INFO] Build order: foundation → about
+[2026-02-24T08:01:32.106Z] [SUCCESS] Saved internal plan: c:\Users\Mohan Krishna\.gemini\antigravity\scratch\universal-conductor\output\internal_plan_mpUju8jQNgo3YvulsV63mR.json
+[2026-02-24T08:01:32.107Z] [INFO] 
+🔨 Phase 2: Build Orchestration
+[2026-02-24T08:01:32.117Z] [ACTION] Phase 2: Build Orchestration
+[2026-02-24T08:01:32.118Z] [INFO] 📂 Output Directory: c:\Users\Mohan Krishna\.gemini\antigravity\scratch\universal-conductor\workspaces\471b688e-9900-4a32-8ad9-48dcd7e08675
+[2026-02-24T08:01:32.120Z] [INFO] 📦 Phase 3: Setting up Foundation...
+[2026-02-24T08:01:32.122Z] [INFO]   Copying base project files...
+[2026-02-24T08:02:23.956Z] [INFO] 📤 Emitting base files to frontend...
+[2026-02-24T08:02:24.034Z] [INFO] 📤 Emitted base files (file explorer now populated)
+[2026-02-24T08:02:24.036Z] [SUCCESS] ✅ Foundation ready (UI Primitives Installed & Registered)
+[2026-02-24T08:02:24.040Z] [INFO] 🔗 Phase 3.5: Setting up Routing Shell...
+[2026-02-24T08:04:48.637Z] [INFO] 📡 SSE Stream (POST) closed (client disconnect): sessionId=471b688e-9900-4a32-8ad9-48dcd7e08675
+[2026-02-24T08:05:00.205Z] [ERROR] Full pipeline execution failed
+{
+  "message": "Generation aborted by user",
+  "stack": "AbortError: Generation aborted by user\n    at new DOMException (node:internal/per_context/domexception:53:5)\n    at EngineAgent.run (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\engine\\agent.ts:145:31)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at Orchestrator.setupRouting (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\orchestrator.ts:822:9)\n    at Orchestrator.execute (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\orchestrator.ts:157:9)\n    at UnifiedPipeline.executeFullPipeline (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\unified-pipeline.ts:327:13)\n    at UnifiedPipeline.execute (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\unified-pipeline.ts:131:26)\n    at ConductorAPI.generate (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\api.ts:113:28)\n    at <anonymous> (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\stream-endpoint.ts:237:13)"
+}
+[2026-02-24T08:05:00.213Z] [ERROR] ❌ Pipeline Failed
+{
+  "message": "Generation aborted by user",
+  "stack": "AbortError: Generation aborted by user\n    at new DOMException (node:internal/per_context/domexception:53:5)\n    at EngineAgent.run (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\engine\\agent.ts:145:31)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at Orchestrator.setupRouting (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\orchestrator.ts:822:9)\n    at Orchestrator.execute (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\orchestrator.ts:157:9)\n    at UnifiedPipeline.executeFullPipeline (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\unified-pipeline.ts:327:13)\n    at UnifiedPipeline.execute (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\unified-pipeline.ts:131:26)\n    at ConductorAPI.generate (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\api.ts:113:28)\n    at <anonymous> (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\stream-endpoint.ts:237:13)"
+}
+[2026-02-24T08:20:16.381Z] [INFO] 🗑️ Cleared session: default
+[2026-02-24T08:46:35.473Z] [INFO] [Ingester] Phase 0 — fetching mpUju8jQNgo3YvulsV63mR (auth: OAuth)...
+[2026-02-24T08:46:36.359Z] [INFO] [Ingester] File fetched — simplifying...
+[2026-02-24T08:46:37.562Z] [INFO] [Ingester] ✅ Ingested mpUju8jQNgo3YvulsV63mR — skeleton: 10.6 KB
+[2026-02-24T08:46:51.718Z] [INFO] 📡 SSE Stream (POST) started: sessionId=f2d77ddd-6eac-4724-89c1-17d6086f4abf
+[2026-02-24T08:46:51.787Z] [ACTION] 🚀 Universal Conductor: Unified Pipeline
+[2026-02-24T08:46:51.789Z] [ERROR] ⚠️ ⚠️ Both prompt and Figma file provided. Using Figma file.
+[2026-02-24T08:46:51.791Z] [ACTION] 🧭 Pipeline Router: Analyzing Request
+[2026-02-24T08:46:51.793Z] [INFO] ✓ Figma file detected → Full Pipeline
+[2026-02-24T08:46:51.794Z] [INFO] 
+📍 Route Decision: FULL Pipeline
+[2026-02-24T08:46:51.795Z] [INFO]    Reason: Figma file requires full architect/planner/orchestrator flow
+[2026-02-24T08:46:51.797Z] [INFO]    Confidence: 100%
+
+[2026-02-24T08:46:51.798Z] [ACTION] 🏗️ Executing Full Pipeline (Architect → Planner → Orchestrator)
+[2026-02-24T08:46:51.800Z] [INFO] 
+📊 Phase 1: Flow Mapping (Architect)
+[2026-02-24T08:46:51.801Z] [ACTION] Phase 1: Flow Mapping
+[2026-02-24T08:46:51.802Z] [INFO] Fetching skeleton for mpUju8jQNgo3YvulsV63mR...
+[2026-02-24T08:46:51.865Z] [INFO] [Ingester] Phase 0 — fetching mpUju8jQNgo3YvulsV63mR (auth: OAuth)...
+[2026-02-24T08:46:52.569Z] [INFO] [Ingester] File fetched — simplifying...
+[2026-02-24T08:46:53.097Z] [INFO] [Ingester] 💾 Cached to database (24h TTL)
+[2026-02-24T08:46:53.099Z] [INFO] [Ingester] ✅ Ingested mpUju8jQNgo3YvulsV63mR — skeleton: 10.6 KB
+[2026-02-24T08:46:53.100Z] [INFO] Loaded skeleton: Fashion E-commerce Website (Community)
+[2026-02-24T08:46:53.103Z] [INFO] Frame filter applied: 1 / 16 selected
+[2026-02-24T08:46:53.107Z] [INFO] Detected 0 reusable components
+[2026-02-24T08:46:53.111Z] [INFO] Analyzing flows with LLM...
+[2026-02-24T08:47:04.142Z] [SUCCESS] Mapped 1 flows
+[2026-02-24T08:47:04.143Z] [INFO] Build order: about_page
+[2026-02-24T08:47:04.144Z] [SUCCESS] Saved internal plan: c:\Users\Mohan Krishna\.gemini\antigravity\scratch\universal-conductor\output\internal_plan_mpUju8jQNgo3YvulsV63mR.json
+[2026-02-24T08:47:04.145Z] [INFO] 
+🔨 Phase 2: Build Orchestration
+[2026-02-24T08:47:04.146Z] [ACTION] Phase 2: Build Orchestration
+[2026-02-24T08:47:04.146Z] [INFO] 📂 Output Directory: c:\Users\Mohan Krishna\.gemini\antigravity\scratch\universal-conductor\workspaces\f2d77ddd-6eac-4724-89c1-17d6086f4abf
+[2026-02-24T08:47:04.147Z] [INFO] 📦 Phase 3: Setting up Foundation...
+[2026-02-24T08:47:04.147Z] [INFO]   Copying base project files...
+[2026-02-24T08:47:22.811Z] [INFO] 📤 Emitting base files to frontend...
+[2026-02-24T08:47:22.839Z] [INFO] 📤 Emitted base files (file explorer now populated)
+[2026-02-24T08:47:22.841Z] [SUCCESS] ✅ Foundation ready (UI Primitives Installed & Registered)
+[2026-02-24T08:47:22.842Z] [INFO] 🔗 Phase 3.5: Setting up Routing Shell...
+[2026-02-24T08:52:47.538Z] [INFO] 📡 SSE Stream (POST) closed (client disconnect): sessionId=f2d77ddd-6eac-4724-89c1-17d6086f4abf
+[2026-02-24T08:52:54.895Z] [ERROR] Full pipeline execution failed
+{
+  "message": "Generation aborted by user",
+  "stack": "AbortError: Generation aborted by user\n    at new DOMException (node:internal/per_context/domexception:53:5)\n    at EngineAgent.run (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\engine\\agent.ts:145:31)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at Orchestrator.setupRouting (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\orchestrator.ts:822:9)\n    at Orchestrator.execute (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\orchestrator.ts:157:9)\n    at UnifiedPipeline.executeFullPipeline (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\unified-pipeline.ts:327:13)\n    at UnifiedPipeline.execute (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\unified-pipeline.ts:131:26)\n    at ConductorAPI.generate (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\api.ts:113:28)\n    at <anonymous> (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\stream-endpoint.ts:237:13)"
+}
+[2026-02-24T08:52:54.899Z] [ERROR] ❌ Pipeline Failed
+{
+  "message": "Generation aborted by user",
+  "stack": "AbortError: Generation aborted by user\n    at new DOMException (node:internal/per_context/domexception:53:5)\n    at EngineAgent.run (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\engine\\agent.ts:145:31)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at Orchestrator.setupRouting (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\orchestrator.ts:822:9)\n    at Orchestrator.execute (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\orchestrator.ts:157:9)\n    at UnifiedPipeline.executeFullPipeline (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\unified-pipeline.ts:327:13)\n    at UnifiedPipeline.execute (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\unified-pipeline.ts:131:26)\n    at ConductorAPI.generate (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\api.ts:113:28)\n    at <anonymous> (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\stream-endpoint.ts:237:13)"
+}
+[2026-02-24T09:31:52.484Z] [INFO] [Ingester] Phase 0 — fetching mpUju8jQNgo3YvulsV63mR (auth: OAuth)...
+[2026-02-24T09:31:52.936Z] [INFO] [Ingester] File fetched — simplifying...
+[2026-02-24T09:31:53.239Z] [INFO] [Ingester] ✅ Ingested mpUju8jQNgo3YvulsV63mR — skeleton: 10.6 KB
+[2026-02-24T09:32:06.196Z] [INFO] 📡 SSE Stream (POST) started: sessionId=3d82c541-c1b9-472d-91f9-ed2e4e35dd79
+[2026-02-24T09:32:06.265Z] [ACTION] 🚀 Universal Conductor: Unified Pipeline
+[2026-02-24T09:32:06.266Z] [ERROR] ⚠️ ⚠️ Both prompt and Figma file provided. Using Figma file.
+[2026-02-24T09:32:06.267Z] [ACTION] 🧭 Pipeline Router: Analyzing Request
+[2026-02-24T09:32:06.268Z] [INFO] ✓ Figma file detected → Full Pipeline
+[2026-02-24T09:32:06.268Z] [INFO] 
+📍 Route Decision: FULL Pipeline
+[2026-02-24T09:32:06.268Z] [INFO]    Reason: Figma file requires full architect/planner/orchestrator flow
+[2026-02-24T09:32:06.269Z] [INFO]    Confidence: 100%
+
+[2026-02-24T09:32:06.269Z] [ACTION] 🏗️ Executing Full Pipeline (Architect → Planner → Orchestrator)
+[2026-02-24T09:32:06.270Z] [INFO] 
+📊 Phase 1: Flow Mapping (Architect)
+[2026-02-24T09:32:06.271Z] [ACTION] Phase 1: Flow Mapping
+[2026-02-24T09:32:06.272Z] [INFO] Fetching skeleton for mpUju8jQNgo3YvulsV63mR...
+[2026-02-24T09:32:06.329Z] [INFO] [Ingester] Phase 0 — fetching mpUju8jQNgo3YvulsV63mR (auth: OAuth)...
+[2026-02-24T09:32:07.340Z] [INFO] [Ingester] File fetched — simplifying...
+[2026-02-24T09:32:07.617Z] [INFO] [Ingester] 💾 Cached to database (24h TTL)
+[2026-02-24T09:32:07.618Z] [INFO] [Ingester] ✅ Ingested mpUju8jQNgo3YvulsV63mR — skeleton: 10.6 KB
+[2026-02-24T09:32:07.618Z] [INFO] Loaded skeleton: Fashion E-commerce Website (Community)
+[2026-02-24T09:32:07.619Z] [INFO] Frame filter applied: 1 / 16 selected
+[2026-02-24T09:32:07.620Z] [INFO] Detected 0 reusable components
+[2026-02-24T09:32:07.621Z] [INFO] Analyzing flows with LLM...
+[2026-02-24T09:32:21.372Z] [SUCCESS] Mapped 2 flows
+[2026-02-24T09:32:21.373Z] [INFO] Build order: layout → about_page
+[2026-02-24T09:32:21.380Z] [SUCCESS] Saved internal plan: c:\Users\Mohan Krishna\.gemini\antigravity\scratch\universal-conductor\output\internal_plan_mpUju8jQNgo3YvulsV63mR.json
+[2026-02-24T09:32:21.380Z] [INFO] 
+🔨 Phase 2: Build Orchestration
+[2026-02-24T09:32:21.382Z] [ACTION] Phase 2: Build Orchestration
+[2026-02-24T09:32:21.382Z] [INFO] 📂 Output Directory: c:\Users\Mohan Krishna\.gemini\antigravity\scratch\universal-conductor\workspaces\3d82c541-c1b9-472d-91f9-ed2e4e35dd79
+[2026-02-24T09:32:21.382Z] [INFO] 📦 Phase 3: Setting up Foundation...
+[2026-02-24T09:32:21.383Z] [INFO]   Copying base project files...
+[2026-02-24T09:32:43.881Z] [INFO] 📤 Emitting base files to frontend...
+[2026-02-24T09:32:43.888Z] [INFO] 📤 Emitted base files (file explorer now populated)
+[2026-02-24T09:32:43.888Z] [SUCCESS] ✅ Foundation ready (UI Primitives Installed & Registered)
+[2026-02-24T09:32:43.889Z] [INFO] 🔗 Phase 3.5: Setting up Routing Shell...
+[2026-02-24T09:42:49.441Z] [INFO] 📡 SSE Stream (POST) closed (client disconnect): sessionId=3d82c541-c1b9-472d-91f9-ed2e4e35dd79
+[2026-02-24T09:44:28.888Z] [ERROR] Full pipeline execution failed
+{
+  "message": "Generation aborted by user",
+  "stack": "AbortError: Generation aborted by user\n    at new DOMException (node:internal/per_context/domexception:53:5)\n    at EngineAgent.run (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\engine\\agent.ts:145:31)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at Orchestrator.setupRouting (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\orchestrator.ts:822:9)\n    at Orchestrator.execute (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\orchestrator.ts:157:9)\n    at UnifiedPipeline.executeFullPipeline (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\unified-pipeline.ts:327:13)\n    at UnifiedPipeline.execute (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\unified-pipeline.ts:131:26)\n    at ConductorAPI.generate (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\api.ts:113:28)\n    at <anonymous> (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\stream-endpoint.ts:237:13)"
+}
+[2026-02-24T09:44:28.890Z] [ERROR] ❌ Pipeline Failed
+{
+  "message": "Generation aborted by user",
+  "stack": "AbortError: Generation aborted by user\n    at new DOMException (node:internal/per_context/domexception:53:5)\n    at EngineAgent.run (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\engine\\agent.ts:145:31)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at Orchestrator.setupRouting (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\orchestrator.ts:822:9)\n    at Orchestrator.execute (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\orchestrator.ts:157:9)\n    at UnifiedPipeline.executeFullPipeline (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\unified-pipeline.ts:327:13)\n    at UnifiedPipeline.execute (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\unified-pipeline.ts:131:26)\n    at ConductorAPI.generate (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\api.ts:113:28)\n    at <anonymous> (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\stream-endpoint.ts:237:13)"
+}
