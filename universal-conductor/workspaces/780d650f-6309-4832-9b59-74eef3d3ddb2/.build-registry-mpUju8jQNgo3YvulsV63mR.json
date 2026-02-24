@@ -1,0 +1,184 @@
+{
+  "completedFlows": [
+    "foundation_setup",
+    "routing_setup"
+  ],
+  "completedFrames": [
+    "4:69",
+    "4:595"
+  ],
+  "failedFrames": [
+    "6:368"
+  ],
+  "inProgress": {
+    "flow": null,
+    "frame": null
+  },
+  "components": {
+    "primitive:button": {
+      "id": "primitive:button",
+      "name": "Button",
+      "filePath": "src/components/ui/button.tsx",
+      "type": "PRIMITIVE"
+    },
+    "primitive:input": {
+      "id": "primitive:input",
+      "name": "Input",
+      "filePath": "src/components/ui/input.tsx",
+      "type": "PRIMITIVE"
+    },
+    "primitive:card": {
+      "id": "primitive:card",
+      "name": "Card",
+      "filePath": "src/components/ui/card.tsx",
+      "type": "PRIMITIVE"
+    },
+    "primitive:badge": {
+      "id": "primitive:badge",
+      "name": "Badge",
+      "filePath": "src/components/ui/badge.tsx",
+      "type": "PRIMITIVE"
+    },
+    "primitive:separator": {
+      "id": "primitive:separator",
+      "name": "Separator",
+      "filePath": "src/components/ui/separator.tsx",
+      "type": "PRIMITIVE"
+    },
+    "primitive:label": {
+      "id": "primitive:label",
+      "name": "Label",
+      "filePath": "src/components/ui/label.tsx",
+      "type": "PRIMITIVE"
+    },
+    "4:69": {
+      "id": "4:69",
+      "name": "Header",
+      "filePath": "src/components/Header.tsx",
+      "type": "COMPONENT"
+    },
+    "4:44": {
+      "id": "4:44",
+      "name": "PromoBar",
+      "filePath": "src/components/PromoBar.tsx",
+      "type": "COMPONENT"
+    },
+    "3:110": {
+      "id": "3:110",
+      "name": "MainNav",
+      "filePath": "src/components/MainNav.tsx",
+      "type": "COMPONENT"
+    },
+    "3:138": {
+      "id": "3:138",
+      "name": "SubNav",
+      "filePath": "src/components/SubNav.tsx",
+      "type": "COMPONENT"
+    },
+    "3:7": {
+      "id": "3:7",
+      "name": "NavItem",
+      "filePath": "src/components/NavItem.tsx",
+      "type": "COMPONENT"
+    },
+    "3:100": {
+      "id": "3:100",
+      "name": "Logo",
+      "filePath": "src/components/Logo.tsx",
+      "type": "COMPONENT"
+    },
+    "4:55": {
+      "id": "4:55",
+      "name": "ArrowRight",
+      "filePath": "src/components/ArrowRight.tsx",
+      "type": "COMPONENT"
+    },
+    "4:595": {
+      "id": "4:595",
+      "name": "Footer",
+      "filePath": "src/components/Footer.tsx",
+      "type": "COMPONENT"
+    },
+    "deduced:footer-column": {
+      "id": "deduced:footer-column",
+      "name": "FooterColumn",
+      "filePath": "src/components/FooterColumn.tsx",
+      "type": "COMPONENT"
+    },
+    "4:565": {
+      "id": "4:565",
+      "name": "NewsletterForm",
+      "filePath": "src/components/NewsletterForm.tsx",
+      "type": "COMPONENT"
+    },
+    "4:571": {
+      "id": "4:571",
+      "name": "LegalLinks",
+      "filePath": "src/components/LegalLinks.tsx",
+      "type": "COMPONENT"
+    },
+    "11:3388": {
+      "id": "11:3388",
+      "name": "HeroSection",
+      "filePath": "src/components/HeroSection.tsx",
+      "type": "COMPONENT"
+    },
+    "11:3395": {
+      "id": "11:3395",
+      "name": "CategoryGrid",
+      "filePath": "src/components/CategoryGrid.tsx",
+      "type": "COMPONENT"
+    },
+    "6:338": {
+      "id": "6:338",
+      "name": "NavDropdown",
+      "filePath": "src/components/NavDropdown.tsx",
+      "type": "COMPONENT"
+    }
+  },
+  "pages": {
+    "4:69": {
+      "id": "4:69",
+      "name": "Header Component",
+      "filePath": "src/pages/Header Component.tsx",
+      "route": "/header-component",
+      "componentsUsed": [
+        "4:69",
+        "4:44",
+        "3:110",
+        "3:138",
+        "3:7",
+        "3:100",
+        "4:55"
+      ],
+      "flow": "foundation"
+    },
+    "4:595": {
+      "id": "4:595",
+      "name": "Footer Component",
+      "filePath": "src/pages/Footer Component.tsx",
+      "route": "/footer-component",
+      "componentsUsed": [
+        "4:595",
+        "deduced:footer-column",
+        "4:565",
+        "4:571"
+      ],
+      "flow": "foundation"
+    }
+  },
+  "routes": [
+    {
+      "path": "/header-component",
+      "componentId": "4:69",
+      "flow": "foundation",
+      "status": "ACTIVE"
+    },
+    {
+      "path": "/footer-component",
+      "componentId": "4:595",
+      "flow": "foundation",
+      "status": "ACTIVE"
+    }
+  ]
+}

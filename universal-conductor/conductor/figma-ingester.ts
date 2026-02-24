@@ -94,10 +94,10 @@ export async function ingestFigmaFile(
 
     logger.info(`[Ingester] File fetched — simplifying...`);
 
-    const simplified = simplifyRawFigmaObject(rawData, allExtractors, { maxDepth: 3 });
+    const simplified = simplifyRawFigmaObject(rawData, allExtractors, { maxDepth: 4 });
 
     // ── Extract skeleton and tokens ───────────────────────────────────────────
-    const skeleton = simplifiedToSkeleton(simplified, 3);
+    const skeleton = simplifiedToSkeleton(simplified, 4);
     const tokens = extractDesignTokens(simplified.globalVars);
 
     // ── Cache to database (persistent, 24h TTL) ───────────────────────────────

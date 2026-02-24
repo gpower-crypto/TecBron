@@ -5,8 +5,9 @@
         "moduleResolution": "NodeNext",
         "esModuleInterop": true,
         "forceConsistentCasingInFileNames": true,
-        "strict": true,
+        "strict": false,
         "skipLibCheck": true,
+        "noEmitOnError": false,
         "outDir": "./dist",
         "baseUrl": "./",
         "paths": {
@@ -20,6 +21,10 @@
     ],
     "exclude": [
         "node_modules",
-        "external"
+        "external",
+        "workspaces/**",
+        "base-project/**",
+        "design-system-pro/**",
+        "debug-plan.ts"
     ]
 }

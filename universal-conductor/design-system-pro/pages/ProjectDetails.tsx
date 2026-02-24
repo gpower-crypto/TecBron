@@ -325,6 +325,11 @@ const ProjectDetails: React.FC = () => {
             const { project, latestGeneration } = await res.json();
             setProjectName(project.name ?? 'Project Workspace');
 
+            // Check if project is already synced to GitHub
+            if (project.github_repo) {
+              setIsAutoSynced(true);
+            }
+
             // Restore file preview — prefer live disk state over Supabase snapshot.
             // The disk may have files from a more recent generation (e.g. one that
             // succeeded on disk but hadn't been saved to Supabase yet).

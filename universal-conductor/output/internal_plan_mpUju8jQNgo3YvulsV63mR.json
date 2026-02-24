@@ -1,82 +1,45 @@
 {
   "flows": [
     {
-      "id": "core_layout",
-      "name": "Core Application Layout & Navigation",
+      "id": "foundation",
+      "name": "Core Layout & Shared Components",
       "frames": [
-        "Navigation",
-        "Search"
+        "Header",
+        "Footer"
       ],
       "frameIds": [
-        "6:368",
-        "6:552"
+        "6:554",
+        "6:675"
       ],
       "buildPriority": 1,
       "dependencies": [],
       "provides": [
-        "Application shell (Header/Footer)",
-        "Global navigation state",
-        "Search overlay/modal"
-      ],
-      "notes": "This foundational flow includes the reusable Header and Footer components and their interactive states (Navigation dropdown, Search overlay). It must be built first as all other pages depend on it."
+        "Shared application layout",
+        "Global navigation",
+        "Consistent branding"
+      ]
     },
     {
-      "id": "home",
-      "name": "Homepage & Content Discovery",
+      "id": "static_pages",
+      "name": "Static Content Pages",
       "frames": [
-        "Landing"
+        "About"
       ],
       "frameIds": [
-        "4:181"
+        "6:726"
       ],
       "buildPriority": 2,
       "dependencies": [
-        "core_layout"
+        "foundation"
       ],
       "provides": [
-        "Main application entry point",
-        "Featured content and product sections"
-      ],
-      "notes": "The primary landing page for users. It's composed of multiple content sections that will be built as individual components."
-    },
-    {
-      "id": "informational",
-      "name": "Informational Pages",
-      "frames": [
-        "About",
-        "Blog",
-        "Stores"
-      ],
-      "frameIds": [
-        "6:726",
-        "10:1163",
-        "10:906"
-      ],
-      "buildPriority": 3,
-      "dependencies": [
-        "core_layout"
-      ],
-      "provides": [
-        "Static and semi-static content pages"
-      ],
-      "notes": "A group of standard content pages that share the same core layout. Can be developed in parallel after the core layout is complete."
+        "Informational content about the brand"
+      ]
     }
   ],
   "buildOrder": [
-    "core_layout",
-    "home",
-    "informational"
+    "foundation",
+    "static_pages"
   ],
-  "explicitComponents": [
-    {
-      "name": "Header",
-      "id": "4:69",
-      "usedInFrames": 8
-    },
-    {
-      "name": "Footer",
-      "id": "4:595",
-      "usedInFrames": 6
-    }
-  ]
+  "explicitComponents": []
 }

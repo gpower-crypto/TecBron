@@ -1,10 +1,42 @@
 
 import React from 'react';
+import { useNavigate } from 'react-router-dom';
 import Card from '../components/ui/Card';
 import Button from '../components/ui/Button';
 import { Check } from 'lucide-react';
+import { supabase } from '../lib/supabase';
+
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001';
 
 const Pricing: React.FC = () => {
+  const navigate = useNavigate();
+
+  const handleUpgrade = async () => {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) {
+      navigate('/login');
+      return;
+    }
+
+    try {
+      const response = await fetch(`${API_URL}/api/payment/checkout`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${session.access_token}`,
+          'Content-Type': 'application/json'
+        }
+      });
+
+      const data = await response.json();
+      if (data.url) {
+        window.location.href = data.url;
+      } else {
+        console.error('No checkout URL returned');
+      }
+    } catch (err) {
+      console.error('Checkout error:', err);
+    }
+  };
   const plans = [
     {
       name: 'Starter',
@@ -72,9 +104,10 @@ const Pricing: React.FC = () => {
                 </li>
               ))}
             </ul>
-            <Button 
-              variant={plan.popular ? 'primary' : 'outline'} 
+            <Button
+              variant={plan.popular ? 'primary' : 'outline'}
               className="w-full h-12"
+              onClick={plan.name === 'Pro' ? handleUpgrade : undefined}
             >
               {plan.cta}
             </Button>

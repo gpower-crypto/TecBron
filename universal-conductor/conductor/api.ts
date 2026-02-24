@@ -56,7 +56,7 @@ export interface SandpackFiles {
 
 export interface APIGenerateResponse {
     success: boolean;
-    pipeline: "quick" | "full";
+    pipeline: "quick" | "full" | "chat";
     outputDir: string;
     duration: number;
     filesCreated?: string[];

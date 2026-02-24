@@ -18,7 +18,7 @@ import * as path from "path";
 import { InternalPlan, Flow } from "./flow-mapper.js";
 import { EngineAgent } from "../engine/agent.js";
 import { FigmaCacheService } from "./auth/figma-cache-service.js";
-import { logger } from "./utils/logger.js";
+import { logger, Logger } from "./utils/logger.js";
 import { simplifyRawFigmaObject, allExtractors } from "../context-layer/figma-modules/extractors/index.js";
 
 const FIGMA_API_BASE = "https://api.figma.com/v1";
@@ -74,6 +74,7 @@ export class Orchestrator {
 
     private onFileGenerated?: (file: { path: string; content: string }) => void;
     private signal?: AbortSignal;
+    private logger?: Logger;
 
     /**
      * @param fileKey          Figma file key
@@ -81,16 +82,19 @@ export class Orchestrator {
      * @param figmaToken       User OAuth token; falls back to FIGMA_API_KEY env var
      * @param onFileGenerated  SSE callback — called for every file written (same as quick pipeline)
      * @param signal           AbortSignal — allows Stop button to cancel mid-build
+     * @param logger           Session logger for tracking token usage and agent actions
      */
     constructor(
         fileKey: string,
         sessionId?: string,
         figmaToken?: string,
         onFileGenerated?: (file: { path: string; content: string }) => void,
-        signal?: AbortSignal
+        signal?: AbortSignal,
+        logger?: Logger
     ) {
         this.fileKey = fileKey;
         this.projectId = sessionId; // sessionId is the Supabase project UUID
+        this.logger = logger;
 
         // Load Internal Plan
         const planDir = path.resolve(process.cwd(), "output");
@@ -415,7 +419,9 @@ export class Orchestrator {
         const result = await this.agent.run(prompt, {
             fileKey: this.fileKey,
             registry: this.getRegistryForAgent(),
-            onFileGenerated: this.onFileGenerated
+            onFileGenerated: this.onFileGenerated,
+            signal: this.signal,
+            logger: this.logger
         });
 
         if (!result) {
@@ -458,7 +464,9 @@ export class Orchestrator {
         await this.agent.run(`Install shadcn component: ${name}`, {
             tools: ["install_shadcn_component"],
             registry: this.getRegistryForAgent(),
-            onFileGenerated: this.onFileGenerated
+            onFileGenerated: this.onFileGenerated,
+            signal: this.signal,
+            logger: this.logger
         });
 
         this.registry.components[id] = {
@@ -494,7 +502,9 @@ export class Orchestrator {
         await this.agent.run(prompt, {
             fileKey: this.fileKey,
             registry: this.getRegistryForAgent(),
-            onFileGenerated: this.onFileGenerated
+            onFileGenerated: this.onFileGenerated,
+            signal: this.signal,
+            logger: this.logger
         });
 
         // Registry update will eventually be driven by finish_task result.
@@ -546,7 +556,9 @@ export class Orchestrator {
         await this.agent.run(prompt, {
             fileKey: this.fileKey,
             registry: this.getRegistryForAgent(),
-            onFileGenerated: this.onFileGenerated
+            onFileGenerated: this.onFileGenerated,
+            signal: this.signal,
+            logger: this.logger
         });
 
         const routePath = `/${frameName.toLowerCase().replace(/\s+/g, '-')}`;
@@ -815,7 +827,9 @@ export class Orchestrator {
         `, {
             fileKey: this.fileKey,
             registry: this.getRegistryForAgent(),
-            onFileGenerated: this.onFileGenerated
+            onFileGenerated: this.onFileGenerated,
+            signal: this.signal,
+            logger: this.logger
         });
 
         this.registry.completedFlows.push("routing_setup");
@@ -832,7 +846,9 @@ export class Orchestrator {
         `, {
             fileKey: this.fileKey,
             registry: this.getRegistryForAgent(),
-            onFileGenerated: this.onFileGenerated
+            onFileGenerated: this.onFileGenerated,
+            signal: this.signal,
+            logger: this.logger
         });
     }
 

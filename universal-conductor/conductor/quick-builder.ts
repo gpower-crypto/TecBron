@@ -319,7 +319,8 @@ export class QuickBuilder {
             sessionId: request.sessionId,
             onFileGenerated: request.onFileGenerated,  // Files stream live into the code panel as written
             onProgress: request.onProgress,             // Retry / status messages stream to chat
-            logger: request.logger                      // Session logger for agent journey
+            logger: request.logger,                     // Session logger for agent journey
+            signal: request.signal                      // AbortSignal for cancellation
         });
 
         // Scan output directory for the final list (used for metadata / sandpack formatting)

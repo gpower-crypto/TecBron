@@ -16,6 +16,7 @@ import { Router } from "express";
 import { ConductorAPI, APIGenerateResponse, BuildPlan } from "./api.js";
 import { logger, Logger } from "./utils/logger.js";
 import { optionalAuth } from "./auth/middleware.js";
+import { requireCredits, deductCredit } from "./payment/middleware.js";
 import { supabase } from "./auth/supabase.js";
 import { Octokit } from "@octokit/rest";
 
@@ -66,6 +67,7 @@ export function createStreamRouter(): Router {
         logger.info(`📡 SSE Stream started: sessionId=${sessionId}, prompt="${prompt?.substring(0, 50)}..."`);
 
         // Create session-specific logger to capture full agent journey
+        // Note: No projectId for GET endpoint (no auth), so logs are filesystem-only
         const sessionLogger = new Logger("conductor", sessionId);
         sessionLogger.info(`📡 Session started: ${prompt?.substring(0, 100) || figmaFileKey}`);
 
@@ -114,9 +116,13 @@ export function createStreamRouter(): Router {
                     });
                 },
 
-                onComplete: (result) => {
+                onComplete: async (result) => {
                     if (!res.writableEnded) {
                         serverEnded = true;
+
+                        // Flush logs to database before completing
+                        await sessionLogger.cleanup();
+
                         sendEvent(res, {
                             type: "complete",
                             data: {
@@ -134,9 +140,13 @@ export function createStreamRouter(): Router {
                     }
                 },
 
-                onError: (error) => {
+                onError: async (error) => {
                     if (!res.writableEnded) {
                         serverEnded = true;
+
+                        // Flush logs to database before error completion
+                        await sessionLogger.cleanup();
+
                         sendEvent(res, {
                             type: "error",
                             message: error.message
@@ -165,7 +175,7 @@ export function createStreamRouter(): Router {
      * Same as GET but accepts body parameters for complex requests.
      * Uses optionalAuth so logged-in users get auto-commit to GitHub on completion.
      */
-    router.post("/generate/stream", optionalAuth, async (req, res) => {
+    router.post("/generate/stream", optionalAuth, requireCredits, async (req, res) => {
         // Set SSE headers
         res.setHeader("Content-Type", "text/event-stream");
         res.setHeader("Cache-Control", "no-cache");
@@ -186,7 +196,8 @@ export function createStreamRouter(): Router {
         logger.info(`📡 SSE Stream (POST) started: sessionId=${sessionId}`);
 
         // Create session-specific logger to capture full agent journey
-        const sessionLogger = new Logger("conductor", sessionId);
+        // Pass sessionId as projectId for database persistence (logged-in users only)
+        const sessionLogger = new Logger("conductor", sessionId, sessionId);
         sessionLogger.info(`📡 Session started (POST): ${prompt || figmaFileKey}`);
 
         // Resolve the user's Figma OAuth token so the full pipeline can ingest
@@ -258,9 +269,13 @@ export function createStreamRouter(): Router {
                     capturedResult = result;
                 },
 
-                onError: (error) => {
+                onError: async (error) => {
                     if (!res.writableEnded) {
                         serverEnded = true;
+
+                        // Flush logs to database before error completion
+                        await sessionLogger.cleanup();
+
                         sendEvent(res, {
                             type: "error",
                             message: error.message
@@ -306,6 +321,9 @@ export function createStreamRouter(): Router {
 
                 serverEnded = true;
                 if (!res.writableEnded) {
+                    // Flush logs to database before completing
+                    await sessionLogger.cleanup();
+
                     sendEvent(res, {
                         type: "complete",
                         data: {
@@ -320,6 +338,12 @@ export function createStreamRouter(): Router {
                             repoUrl
                         }
                     });
+
+                    // Deduct credit for successful generation (free tier only)
+                    if (req.user && capturedResult.success) {
+                        await deductCredit(req.user.id, 'generation');
+                    }
+
                     res.end();
                 }
             }

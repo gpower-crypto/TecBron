@@ -69,19 +69,21 @@ export class FlowMapper {
      * @param figmaFrameIds - Optional list of frame node IDs selected by the user.
      *                        When provided, only those frames are planned and built.
      *                        When absent / empty, all frames in the file are used.
+     * @param projectId - Project UUID for database caching (skeleton, styles)
      */
     async analyze(
         fileKey: string,
         userRequirements: any,
         figmaFrameIds?: string[],
-        figmaToken?: string
+        figmaToken?: string,
+        projectId?: string
     ): Promise<InternalPlan> {
         logger.action("Phase 1: Flow Mapping");
         console.log("─".repeat(50));
 
         // Phase 0: ensure skeleton exists — ingest on-demand (database-backed)
         logger.info(`Fetching skeleton for ${fileKey}...`);
-        const skeleton: SkeletonData = await ingestFigmaFile(fileKey, undefined, figmaToken);
+        const skeleton: SkeletonData = await ingestFigmaFile(fileKey, projectId, figmaToken);
         logger.info(`Loaded skeleton: ${skeleton.name}`);
 
         // Extract frame list — filter to user's selection when provided
@@ -103,13 +105,19 @@ export class FlowMapper {
             throw new Error("No matching frames found. Check the selected frame IDs.");
         }
 
-        // Detect component reuse
-        const components = this.detectComponents(skeleton);
+        // Filter skeleton to only include selected frames (CRITICAL FIX)
+        // If user selected specific frames, only show those to the LLM
+        const filteredSkeleton = selectedSet
+            ? this.filterSkeletonToFrames(skeleton, selectedSet)
+            : skeleton;
+
+        // Detect component reuse (use filtered skeleton)
+        const components = this.detectComponents(filteredSkeleton);
         logger.info(`Detected ${components.length} reusable components`);
 
-        // Build LLM prompt
+        // Build LLM prompt with FILTERED skeleton (not full skeleton)
         const prompt = this.buildFlowMappingPrompt(
-            skeleton,
+            filteredSkeleton,
             frames,
             components,
             userRequirements
@@ -189,6 +197,31 @@ export class FlowMapper {
         }
 
         return frames;
+    }
+
+    /**
+     * Filter skeleton to only include selected frames
+     * This prevents the LLM from creating flows for unselected frames
+     */
+    private filterSkeletonToFrames(skeleton: SkeletonData, selectedFrameIds: Set<string>): SkeletonData {
+        const filteredNodes = skeleton.nodes.map(page => {
+            if (!page.children) return page;
+
+            // Keep only children (frames) that are in the selected set
+            const filteredChildren = page.children.filter(child =>
+                child.type === "FRAME" && selectedFrameIds.has(child.id)
+            );
+
+            return {
+                ...page,
+                children: filteredChildren
+            };
+        }).filter(page => page.children && page.children.length > 0); // Remove pages with no selected frames
+
+        return {
+            name: skeleton.name,
+            nodes: filteredNodes
+        };
     }
 
     /**

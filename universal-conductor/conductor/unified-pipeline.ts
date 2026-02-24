@@ -34,6 +34,7 @@ export interface UnifiedRequest {
     userRequirements?: any; // For Figma pipeline
     sessionId?: string; // Project UUID — doubles as workspace folder name
     signal?: AbortSignal; // For cancellation - abort mid-generation
+    logger?: any; // Optional logger for tracking generation progress
 
     // Callbacks for real-time updates
     onPlanReady?: (plan: any) => void;
@@ -284,7 +285,13 @@ Keep responses concise and natural. No bullet-point dumps unless asked. Be warm,
             const userRequirements = request.userRequirements || this.getDefaultRequirements(request.prompt);
 
             const mapper = new FlowMapper();
-            const internalPlan = await mapper.analyze(fileKey, userRequirements, request.figmaFrameIds, request.figmaToken);
+            const internalPlan = await mapper.analyze(
+                fileKey,
+                userRequirements,
+                request.figmaFrameIds,
+                request.figmaToken,
+                request.sessionId  // Pass projectId for skeleton caching
+            );
 
             // User-facing build plan phase removed — build starts immediately after internal plan
             // The internal plan (JSON) is sufficient for the orchestrator to execute
@@ -316,7 +323,7 @@ Keep responses concise and natural. No bullet-point dumps unless asked. Be warm,
             // Phase 2: Orchestration (Build Execution)
             logger.info("\n🔨 Phase 2: Build Orchestration");
 
-            const orchestrator = new Orchestrator(fileKey, request.sessionId, request.figmaToken, request.onFileGenerated, request.signal);
+            const orchestrator = new Orchestrator(fileKey, request.sessionId, request.figmaToken, request.onFileGenerated, request.signal, request.logger);
             await orchestrator.execute();
 
             // Read all generated files back into Sandpack format — same as QuickBuilder does.

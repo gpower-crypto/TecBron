@@ -28,6 +28,7 @@ import figmaApiRoutes from "./auth/figma-api.js";
 import projectsRoutes from "./auth/projects-routes.js";
 import githubRoutes from "./auth/github-routes.js";
 import cronRoutes from "./auth/cron-routes.js";
+import paymentRoutes from "./payment/routes.js";
 import { logger } from "./utils/logger.js";
 
 const PORT = process.env.PORT || 3001;
@@ -36,9 +37,16 @@ const app = express();
 
 // Middleware
 app.use(cors({
-    origin: process.env.CORS_ORIGIN || ['http://localhost:3000', 'http://localhost:5173'],
+    origin: [
+        ...(typeof process.env.CORS_ORIGIN === 'string' ? [process.env.CORS_ORIGIN] : process.env.CORS_ORIGIN || ['http://localhost:3000', 'http://localhost:5173']),
+        'https://checkout.stripe.com' // Allow Stripe checkout
+    ],
     credentials: true
 }));
+
+// Raw body for Stripe webhooks (must be before express.json())
+app.use('/api/payment/webhook', express.raw({ type: 'application/json' }));
+
 app.use(express.json());
 app.use(cookieParser());
 
@@ -111,6 +119,9 @@ app.use("/api/projects", githubRoutes);
 
 // Cron job routes (cleanup tasks)
 app.use("/api/cron", cronRoutes);
+
+// Payment routes (Stripe)
+app.use("/api/payment", paymentRoutes);
 
 // Standard generation endpoint
 app.post("/api/generate", createExpressEndpoint());

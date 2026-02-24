@@ -109,6 +109,23 @@ CREATE TABLE public.agent_sessions (
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
+-- Generation Logs table (for agent visibility and debugging)
+CREATE TABLE public.generation_logs (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  project_id UUID REFERENCES public.projects(id) ON DELETE CASCADE NOT NULL,
+  session_id TEXT NOT NULL,
+  generation_id UUID REFERENCES public.generations(id) ON DELETE CASCADE,
+
+  -- Log entry details
+  level TEXT NOT NULL CHECK (level IN ('INFO', 'THOUGHT', 'ACTION', 'ERROR', 'SUCCESS')),
+  message TEXT NOT NULL,
+  data JSONB,  -- Structured data (tool calls, errors, journey data, etc.)
+
+  -- Timestamps and retention
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  expires_at TIMESTAMPTZ DEFAULT (NOW() + INTERVAL '30 days')
+);
+
 -- Enable Row Level Security (RLS)
 ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.projects ENABLE ROW LEVEL SECURITY;
@@ -118,6 +135,7 @@ ALTER TABLE public.version_snapshots ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.subscriptions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.usage ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.agent_sessions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.generation_logs ENABLE ROW LEVEL SECURITY;
 
 -- RLS Policies for profiles
 CREATE POLICY "Users can view own profile"
@@ -220,6 +238,27 @@ CREATE POLICY "Users can view own agent sessions"
     )
   );
 
+-- RLS Policies for generation_logs
+CREATE POLICY "Users can view own generation logs"
+  ON public.generation_logs FOR SELECT
+  USING (
+    EXISTS (
+      SELECT 1 FROM public.projects
+      WHERE projects.id = generation_logs.project_id
+      AND projects.user_id = auth.uid()
+    )
+  );
+
+CREATE POLICY "Users can create own generation logs"
+  ON public.generation_logs FOR INSERT
+  WITH CHECK (
+    EXISTS (
+      SELECT 1 FROM public.projects
+      WHERE projects.id = generation_logs.project_id
+      AND projects.user_id = auth.uid()
+    )
+  );
+
 -- Function to handle profile creation on signup
 CREATE OR REPLACE FUNCTION public.handle_new_user()
 RETURNS TRIGGER AS $$
@@ -276,8 +315,38 @@ CREATE INDEX idx_usage_user_id ON public.usage(user_id);
 CREATE INDEX idx_usage_created_at ON public.usage(created_at DESC);
 CREATE INDEX idx_agent_sessions_project_id ON public.agent_sessions(project_id);
 CREATE INDEX idx_agent_sessions_session_id ON public.agent_sessions(session_id);
+CREATE INDEX idx_generation_logs_session ON public.generation_logs(session_id, created_at);
+CREATE INDEX idx_generation_logs_project ON public.generation_logs(project_id, created_at DESC);
+CREATE INDEX idx_generation_logs_generation ON public.generation_logs(generation_id, created_at);
+CREATE INDEX idx_generation_logs_expires ON public.generation_logs(expires_at);
+
+-- Function to atomically deduct credits for free tier users
+CREATE OR REPLACE FUNCTION public.deduct_credit(user_id UUID)
+RETURNS VOID AS $$
+BEGIN
+  UPDATE public.profiles
+  SET credits_remaining = GREATEST(credits_remaining - 1, 0)
+  WHERE id = user_id AND subscription_tier = 'free';
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+-- Function to clean up expired logs (run daily via cron or manually)
+CREATE OR REPLACE FUNCTION public.cleanup_expired_logs()
+RETURNS INTEGER AS $$
+DECLARE
+  deleted_count INTEGER;
+BEGIN
+  DELETE FROM public.generation_logs
+  WHERE expires_at < NOW();
+
+  GET DIAGNOSTICS deleted_count = ROW_COUNT;
+  RETURN deleted_count;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
 
 -- Grant necessary permissions
 GRANT USAGE ON SCHEMA public TO anon, authenticated;
 GRANT ALL ON ALL TABLES IN SCHEMA public TO anon, authenticated;
 GRANT ALL ON ALL SEQUENCES IN SCHEMA public TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.deduct_credit(UUID) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.cleanup_expired_logs() TO authenticated;

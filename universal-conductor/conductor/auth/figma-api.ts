@@ -11,44 +11,16 @@ import { getFigmaToken } from "./figma-routes.js";
 import { FigmaService } from "../../context-layer/figma-modules/services/figma.js";
 import { simplifyRawFigmaObject, layoutOnly } from "../../context-layer/figma-modules/extractors/index.js";
 import { ingestFigmaFile } from "../figma-ingester.js";
-import fs from "fs";
-import path from "path";
+import { FigmaCacheService } from "./figma-cache-service.js";
 
 const router = Router();
+const cacheService = new FigmaCacheService();
 
 interface FigmaFrame {
     id: string;
     name: string;
     page: string;
     thumbnail?: string;
-}
-
-// Cache directory for Figma data
-const CACHE_DIR = path.join(process.cwd(), 'cache', 'figma');
-
-// Ensure cache directory exists
-if (!fs.existsSync(CACHE_DIR)) {
-    fs.mkdirSync(CACHE_DIR, { recursive: true });
-}
-
-/**
- * Get cache file path for a file key
- */
-function getCachePath(fileKey: string, type: 'structure' | 'full'): string {
-    return path.join(CACHE_DIR, `${fileKey}-${type}.json`);
-}
-
-/**
- * Check if cache is valid (less than 1 hour old)
- */
-function isCacheValid(cachePath: string): boolean {
-    if (!fs.existsSync(cachePath)) return false;
-
-    const stats = fs.statSync(cachePath);
-    const age = Date.now() - stats.mtimeMs;
-    const maxAge = 60 * 60 * 1000; // 1 hour
-
-    return age < maxAge;
 }
 
 /**
@@ -58,19 +30,23 @@ function isCacheValid(cachePath: string): boolean {
 router.get('/frames/:fileKey', requireAuth, getFigmaToken, async (req: Request, res: Response) => {
     const { fileKey } = req.params;
     const figmaToken = (req as any).figmaToken;
+    const userId = (req as any).user?.id;
 
     if (!fileKey) {
         return res.status(400).json({ error: 'File key is required' });
     }
 
-    try {
-        const cachePath = getCachePath(fileKey, 'structure');
+    if (!userId) {
+        return res.status(401).json({ error: 'User not authenticated' });
+    }
 
-        // Check cache first
-        if (isCacheValid(cachePath)) {
+    try {
+        // Check database cache first (using userId as projectId for import operations)
+        const cached = await cacheService.get(userId, fileKey, 'framelist');
+
+        if (cached) {
             console.log(`[Figma API] Using cached structure for ${fileKey}`);
-            const cached = JSON.parse(fs.readFileSync(cachePath, 'utf-8'));
-            return res.json(cached);
+            return res.json({ ...cached, cached: true });
         }
 
         console.log(`[Figma API] Fetching fresh structure for ${fileKey}`);
@@ -120,13 +96,13 @@ router.get('/frames/:fileKey', requireAuth, getFigmaToken, async (req: Request, 
             cached: false
         };
 
-        // Cache the result
-        fs.writeFileSync(cachePath, JSON.stringify(result, null, 2));
+        // Cache to database (using userId as projectId)
+        await cacheService.set(userId, fileKey, 'framelist', result);
 
         // Kick off full depth-3 ingestion in the background so the skeleton
         // is ready by the time the user picks frames and hits "Build".
         // Non-blocking — modal response is returned immediately.
-        ingestFigmaFile(fileKey, figmaToken).catch((err) => {
+        ingestFigmaFile(fileKey, undefined, figmaToken).catch((err) => {
             console.warn(`[Figma API] Background ingestion failed for ${fileKey}:`, err.message);
         });
 
@@ -148,19 +124,23 @@ router.get('/frames/:fileKey', requireAuth, getFigmaToken, async (req: Request, 
 router.get('/file/:fileKey', requireAuth, getFigmaToken, async (req: Request, res: Response) => {
     const { fileKey } = req.params;
     const figmaToken = (req as any).figmaToken;
+    const userId = (req as any).user?.id;
 
     if (!fileKey) {
         return res.status(400).json({ error: 'File key is required' });
     }
 
-    try {
-        const cachePath = getCachePath(fileKey, 'full');
+    if (!userId) {
+        return res.status(401).json({ error: 'User not authenticated' });
+    }
 
-        // Check cache first
-        if (isCacheValid(cachePath)) {
+    try {
+        // Check database cache first
+        const cached = await cacheService.get(userId, fileKey, 'skeleton');
+
+        if (cached) {
             console.log(`[Figma API] Using cached full data for ${fileKey}`);
-            const cached = JSON.parse(fs.readFileSync(cachePath, 'utf-8'));
-            return res.json(cached);
+            return res.json({ ...cached, cached: true });
         }
 
         console.log(`[Figma API] Fetching fresh full data for ${fileKey}`);
@@ -186,8 +166,8 @@ router.get('/file/:fileKey', requireAuth, getFigmaToken, async (req: Request, re
             cached: false
         };
 
-        // Cache the result
-        fs.writeFileSync(cachePath, JSON.stringify(result, null, 2));
+        // Cache to database
+        await cacheService.set(userId, fileKey, 'skeleton', result);
 
         res.json(result);
 
@@ -207,19 +187,23 @@ router.get('/file/:fileKey', requireAuth, getFigmaToken, async (req: Request, re
 router.get('/node/:fileKey/:nodeId', requireAuth, getFigmaToken, async (req: Request, res: Response) => {
     const { fileKey, nodeId } = req.params;
     const figmaToken = (req as any).figmaToken;
+    const userId = (req as any).user?.id;
 
     if (!fileKey || !nodeId) {
         return res.status(400).json({ error: 'File key and node ID are required' });
     }
 
-    try {
-        const cachePath = path.join(CACHE_DIR, `${fileKey}-node-${nodeId}.json`);
+    if (!userId) {
+        return res.status(401).json({ error: 'User not authenticated' });
+    }
 
-        // Check cache first
-        if (isCacheValid(cachePath)) {
+    try {
+        // Check database cache first
+        const cached = await cacheService.get(userId, fileKey, 'frame', nodeId);
+
+        if (cached) {
             console.log(`[Figma API] Using cached node data for ${nodeId}`);
-            const cached = JSON.parse(fs.readFileSync(cachePath, 'utf-8'));
-            return res.json(cached);
+            return res.json({ ...cached, cached: true });
         }
 
         console.log(`[Figma API] Fetching fresh node data for ${nodeId}`);
@@ -246,8 +230,8 @@ router.get('/node/:fileKey/:nodeId', requireAuth, getFigmaToken, async (req: Req
             cached: false
         };
 
-        // Cache the result
-        fs.writeFileSync(cachePath, JSON.stringify(result, null, 2));
+        // Cache to database
+        await cacheService.set(userId, fileKey, 'frame', result, nodeId);
 
         res.json(result);
 
@@ -262,36 +246,21 @@ router.get('/node/:fileKey/:nodeId', requireAuth, getFigmaToken, async (req: Req
 
 /**
  * DELETE /api/figma/cache/:fileKey
- * Clear cache for a specific file
+ * Clear database cache for a specific file
  */
-router.delete('/cache/:fileKey', requireAuth, (req: Request, res: Response) => {
+router.delete('/cache/:fileKey', requireAuth, async (req: Request, res: Response) => {
     const { fileKey } = req.params;
+    const userId = (req as any).user?.id;
+
+    if (!userId) {
+        return res.status(401).json({ error: 'User not authenticated' });
+    }
 
     try {
-        const patterns = [
-            getCachePath(fileKey, 'structure'),
-            getCachePath(fileKey, 'full'),
-            path.join(CACHE_DIR, `${fileKey}-node-*.json`)
-        ];
+        // Invalidate all cache entries for this fileKey (using userId as projectId)
+        await cacheService.invalidate(userId, fileKey);
 
-        let deleted = 0;
-        for (const pattern of patterns) {
-            if (pattern.includes('*')) {
-                // Handle wildcard patterns
-                const dir = path.dirname(pattern);
-                const prefix = path.basename(pattern).replace('*', '');
-                const files = fs.readdirSync(dir).filter(f => f.startsWith(prefix));
-                for (const file of files) {
-                    fs.unlinkSync(path.join(dir, file));
-                    deleted++;
-                }
-            } else if (fs.existsSync(pattern)) {
-                fs.unlinkSync(pattern);
-                deleted++;
-            }
-        }
-
-        res.json({ success: true, filesDeleted: deleted });
+        res.json({ success: true, message: 'Cache cleared successfully' });
     } catch (error: any) {
         console.error('Error clearing cache:', error);
         res.status(500).json({
