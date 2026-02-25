@@ -253,33 +253,40 @@ export class Orchestrator {
                 }
             }
 
-            // Create symlink to shared node_modules
-            if (!fs.existsSync(targetNodeModules)) {
-                logger.info("  Linking to shared node_modules...");
-                if (process.platform === 'win32') {
-                    // Windows: use junction instead of symlink (doesn't require admin)
-                    execSync(`mklink /J "${targetNodeModules}" "${sharedNodeModules}"`, { stdio: 'pipe' });
-                } else {
-                    // Unix: use symlink
-                    fs.symlinkSync(sharedNodeModules, targetNodeModules, 'dir');
-                }
-            } else {
-                // Check if existing node_modules is a valid symlink/junction
-                try {
-                    const stats = fs.lstatSync(targetNodeModules);
-                    if (!stats.isSymbolicLink() && !stats.isDirectory()) {
-                        // Not a valid junction, remove and recreate
-                        logger.info("  Removing invalid node_modules link...");
-                        fs.rmSync(targetNodeModules, { recursive: true, force: true });
-                        logger.info("  Linking to shared node_modules...");
-                        if (process.platform === 'win32') {
-                            execSync(`mklink /J "${targetNodeModules}" "${sharedNodeModules}"`, { stdio: 'pipe' });
+            // Create junction/symlink to shared node_modules
+            // Use Node.js native fs.symlinkSync with 'junction' type (works on Windows without admin)
+            try {
+                if (fs.existsSync(targetNodeModules)) {
+                    // Check if it's already a valid symlink/junction pointing to sharedNodeModules
+                    try {
+                        const linkTarget = fs.readlinkSync(targetNodeModules);
+                        if (path.resolve(linkTarget) === path.resolve(sharedNodeModules)) {
+                            logger.info("  ✓ node_modules junction already valid");
                         } else {
-                            fs.symlinkSync(sharedNodeModules, targetNodeModules, 'dir');
+                            // Points to wrong target — remove and recreate
+                            fs.rmSync(targetNodeModules, { recursive: true, force: true });
                         }
+                    } catch {
+                        // Not a symlink — regular directory, remove it
+                        fs.rmSync(targetNodeModules, { recursive: true, force: true });
                     }
-                } catch (err) {
-                    logger.info("  node_modules link already exists and is valid");
+                }
+
+                if (!fs.existsSync(targetNodeModules)) {
+                    logger.info("  Linking to shared node_modules...");
+                    fs.symlinkSync(sharedNodeModules, targetNodeModules, 'junction');
+                    logger.info("  ✓ Junction created successfully");
+                }
+            } catch (junctionError: any) {
+                logger.error(`  ⚠️ Junction creation failed: ${junctionError.message}`);
+                // Fallback: copy node_modules (slower but works everywhere)
+                logger.info("  Falling back to copying node_modules...");
+                try {
+                    this.copyDirectory(sharedNodeModules, targetNodeModules);
+                    logger.info("  ✓ node_modules copied (fallback)");
+                } catch (copyError: any) {
+                    logger.error(`  ❌ node_modules copy also failed: ${copyError.message}`);
+                    throw new Error(`Cannot setup node_modules: junction failed (${junctionError.message}), copy failed (${copyError.message})`);
                 }
             }
 

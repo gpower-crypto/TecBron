@@ -8,7 +8,7 @@
         "build": "tsc",
         "conductor": "npx tsx conductor/cli.ts",
         "server": "npx tsx conductor/server.ts",
-        "dev": "nodemon --exec npx tsx conductor/server.ts --watch conductor --watch context-layer --ext ts,js,json",
+        "dev": "nodemon --exec npx tsx conductor/server.ts --watch conductor --watch context-layer --watch engine --ext ts,js,json",
         "test:ingest": "npx tsx scripts/ingest-figma.ts"
     },
     "dependencies": {

@@ -88,26 +88,33 @@ export class UnifiedPipeline {
             this.validateRequest(request);
 
             // Step 1: Route decision
-            // Rule 0: If a workspace already exists for this session, always use QUICK.
-            // Follow-up edits should never go through the full architect/planner/orchestrator flow.
-            // IMPORTANT: Must use the same WORKSPACES_DIR env var as QuickBuilder + Orchestrator,
-            // otherwise on Railway (WORKSPACES_DIR=/projects) the check always misses.
+            // Rule 0: If a workspace already exists for this session AND the user is NOT
+            // providing a new Figma file, use QUICK (follow-up text edit).
+            // If the user IS providing Figma data, always route normally so the FULL pipeline
+            // can re-process the design — this handles retries after failed Figma attempts.
             const workspacesRoot = process.env.WORKSPACES_DIR
                 ? path.resolve(process.env.WORKSPACES_DIR)
                 : path.join(process.cwd(), "workspaces");
             const existingWorkspace = request.sessionId
                 && fs.existsSync(path.join(workspacesRoot, request.sessionId));
+            const hasFigmaInput = !!(request.figmaFileKey);
 
-            const routeDecision = (request.forcePipeline || existingWorkspace)
-                ? this.createForcedDecision(existingWorkspace ? "quick" : request.forcePipeline!)
+            // Only force QUICK for text-only follow-ups on existing workspaces.
+            // If Figma data is present, let the router decide (FULL pipeline needed).
+            const forceQuickForFollowUp = existingWorkspace && !hasFigmaInput;
+
+            const routeDecision = (request.forcePipeline || forceQuickForFollowUp)
+                ? this.createForcedDecision(forceQuickForFollowUp ? "quick" : request.forcePipeline!)
                 : await this.router.route({
                       prompt: request.prompt || "",
                       figmaFileKey: request.figmaFileKey,
                       figmaNodeId: request.figmaNodeId
                   });
 
-            if (existingWorkspace) {
-                logger.info("📁 Existing workspace detected → forcing QUICK pipeline (follow-up edit)");
+            if (forceQuickForFollowUp) {
+                logger.info("📁 Existing workspace + no Figma → forcing QUICK pipeline (follow-up edit)");
+            } else if (existingWorkspace && hasFigmaInput) {
+                logger.info("📁 Existing workspace + Figma input → re-routing normally (Figma retry)");
             }
 
             logger.info(`\n📍 Route Decision: ${routeDecision.pipeline.toUpperCase()} Pipeline`);

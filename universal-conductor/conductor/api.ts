@@ -106,13 +106,31 @@ export class ConductorAPI {
                 userRequirements: request.userRequirements,
                 sessionId: request.sessionId,
                 signal: request.signal,
+                logger: request.logger,
                 onPlanReady: request.onPlanReady,
                 onFileGenerated: request.onFileGenerated
             };
 
             const result = await this.pipeline.execute(unifiedRequest);
 
-            // Call onComplete callback if provided
+            // Check if pipeline succeeded - call appropriate callback
+            if (!result.success && result.metadata.error) {
+                // Pipeline failed - treat as error
+                const error = new Error(result.metadata.error);
+                if (request.onError) {
+                    request.onError(error);
+                }
+
+                return {
+                    success: false,
+                    pipeline: result.pipeline,
+                    outputDir: result.outputDir,
+                    duration: result.duration,
+                    error: result.metadata.error
+                };
+            }
+
+            // Pipeline succeeded - call onComplete callback
             if (request.onComplete) {
                 request.onComplete(result);
             }

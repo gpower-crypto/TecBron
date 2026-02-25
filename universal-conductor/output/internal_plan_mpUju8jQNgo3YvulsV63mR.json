@@ -1,48 +1,24 @@
 {
   "flows": [
     {
-      "id": "layout",
-      "name": "Core Layout & Navigation",
+      "id": "search",
+      "name": "Product Search",
       "frames": [
-        "Header"
+        "Search"
       ],
       "frameIds": [
-        "6:480"
+        "6:552"
       ],
       "buildPriority": 1,
       "dependencies": [],
       "provides": [
-        "shared layout component",
-        "site navigation",
-        "consistent branding"
-      ]
-    },
-    {
-      "id": "search",
-      "name": "Search & Results Page",
-      "frames": [
-        "Search",
-        "Section 01",
-        "Section 02"
-      ],
-      "frameIds": [
-        "6:552",
-        "6:450",
-        "6:479"
-      ],
-      "buildPriority": 2,
-      "dependencies": [
-        "layout"
-      ],
-      "provides": [
-        "product search functionality",
-        "results display",
-        "filtering UI"
+        "product listings",
+        "search results",
+        "filtering capabilities"
       ]
     }
   ],
   "buildOrder": [
-    "layout",
     "search"
   ],
   "explicitComponents": []
