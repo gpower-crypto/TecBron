@@ -168,6 +168,21 @@ export class Logger {
         console.log(JSON.stringify(data, null, 2));
 
         fs.appendFileSync(this.logFile, logEntry + "\n");
+
+        if (this.projectId && this.sessionId) {
+            this.logBuffer.push({
+                projectId: this.projectId,
+                sessionId: this.sessionId,
+                generationId: this.generationId,
+                level: LogLevel.THOUGHT,
+                message: "JOURNEY",
+                data
+            });
+
+            if (this.logBuffer.length >= this.BATCH_SIZE) {
+                this.flushToDatabaseSync();
+            }
+        }
     }
 
     /**

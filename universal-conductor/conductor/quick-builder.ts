@@ -169,7 +169,12 @@ export class QuickBuilder {
                 logger.info("  Linking to shared node_modules...");
                 if (!fs.existsSync(targetNodeModules)) {
                     if (process.platform === 'win32') {
-                        execSync(`mklink /J "${targetNodeModules}" "${sharedNodeModules}"`, { stdio: 'pipe' });
+                        try {
+                            execSync(`mklink /J "${targetNodeModules}" "${sharedNodeModules}"`, { stdio: 'pipe', shell: 'cmd.exe' });
+                            logger.info("  Junction created successfully");
+                        } catch (linkError: any) {
+                            logger.warn(`  Junction failed (${linkError.message}), npm install will handle node_modules`);
+                        }
                     } else {
                         fs.symlinkSync(sharedNodeModules, targetNodeModules, 'dir');
                     }
@@ -184,7 +189,16 @@ export class QuickBuilder {
                     fs.renameSync(currentNodeModules, sharedNodeModules);
 
                     if (process.platform === 'win32') {
-                        execSync(`mklink /J "${targetNodeModules}" "${sharedNodeModules}"`, { stdio: 'pipe' });
+                        try {
+                            execSync(`mklink /J "${targetNodeModules}" "${sharedNodeModules}"`, { stdio: 'pipe', shell: 'cmd.exe' });
+                            logger.info("  Junction created successfully");
+                        } catch (linkError: any) {
+                            logger.warn(`  Junction failed (${linkError.message}), keeping node_modules in place`);
+                            // Move it back if junction failed
+                            if (!fs.existsSync(targetNodeModules)) {
+                                fs.renameSync(sharedNodeModules, currentNodeModules);
+                            }
+                        }
                     } else {
                         fs.symlinkSync(sharedNodeModules, targetNodeModules, 'dir');
                     }
@@ -255,7 +269,12 @@ export class QuickBuilder {
             const targetNodeModules = path.join(this.outputDir, "node_modules");
             if (fs.existsSync(sharedNodeModules) && !fs.existsSync(targetNodeModules)) {
                 if (process.platform === 'win32') {
-                    execSync(`mklink /J "${targetNodeModules}" "${sharedNodeModules}"`, { stdio: 'pipe' });
+                    try {
+                        execSync(`mklink /J "${targetNodeModules}" "${sharedNodeModules}"`, { stdio: 'pipe', shell: 'cmd.exe' });
+                        logger.info("  Junction to shared node_modules created");
+                    } catch (linkError: any) {
+                        logger.warn(`  Junction failed (${linkError.message}), workspace may be incomplete`);
+                    }
                 } else {
                     fs.symlinkSync(sharedNodeModules, targetNodeModules, 'dir');
                 }

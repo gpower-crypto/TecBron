@@ -1,0 +1,24 @@
+{
+  "flows": [
+    {
+      "id": "search",
+      "name": "Search Page",
+      "frames": [
+        "Search"
+      ],
+      "frameIds": [
+        "6:552"
+      ],
+      "buildPriority": 1,
+      "dependencies": [],
+      "provides": [
+        "product search functionality",
+        "search results display"
+      ]
+    }
+  ],
+  "buildOrder": [
+    "search"
+  ],
+  "explicitComponents": []
+}

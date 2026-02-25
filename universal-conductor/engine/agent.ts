@@ -33,6 +33,11 @@ export class EngineAgent {
     private sessionService: AgentSessionService;
     private projectId?: string;
 
+    // Prompt cache for buildSystemPrompt (Phase 4 optimization)
+    private promptCache: Map<string, { prompt: string; timestamp: number }> = new Map();
+    private readonly CACHE_TTL_MS = 60000; // 1 minute TTL
+    private readonly MAX_CACHE_ENTRIES = 10; // LRU eviction threshold
+
     constructor(outputDir: string, projectId?: string) {
         this.outputDir = outputDir;
         this.projectId = projectId;
@@ -56,10 +61,11 @@ export class EngineAgent {
         const projectTools = createProjectTools(this.outputDir, onFileGenerated);
         const allTools: StructuredTool[] = [...projectTools];
 
+        // Don't use messageModifier - we provide our own SystemMessage explicitly in run()
+        // to avoid "System message should be the first one" errors
         return createReactAgent({
             llm: this.model,
-            tools: allTools,
-            messageModifier: `You are a code generation assistant. Complete the task efficiently and call finish_task when done. Do not run verification commands like 'ls' or 'cat' unless absolutely necessary.`
+            tools: allTools
         });
     }
 
@@ -70,7 +76,7 @@ export class EngineAgent {
         this.initialized = true;
     }
 
-    async run(task: string, context: { registry?: string[]; fileKey?: string; sessionId?: string; disableHistory?: boolean; onFileGenerated?: (file: { path: string; content: string }) => void; onProgress?: (msg: string) => void; logger?: any; signal?: AbortSignal } = {}) {
+    async run(task: string, context: { registry?: string[]; fileKey?: string; sessionId?: string; disableHistory?: boolean; onFileGenerated?: (file: { path: string; content: string }) => void; onProgress?: (msg: string) => void; logger?: any; signal?: AbortSignal; recursionLimit?: number } = {}) {
         await this.initialize();
 
         // If a streaming callback is provided, create a fresh agent wired to it.
@@ -110,14 +116,17 @@ export class EngineAgent {
         // Get conversation history for this session (empty if history disabled)
         const history = disableHistory ? [] : (sessionStore.get(sessionId) || []);
 
+        // Filter out any SystemMessages from history (only user/AI messages allowed in history)
+        const filteredHistory = history.filter(msg => msg._getType() !== 'system');
+
         // Build the human message with dynamic context + task
         const humanMessage = `${systemPrompt}\n\nTASK:\n${task}`;
 
-        // CRITICAL: Send system prompt as SystemMessage, NOT inside HumanMessage
-        // This prevents token explosion from repeating the prompt in history
+        // CRITICAL: SystemMessage MUST be first, followed by history, then new human message
+        // This prevents "System message should be the first one" error
         const inputMessages: BaseMessage[] = [
             new SystemMessage(this.getSystemPrompt()),
-            ...history.slice(-MAX_HISTORY_MESSAGES),
+            ...filteredHistory.slice(-MAX_HISTORY_MESSAGES),
             new HumanMessage(humanMessage)
         ];
 
@@ -129,7 +138,7 @@ export class EngineAgent {
             try {
                 // Stream agent execution for real-time visibility
                 const streamConfig: any = {
-                    recursionLimit: 150,
+                    recursionLimit: context.recursionLimit ?? 30,  // Configurable, default 30 (was 150)
                     signal: context.signal  // Pass abort signal to LangGraph
                 };
 
@@ -185,11 +194,11 @@ export class EngineAgent {
                     task: task.substring(0, 50),
                     sessionId,
                     historyLength: history.length,
-                    fullJourney: result.messages.map((m: any) => ({
+                    fullJourney: result.messages?.map((m: any) => ({
                         role: typeof m.getType === 'function' ? m.getType() : (m._getType ? m._getType() : m.constructor.name),
                         content: typeof m.content === 'string' ? m.content.substring(0, 200) : '[complex]',
                         tool_calls: m.tool_calls
-                    }))
+                    })) || []
                 };
 
                 if (context.logger) {
@@ -198,7 +207,7 @@ export class EngineAgent {
 
                 // Extract and log token usage from the response
                 // Google Generative AI provides usage metadata in response_metadata
-                const lastMessage = result.messages[result.messages.length - 1];
+                const lastMessage = result.messages?.[result.messages.length - 1];
 
                 if (lastMessage && lastMessage.response_metadata && lastMessage.response_metadata.usage_metadata) {
                     const usage = lastMessage.response_metadata.usage_metadata;
@@ -243,9 +252,9 @@ export class EngineAgent {
                         );
                         console.log(`💾 Saved session ${sessionId} to database (${newHistory.length} messages)`);
                     }
-                }
 
-                console.log(`📝 Session ${sessionId} now has ${newHistory.length} messages in history`);
+                    console.log(`📝 Session ${sessionId} now has ${newHistory.length} messages in history`);
+                }
 
                 // Handle array content (from Gemini) - extract text
                 if (Array.isArray(lastMessage.content)) {
@@ -310,6 +319,20 @@ export class EngineAgent {
                 const isQuotaExhausted = msg429.includes("GenerateRequestsPerDayPerProjectPerModel");
                 const retryDelayMatch = msg429.match(/Please retry in (\d+(?:\.\d+)?)s/);
                 const apiSuggestedDelay = retryDelayMatch ? Math.ceil(parseFloat(retryDelayMatch[1])) : null;
+
+                // Check if error is due to recursion limit exceeded
+                const isRecursionLimitError = msg429.includes("recursion") || msg429.includes("iteration limit");
+                if (isRecursionLimitError) {
+                    const currentLimit = streamConfig.recursionLimit;
+                    const newLimit = Math.min(currentLimit * 2, 150);
+                    if (newLimit > currentLimit) {
+                        console.log(`⚡ Recursion limit ${currentLimit} exceeded, retrying with limit ${newLimit}`);
+                        streamConfig.recursionLimit = newLimit;
+                        context.recursionLimit = newLimit;  // Update context for next retry
+                        await new Promise(resolve => setTimeout(resolve, 500));
+                        continue;  // Retry with higher limit
+                    }
+                }
 
                 let nextModel: string;
                 let delay: number;
@@ -415,13 +438,24 @@ CODE QUALITY:
 - Handle loading and error states for async operations
 - Keep code clean, readable, and maintainable`;
 
-    // Build dynamic context blocks based on task type
+    // Build dynamic context blocks based on task type (Phase 4: with caching)
     private buildSystemPrompt(context: any): string {
         const registry = context.registry ? context.registry.join(", ") : "none";
         const fileKey = context.fileKey || "unknown";
         const isFigmaTask = fileKey !== "unknown";
 
-        // Dynamic context blocks
+        // Generate cache key: fileKey + registry hash
+        const registryHash = this.hashString(registry);
+        const cacheKey = `${fileKey}_${registryHash}`;
+
+        // Check cache (invalidates when registry changes or TTL expires)
+        const cached = this.promptCache.get(cacheKey);
+        const now = Date.now();
+        if (cached && (now - cached.timestamp) < this.CACHE_TTL_MS) {
+            return cached.prompt;
+        }
+
+        // Build prompt (cache miss or expired)
         const contextBlocks = [];
 
         // Project context
@@ -492,8 +526,31 @@ Match complexity to vision: maximalist needs elaborate code, minimalist needs pr
             contextBlocks.push(CREATIVE_MODE);
         }
 
+        const prompt = contextBlocks.join('\n\n');
+
+        // Cache the result
+        this.promptCache.set(cacheKey, { prompt, timestamp: now });
+
+        // LRU eviction: remove oldest entry if cache exceeds limit
+        if (this.promptCache.size > this.MAX_CACHE_ENTRIES) {
+            const oldestKey = Array.from(this.promptCache.entries())
+                .sort((a, b) => a[1].timestamp - b[1].timestamp)[0][0];
+            this.promptCache.delete(oldestKey);
+        }
+
         // Return concatenated context blocks (this goes in HumanMessage, NOT SystemMessage)
-        return contextBlocks.join('\n\n');
+        return prompt;
+    }
+
+    // Simple hash function for cache key generation
+    private hashString(str: string): string {
+        let hash = 0;
+        for (let i = 0; i < str.length; i++) {
+            const char = str.charCodeAt(i);
+            hash = ((hash << 5) - hash) + char;
+            hash = hash & hash; // Convert to 32-bit integer
+        }
+        return Math.abs(hash).toString(36);
     }
 
     // Get the persistent system prompt (always sent as SystemMessage)

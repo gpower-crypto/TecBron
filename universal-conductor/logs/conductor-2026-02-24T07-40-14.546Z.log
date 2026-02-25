@@ -1,156 +1,279 @@
-[2026-02-24T07:40:14.981Z] [SUCCESS] 🚀 Universal Conductor API running on port 3001
-[2026-02-24T07:40:14.983Z] [INFO]    Health: http://localhost:3001/health
-[2026-02-24T07:40:14.983Z] [INFO]    API Info: http://localhost:3001/api
-[2026-02-24T07:40:14.984Z] [INFO]    Generate: POST http://localhost:3001/api/generate
-[2026-02-24T07:40:14.984Z] [INFO]    Stream: GET http://localhost:3001/api/generate/stream?prompt=...
-[2026-02-24T08:00:53.727Z] [INFO] [Ingester] Phase 0 — fetching mpUju8jQNgo3YvulsV63mR (auth: OAuth)...
-[2026-02-24T08:00:54.952Z] [INFO] [Ingester] File fetched — simplifying...
-[2026-02-24T08:00:56.000Z] [INFO] [Ingester] ✅ Ingested mpUju8jQNgo3YvulsV63mR — skeleton: 10.6 KB
-[2026-02-24T08:01:09.373Z] [INFO] 📡 SSE Stream (POST) started: sessionId=471b688e-9900-4a32-8ad9-48dcd7e08675
-[2026-02-24T08:01:09.461Z] [ACTION] 🚀 Universal Conductor: Unified Pipeline
-[2026-02-24T08:01:09.467Z] [ERROR] ⚠️ ⚠️ Both prompt and Figma file provided. Using Figma file.
-[2026-02-24T08:01:09.468Z] [ACTION] 🧭 Pipeline Router: Analyzing Request
-[2026-02-24T08:01:09.471Z] [INFO] ✓ Figma file detected → Full Pipeline
-[2026-02-24T08:01:09.474Z] [INFO] 
+[2026-02-24T12:03:27.844Z] [INFO] [Ingester] Phase 0 — fetching mpUju8jQNgo3YvulsV63mR (auth: OAuth)...
+[2026-02-24T12:03:29.112Z] [INFO] [Ingester] File fetched — simplifying...
+[2026-02-24T12:03:30.889Z] [INFO] [Ingester] ✅ Ingested mpUju8jQNgo3YvulsV63mR — skeleton: 10.6 KB
+[2026-02-24T12:03:37.499Z] [INFO] 📡 SSE Stream (POST) started: sessionId=57128346-d0c2-4436-a04b-7be5fa14286c
+[2026-02-24T12:03:37.690Z] [ACTION] 🚀 Universal Conductor: Unified Pipeline
+[2026-02-24T12:03:37.691Z] [ERROR] ⚠️ ⚠️ Both prompt and Figma file provided. Using Figma file.
+[2026-02-24T12:03:37.696Z] [ACTION] 🧭 Pipeline Router: Analyzing Request
+[2026-02-24T12:03:37.699Z] [INFO] ✓ Figma file detected → Full Pipeline
+[2026-02-24T12:03:37.700Z] [INFO] 
 📍 Route Decision: FULL Pipeline
-[2026-02-24T08:01:09.476Z] [INFO]    Reason: Figma file requires full architect/planner/orchestrator flow
-[2026-02-24T08:01:09.478Z] [INFO]    Confidence: 100%
+[2026-02-24T12:03:37.700Z] [INFO]    Reason: Figma file requires full architect/planner/orchestrator flow
+[2026-02-24T12:03:37.701Z] [INFO]    Confidence: 100%
 
-[2026-02-24T08:01:09.483Z] [ACTION] 🏗️ Executing Full Pipeline (Architect → Planner → Orchestrator)
-[2026-02-24T08:01:09.484Z] [INFO] 
+[2026-02-24T12:03:37.701Z] [ACTION] 🏗️ Executing Full Pipeline (Architect → Planner → Orchestrator)
+[2026-02-24T12:03:37.702Z] [INFO] 
 📊 Phase 1: Flow Mapping (Architect)
-[2026-02-24T08:01:09.487Z] [ACTION] Phase 1: Flow Mapping
-[2026-02-24T08:01:09.489Z] [INFO] Fetching skeleton for mpUju8jQNgo3YvulsV63mR...
-[2026-02-24T08:01:09.568Z] [INFO] [Ingester] Phase 0 — fetching mpUju8jQNgo3YvulsV63mR (auth: OAuth)...
-[2026-02-24T08:01:10.274Z] [INFO] [Ingester] File fetched — simplifying...
-[2026-02-24T08:01:10.922Z] [INFO] [Ingester] 💾 Cached to database (24h TTL)
-[2026-02-24T08:01:10.924Z] [INFO] [Ingester] ✅ Ingested mpUju8jQNgo3YvulsV63mR — skeleton: 10.6 KB
-[2026-02-24T08:01:10.926Z] [INFO] Loaded skeleton: Fashion E-commerce Website (Community)
-[2026-02-24T08:01:10.934Z] [INFO] Frame filter applied: 1 / 16 selected
-[2026-02-24T08:01:10.936Z] [INFO] Detected 0 reusable components
-[2026-02-24T08:01:10.939Z] [INFO] Analyzing flows with LLM...
-[2026-02-24T08:01:32.098Z] [SUCCESS] Mapped 2 flows
-[2026-02-24T08:01:32.102Z] [INFO] Build order: foundation → about
-[2026-02-24T08:01:32.106Z] [SUCCESS] Saved internal plan: c:\Users\Mohan Krishna\.gemini\antigravity\scratch\universal-conductor\output\internal_plan_mpUju8jQNgo3YvulsV63mR.json
-[2026-02-24T08:01:32.107Z] [INFO] 
+[2026-02-24T12:03:37.703Z] [ACTION] Phase 1: Flow Mapping
+[2026-02-24T12:03:37.703Z] [INFO] Fetching skeleton for mpUju8jQNgo3YvulsV63mR...
+[2026-02-24T12:03:37.754Z] [INFO] [Ingester] Phase 0 — fetching mpUju8jQNgo3YvulsV63mR (auth: OAuth)...
+[2026-02-24T12:03:38.266Z] [INFO] [Ingester] File fetched — simplifying...
+[2026-02-24T12:03:38.719Z] [INFO] [Ingester] 💾 Cached to database (24h TTL)
+[2026-02-24T12:03:38.720Z] [INFO] [Ingester] ✅ Ingested mpUju8jQNgo3YvulsV63mR — skeleton: 10.6 KB
+[2026-02-24T12:03:38.721Z] [INFO] Loaded skeleton: Fashion E-commerce Website (Community)
+[2026-02-24T12:03:38.722Z] [INFO] Frame filter applied: 1 / 16 selected
+[2026-02-24T12:03:38.723Z] [INFO] Detected 0 reusable components
+[2026-02-24T12:03:38.724Z] [INFO] Analyzing flows with LLM...
+[2026-02-24T12:03:50.341Z] [SUCCESS] Mapped 1 flows
+[2026-02-24T12:03:50.342Z] [INFO] Build order: Foundation (Project Setup, Core UI Components like Header) → search
+[2026-02-24T12:03:50.349Z] [SUCCESS] Saved internal plan: c:\Users\Mohan Krishna\.gemini\antigravity\scratch\universal-conductor\output\internal_plan_mpUju8jQNgo3YvulsV63mR.json
+[2026-02-24T12:03:50.349Z] [INFO] 
 🔨 Phase 2: Build Orchestration
-[2026-02-24T08:01:32.117Z] [ACTION] Phase 2: Build Orchestration
-[2026-02-24T08:01:32.118Z] [INFO] 📂 Output Directory: c:\Users\Mohan Krishna\.gemini\antigravity\scratch\universal-conductor\workspaces\471b688e-9900-4a32-8ad9-48dcd7e08675
-[2026-02-24T08:01:32.120Z] [INFO] 📦 Phase 3: Setting up Foundation...
-[2026-02-24T08:01:32.122Z] [INFO]   Copying base project files...
-[2026-02-24T08:02:23.956Z] [INFO] 📤 Emitting base files to frontend...
-[2026-02-24T08:02:24.034Z] [INFO] 📤 Emitted base files (file explorer now populated)
-[2026-02-24T08:02:24.036Z] [SUCCESS] ✅ Foundation ready (UI Primitives Installed & Registered)
-[2026-02-24T08:02:24.040Z] [INFO] 🔗 Phase 3.5: Setting up Routing Shell...
-[2026-02-24T08:04:48.637Z] [INFO] 📡 SSE Stream (POST) closed (client disconnect): sessionId=471b688e-9900-4a32-8ad9-48dcd7e08675
-[2026-02-24T08:05:00.205Z] [ERROR] Full pipeline execution failed
+[2026-02-24T12:03:50.352Z] [ACTION] Phase 2: Build Orchestration
+[2026-02-24T12:03:50.353Z] [INFO] 📂 Output Directory: c:\Users\Mohan Krishna\.gemini\antigravity\scratch\universal-conductor\workspaces\57128346-d0c2-4436-a04b-7be5fa14286c
+[2026-02-24T12:03:50.353Z] [INFO] 📦 Phase 3: Setting up Foundation...
+[2026-02-24T12:03:50.354Z] [INFO]   Copying base project files...
+[2026-02-24T12:04:29.164Z] [ERROR] Foundation setup failed
 {
-  "message": "Generation aborted by user",
-  "stack": "AbortError: Generation aborted by user\n    at new DOMException (node:internal/per_context/domexception:53:5)\n    at EngineAgent.run (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\engine\\agent.ts:145:31)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at Orchestrator.setupRouting (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\orchestrator.ts:822:9)\n    at Orchestrator.execute (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\orchestrator.ts:157:9)\n    at UnifiedPipeline.executeFullPipeline (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\unified-pipeline.ts:327:13)\n    at UnifiedPipeline.execute (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\unified-pipeline.ts:131:26)\n    at ConductorAPI.generate (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\api.ts:113:28)\n    at <anonymous> (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\stream-endpoint.ts:237:13)"
+  "message": "ENOSPC: no space left on device, copyfile 'c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\base-project\\node_modules\\lucide-react\\dist\\umd\\lucide-react.min.js.map' -> 'c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\workspaces\\57128346-d0c2-4436-a04b-7be5fa14286c\\node_modules\\lucide-react\\dist\\umd\\lucide-react.min.js.map'",
+  "stack": "Error: ENOSPC: no space left on device, copyfile 'c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\base-project\\node_modules\\lucide-react\\dist\\umd\\lucide-react.min.js.map' -> 'c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\workspaces\\57128346-d0c2-4436-a04b-7be5fa14286c\\node_modules\\lucide-react\\dist\\umd\\lucide-react.min.js.map'\n    at Module.copyFileSync (node:fs:3035:11)\n    at Orchestrator.copyDirectory (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\orchestrator.ts:318:20)\n    at Orchestrator.copyDirectory (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\orchestrator.ts:316:22)\n    at Orchestrator.copyDirectory (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\orchestrator.ts:316:22)\n    at Orchestrator.copyDirectory (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\orchestrator.ts:316:22)\n    at Orchestrator.copyDirectory (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\orchestrator.ts:316:22)\n    at Orchestrator.ensureFoundation (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\orchestrator.ts:230:18)\n    at Orchestrator.execute (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\orchestrator.ts:149:20)\n    at UnifiedPipeline.executeFullPipeline (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\unified-pipeline.ts:327:32)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)"
 }
-[2026-02-24T08:05:00.213Z] [ERROR] ❌ Pipeline Failed
+[2026-02-24T12:04:29.166Z] [ERROR] Full pipeline execution failed
 {
-  "message": "Generation aborted by user",
-  "stack": "AbortError: Generation aborted by user\n    at new DOMException (node:internal/per_context/domexception:53:5)\n    at EngineAgent.run (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\engine\\agent.ts:145:31)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at Orchestrator.setupRouting (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\orchestrator.ts:822:9)\n    at Orchestrator.execute (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\orchestrator.ts:157:9)\n    at UnifiedPipeline.executeFullPipeline (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\unified-pipeline.ts:327:13)\n    at UnifiedPipeline.execute (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\unified-pipeline.ts:131:26)\n    at ConductorAPI.generate (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\api.ts:113:28)\n    at <anonymous> (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\stream-endpoint.ts:237:13)"
+  "message": "ENOSPC: no space left on device, copyfile 'c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\base-project\\node_modules\\lucide-react\\dist\\umd\\lucide-react.min.js.map' -> 'c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\workspaces\\57128346-d0c2-4436-a04b-7be5fa14286c\\node_modules\\lucide-react\\dist\\umd\\lucide-react.min.js.map'",
+  "stack": "Error: ENOSPC: no space left on device, copyfile 'c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\base-project\\node_modules\\lucide-react\\dist\\umd\\lucide-react.min.js.map' -> 'c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\workspaces\\57128346-d0c2-4436-a04b-7be5fa14286c\\node_modules\\lucide-react\\dist\\umd\\lucide-react.min.js.map'\n    at Module.copyFileSync (node:fs:3035:11)\n    at Orchestrator.copyDirectory (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\orchestrator.ts:318:20)\n    at Orchestrator.copyDirectory (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\orchestrator.ts:316:22)\n    at Orchestrator.copyDirectory (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\orchestrator.ts:316:22)\n    at Orchestrator.copyDirectory (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\orchestrator.ts:316:22)\n    at Orchestrator.copyDirectory (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\orchestrator.ts:316:22)\n    at Orchestrator.ensureFoundation (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\orchestrator.ts:230:18)\n    at Orchestrator.execute (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\orchestrator.ts:149:20)\n    at UnifiedPipeline.executeFullPipeline (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\unified-pipeline.ts:327:32)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)"
 }
-[2026-02-24T08:20:16.381Z] [INFO] 🗑️ Cleared session: default
-[2026-02-24T08:46:35.473Z] [INFO] [Ingester] Phase 0 — fetching mpUju8jQNgo3YvulsV63mR (auth: OAuth)...
-[2026-02-24T08:46:36.359Z] [INFO] [Ingester] File fetched — simplifying...
-[2026-02-24T08:46:37.562Z] [INFO] [Ingester] ✅ Ingested mpUju8jQNgo3YvulsV63mR — skeleton: 10.6 KB
-[2026-02-24T08:46:51.718Z] [INFO] 📡 SSE Stream (POST) started: sessionId=f2d77ddd-6eac-4724-89c1-17d6086f4abf
-[2026-02-24T08:46:51.787Z] [ACTION] 🚀 Universal Conductor: Unified Pipeline
-[2026-02-24T08:46:51.789Z] [ERROR] ⚠️ ⚠️ Both prompt and Figma file provided. Using Figma file.
-[2026-02-24T08:46:51.791Z] [ACTION] 🧭 Pipeline Router: Analyzing Request
-[2026-02-24T08:46:51.793Z] [INFO] ✓ Figma file detected → Full Pipeline
-[2026-02-24T08:46:51.794Z] [INFO] 
+[2026-02-24T12:04:29.169Z] [ERROR] ❌ Pipeline Failed
+{
+  "message": "ENOSPC: no space left on device, copyfile 'c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\base-project\\node_modules\\lucide-react\\dist\\umd\\lucide-react.min.js.map' -> 'c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\workspaces\\57128346-d0c2-4436-a04b-7be5fa14286c\\node_modules\\lucide-react\\dist\\umd\\lucide-react.min.js.map'",
+  "stack": "Error: ENOSPC: no space left on device, copyfile 'c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\base-project\\node_modules\\lucide-react\\dist\\umd\\lucide-react.min.js.map' -> 'c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\workspaces\\57128346-d0c2-4436-a04b-7be5fa14286c\\node_modules\\lucide-react\\dist\\umd\\lucide-react.min.js.map'\n    at Module.copyFileSync (node:fs:3035:11)\n    at Orchestrator.copyDirectory (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\orchestrator.ts:318:20)\n    at Orchestrator.copyDirectory (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\orchestrator.ts:316:22)\n    at Orchestrator.copyDirectory (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\orchestrator.ts:316:22)\n    at Orchestrator.copyDirectory (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\orchestrator.ts:316:22)\n    at Orchestrator.copyDirectory (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\orchestrator.ts:316:22)\n    at Orchestrator.ensureFoundation (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\orchestrator.ts:230:18)\n    at Orchestrator.execute (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\orchestrator.ts:149:20)\n    at UnifiedPipeline.executeFullPipeline (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\unified-pipeline.ts:327:32)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)"
+}
+[2026-02-24T12:13:51.514Z] [INFO] 📡 SSE Stream (POST) started: sessionId=57128346-d0c2-4436-a04b-7be5fa14286c
+[2026-02-24T12:13:51.516Z] [ACTION] 🚀 Universal Conductor: Unified Pipeline
+[2026-02-24T12:13:51.517Z] [INFO] 📁 Existing workspace detected → forcing QUICK pipeline (follow-up edit)
+[2026-02-24T12:13:51.517Z] [INFO] 
+📍 Route Decision: QUICK Pipeline
+[2026-02-24T12:13:51.518Z] [INFO]    Reason: Forced by user
+[2026-02-24T12:13:51.519Z] [INFO]    Confidence: 100%
+
+[2026-02-24T12:13:51.519Z] [ACTION] ⚡ Executing Quick Generation Pipeline
+[2026-02-24T12:13:51.527Z] [ACTION] ⚡ Quick Builder: Starting Rapid Generation
+[2026-02-24T12:13:51.528Z] [INFO] 📝 Request: build me the UI for this search page
+[2026-02-24T12:13:51.531Z] [INFO] ☁️  Workspace missing — checking Supabase for previous generation...
+[2026-02-24T12:13:51.763Z] [INFO]   No previous generation in Supabase — fresh setup
+[2026-02-24T12:13:51.764Z] [INFO] 📦 Setting up base project template...
+[2026-02-24T12:13:51.764Z] [INFO]   Copying base project files...
+[2026-02-24T12:13:51.986Z] [INFO]   Linking to shared node_modules...
+[2026-02-24T12:13:52.081Z] [ERROR] Base project setup failed
+{
+  "message": "Command failed: mklink /J \"c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\workspaces\\57128346-d0c2-4436-a04b-7be5fa14286c\\node_modules\" \"c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\.shared-node-modules\"",
+  "stack": "Error: Command failed: mklink /J \"c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\workspaces\\57128346-d0c2-4436-a04b-7be5fa14286c\\node_modules\" \"c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\.shared-node-modules\"\n    at genericNodeError (node:internal/errors:984:15)\n    at wrappedFn (node:internal/errors:538:14)\n    at checkExecSyncError (node:child_process:890:11)\n    at execSync (node:child_process:962:15)\n    at QuickBuilder.ensureBaseProject (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\quick-builder.ts:172:25)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at QuickBuilder.build (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\quick-builder.ts:81:13)\n    at UnifiedPipeline.executeQuickPipeline (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\unified-pipeline.ts:249:29)\n    at UnifiedPipeline.execute (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\unified-pipeline.ts:129:26)\n    at ConductorAPI.generate (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\api.ts:113:28)"
+}
+[2026-02-24T12:13:52.082Z] [ERROR] ❌ Quick Build Failed
+{
+  "message": "Command failed: mklink /J \"c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\workspaces\\57128346-d0c2-4436-a04b-7be5fa14286c\\node_modules\" \"c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\.shared-node-modules\"",
+  "stack": "Error: Command failed: mklink /J \"c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\workspaces\\57128346-d0c2-4436-a04b-7be5fa14286c\\node_modules\" \"c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\.shared-node-modules\"\n    at genericNodeError (node:internal/errors:984:15)\n    at wrappedFn (node:internal/errors:538:14)\n    at checkExecSyncError (node:child_process:890:11)\n    at execSync (node:child_process:962:15)\n    at QuickBuilder.ensureBaseProject (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\quick-builder.ts:172:25)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at QuickBuilder.build (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\quick-builder.ts:81:13)\n    at UnifiedPipeline.executeQuickPipeline (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\unified-pipeline.ts:249:29)\n    at UnifiedPipeline.execute (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\unified-pipeline.ts:129:26)\n    at ConductorAPI.generate (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\api.ts:113:28)"
+}
+[2026-02-24T12:13:52.083Z] [SUCCESS] 
+🎉 Pipeline Complete in 0.6s
+[2026-02-24T12:13:52.083Z] [INFO] 📂 Output: c:\Users\Mohan Krishna\.gemini\antigravity\scratch\universal-conductor\workspaces\57128346-d0c2-4436-a04b-7be5fa14286c
+[2026-02-24T12:14:57.993Z] [INFO] [Ingester] Phase 0 — fetching mpUju8jQNgo3YvulsV63mR (auth: OAuth)...
+[2026-02-24T12:14:59.087Z] [INFO] [Ingester] File fetched — simplifying...
+[2026-02-24T12:15:00.145Z] [INFO] [Ingester] ✅ Ingested mpUju8jQNgo3YvulsV63mR — skeleton: 10.6 KB
+[2026-02-24T12:15:05.515Z] [INFO] 📡 SSE Stream (POST) started: sessionId=bdf06dcb-cbd7-4bf5-97ea-da990d10c399
+[2026-02-24T12:15:05.576Z] [ACTION] 🚀 Universal Conductor: Unified Pipeline
+[2026-02-24T12:15:05.577Z] [ERROR] ⚠️ ⚠️ Both prompt and Figma file provided. Using Figma file.
+[2026-02-24T12:15:05.577Z] [ACTION] 🧭 Pipeline Router: Analyzing Request
+[2026-02-24T12:15:05.578Z] [INFO] ✓ Figma file detected → Full Pipeline
+[2026-02-24T12:15:05.578Z] [INFO] 
 📍 Route Decision: FULL Pipeline
-[2026-02-24T08:46:51.795Z] [INFO]    Reason: Figma file requires full architect/planner/orchestrator flow
-[2026-02-24T08:46:51.797Z] [INFO]    Confidence: 100%
+[2026-02-24T12:15:05.579Z] [INFO]    Reason: Figma file requires full architect/planner/orchestrator flow
+[2026-02-24T12:15:05.580Z] [INFO]    Confidence: 100%
 
-[2026-02-24T08:46:51.798Z] [ACTION] 🏗️ Executing Full Pipeline (Architect → Planner → Orchestrator)
-[2026-02-24T08:46:51.800Z] [INFO] 
+[2026-02-24T12:15:05.580Z] [ACTION] 🏗️ Executing Full Pipeline (Architect → Planner → Orchestrator)
+[2026-02-24T12:15:05.581Z] [INFO] 
 📊 Phase 1: Flow Mapping (Architect)
-[2026-02-24T08:46:51.801Z] [ACTION] Phase 1: Flow Mapping
-[2026-02-24T08:46:51.802Z] [INFO] Fetching skeleton for mpUju8jQNgo3YvulsV63mR...
-[2026-02-24T08:46:51.865Z] [INFO] [Ingester] Phase 0 — fetching mpUju8jQNgo3YvulsV63mR (auth: OAuth)...
-[2026-02-24T08:46:52.569Z] [INFO] [Ingester] File fetched — simplifying...
-[2026-02-24T08:46:53.097Z] [INFO] [Ingester] 💾 Cached to database (24h TTL)
-[2026-02-24T08:46:53.099Z] [INFO] [Ingester] ✅ Ingested mpUju8jQNgo3YvulsV63mR — skeleton: 10.6 KB
-[2026-02-24T08:46:53.100Z] [INFO] Loaded skeleton: Fashion E-commerce Website (Community)
-[2026-02-24T08:46:53.103Z] [INFO] Frame filter applied: 1 / 16 selected
-[2026-02-24T08:46:53.107Z] [INFO] Detected 0 reusable components
-[2026-02-24T08:46:53.111Z] [INFO] Analyzing flows with LLM...
-[2026-02-24T08:47:04.142Z] [SUCCESS] Mapped 1 flows
-[2026-02-24T08:47:04.143Z] [INFO] Build order: about_page
-[2026-02-24T08:47:04.144Z] [SUCCESS] Saved internal plan: c:\Users\Mohan Krishna\.gemini\antigravity\scratch\universal-conductor\output\internal_plan_mpUju8jQNgo3YvulsV63mR.json
-[2026-02-24T08:47:04.145Z] [INFO] 
+[2026-02-24T12:15:05.582Z] [ACTION] Phase 1: Flow Mapping
+[2026-02-24T12:15:05.583Z] [INFO] Fetching skeleton for mpUju8jQNgo3YvulsV63mR...
+[2026-02-24T12:15:05.703Z] [INFO] [Ingester] Phase 0 — fetching mpUju8jQNgo3YvulsV63mR (auth: OAuth)...
+[2026-02-24T12:15:06.695Z] [INFO] [Ingester] File fetched — simplifying...
+[2026-02-24T12:15:07.078Z] [INFO] [Ingester] 💾 Cached to database (24h TTL)
+[2026-02-24T12:15:07.079Z] [INFO] [Ingester] ✅ Ingested mpUju8jQNgo3YvulsV63mR — skeleton: 10.6 KB
+[2026-02-24T12:15:07.083Z] [INFO] Loaded skeleton: Fashion E-commerce Website (Community)
+[2026-02-24T12:15:07.084Z] [INFO] Frame filter applied: 1 / 16 selected
+[2026-02-24T12:15:07.085Z] [INFO] Detected 0 reusable components
+[2026-02-24T12:15:07.085Z] [INFO] Analyzing flows with LLM...
+[2026-02-24T12:15:22.814Z] [SUCCESS] Mapped 1 flows
+[2026-02-24T12:15:22.814Z] [INFO] Build order: Foundation/Design System (for shared components like Header) → search
+[2026-02-24T12:15:22.815Z] [SUCCESS] Saved internal plan: c:\Users\Mohan Krishna\.gemini\antigravity\scratch\universal-conductor\output\internal_plan_mpUju8jQNgo3YvulsV63mR.json
+[2026-02-24T12:15:22.815Z] [INFO] 
 🔨 Phase 2: Build Orchestration
-[2026-02-24T08:47:04.146Z] [ACTION] Phase 2: Build Orchestration
-[2026-02-24T08:47:04.146Z] [INFO] 📂 Output Directory: c:\Users\Mohan Krishna\.gemini\antigravity\scratch\universal-conductor\workspaces\f2d77ddd-6eac-4724-89c1-17d6086f4abf
-[2026-02-24T08:47:04.147Z] [INFO] 📦 Phase 3: Setting up Foundation...
-[2026-02-24T08:47:04.147Z] [INFO]   Copying base project files...
-[2026-02-24T08:47:22.811Z] [INFO] 📤 Emitting base files to frontend...
-[2026-02-24T08:47:22.839Z] [INFO] 📤 Emitted base files (file explorer now populated)
-[2026-02-24T08:47:22.841Z] [SUCCESS] ✅ Foundation ready (UI Primitives Installed & Registered)
-[2026-02-24T08:47:22.842Z] [INFO] 🔗 Phase 3.5: Setting up Routing Shell...
-[2026-02-24T08:52:47.538Z] [INFO] 📡 SSE Stream (POST) closed (client disconnect): sessionId=f2d77ddd-6eac-4724-89c1-17d6086f4abf
-[2026-02-24T08:52:54.895Z] [ERROR] Full pipeline execution failed
+[2026-02-24T12:15:22.816Z] [ACTION] Phase 2: Build Orchestration
+[2026-02-24T12:15:22.816Z] [INFO] 📂 Output Directory: c:\Users\Mohan Krishna\.gemini\antigravity\scratch\universal-conductor\workspaces\bdf06dcb-cbd7-4bf5-97ea-da990d10c399
+[2026-02-24T12:15:22.817Z] [INFO] 📦 Phase 3: Setting up Foundation...
+[2026-02-24T12:15:22.817Z] [INFO]   Copying base project files...
+[2026-02-24T12:15:22.870Z] [INFO]   Linking to shared node_modules...
+[2026-02-24T12:15:22.944Z] [ERROR] Foundation setup failed
 {
-  "message": "Generation aborted by user",
-  "stack": "AbortError: Generation aborted by user\n    at new DOMException (node:internal/per_context/domexception:53:5)\n    at EngineAgent.run (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\engine\\agent.ts:145:31)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at Orchestrator.setupRouting (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\orchestrator.ts:822:9)\n    at Orchestrator.execute (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\orchestrator.ts:157:9)\n    at UnifiedPipeline.executeFullPipeline (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\unified-pipeline.ts:327:13)\n    at UnifiedPipeline.execute (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\unified-pipeline.ts:131:26)\n    at ConductorAPI.generate (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\api.ts:113:28)\n    at <anonymous> (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\stream-endpoint.ts:237:13)"
+  "message": "Command failed: mklink /J \"c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\workspaces\\bdf06dcb-cbd7-4bf5-97ea-da990d10c399\\node_modules\" \"c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\.shared-node-modules\"",
+  "stack": "Error: Command failed: mklink /J \"c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\workspaces\\bdf06dcb-cbd7-4bf5-97ea-da990d10c399\\node_modules\" \"c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\.shared-node-modules\"\n    at genericNodeError (node:internal/errors:984:15)\n    at wrappedFn (node:internal/errors:538:14)\n    at checkExecSyncError (node:child_process:890:11)\n    at execSync (node:child_process:962:15)\n    at Orchestrator.ensureFoundation (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\orchestrator.ts:257:21)\n    at Orchestrator.execute (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\orchestrator.ts:149:9)\n    at UnifiedPipeline.executeFullPipeline (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\unified-pipeline.ts:327:13)\n    at UnifiedPipeline.execute (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\unified-pipeline.ts:131:26)\n    at ConductorAPI.generate (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\api.ts:113:28)\n    at <anonymous> (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\stream-endpoint.ts:237:13)"
 }
-[2026-02-24T08:52:54.899Z] [ERROR] ❌ Pipeline Failed
+[2026-02-24T12:15:22.945Z] [ERROR] Full pipeline execution failed
 {
-  "message": "Generation aborted by user",
-  "stack": "AbortError: Generation aborted by user\n    at new DOMException (node:internal/per_context/domexception:53:5)\n    at EngineAgent.run (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\engine\\agent.ts:145:31)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at Orchestrator.setupRouting (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\orchestrator.ts:822:9)\n    at Orchestrator.execute (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\orchestrator.ts:157:9)\n    at UnifiedPipeline.executeFullPipeline (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\unified-pipeline.ts:327:13)\n    at UnifiedPipeline.execute (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\unified-pipeline.ts:131:26)\n    at ConductorAPI.generate (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\api.ts:113:28)\n    at <anonymous> (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\stream-endpoint.ts:237:13)"
+  "message": "Command failed: mklink /J \"c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\workspaces\\bdf06dcb-cbd7-4bf5-97ea-da990d10c399\\node_modules\" \"c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\.shared-node-modules\"",
+  "stack": "Error: Command failed: mklink /J \"c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\workspaces\\bdf06dcb-cbd7-4bf5-97ea-da990d10c399\\node_modules\" \"c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\.shared-node-modules\"\n    at genericNodeError (node:internal/errors:984:15)\n    at wrappedFn (node:internal/errors:538:14)\n    at checkExecSyncError (node:child_process:890:11)\n    at execSync (node:child_process:962:15)\n    at Orchestrator.ensureFoundation (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\orchestrator.ts:257:21)\n    at Orchestrator.execute (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\orchestrator.ts:149:9)\n    at UnifiedPipeline.executeFullPipeline (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\unified-pipeline.ts:327:13)\n    at UnifiedPipeline.execute (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\unified-pipeline.ts:131:26)\n    at ConductorAPI.generate (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\api.ts:113:28)\n    at <anonymous> (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\stream-endpoint.ts:237:13)"
 }
-[2026-02-24T09:31:52.484Z] [INFO] [Ingester] Phase 0 — fetching mpUju8jQNgo3YvulsV63mR (auth: OAuth)...
-[2026-02-24T09:31:52.936Z] [INFO] [Ingester] File fetched — simplifying...
-[2026-02-24T09:31:53.239Z] [INFO] [Ingester] ✅ Ingested mpUju8jQNgo3YvulsV63mR — skeleton: 10.6 KB
-[2026-02-24T09:32:06.196Z] [INFO] 📡 SSE Stream (POST) started: sessionId=3d82c541-c1b9-472d-91f9-ed2e4e35dd79
-[2026-02-24T09:32:06.265Z] [ACTION] 🚀 Universal Conductor: Unified Pipeline
-[2026-02-24T09:32:06.266Z] [ERROR] ⚠️ ⚠️ Both prompt and Figma file provided. Using Figma file.
-[2026-02-24T09:32:06.267Z] [ACTION] 🧭 Pipeline Router: Analyzing Request
-[2026-02-24T09:32:06.268Z] [INFO] ✓ Figma file detected → Full Pipeline
-[2026-02-24T09:32:06.268Z] [INFO] 
+[2026-02-24T12:15:22.946Z] [ERROR] ❌ Pipeline Failed
+{
+  "message": "Command failed: mklink /J \"c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\workspaces\\bdf06dcb-cbd7-4bf5-97ea-da990d10c399\\node_modules\" \"c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\.shared-node-modules\"",
+  "stack": "Error: Command failed: mklink /J \"c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\workspaces\\bdf06dcb-cbd7-4bf5-97ea-da990d10c399\\node_modules\" \"c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\.shared-node-modules\"\n    at genericNodeError (node:internal/errors:984:15)\n    at wrappedFn (node:internal/errors:538:14)\n    at checkExecSyncError (node:child_process:890:11)\n    at execSync (node:child_process:962:15)\n    at Orchestrator.ensureFoundation (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\orchestrator.ts:257:21)\n    at Orchestrator.execute (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\orchestrator.ts:149:9)\n    at UnifiedPipeline.executeFullPipeline (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\unified-pipeline.ts:327:13)\n    at UnifiedPipeline.execute (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\unified-pipeline.ts:131:26)\n    at ConductorAPI.generate (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\api.ts:113:28)\n    at <anonymous> (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\stream-endpoint.ts:237:13)"
+}
+[2026-02-24T12:19:59.776Z] [INFO] [Ingester] Skeleton cache hit (memory) for mpUju8jQNgo3YvulsV63mR
+[2026-02-24T12:20:08.957Z] [INFO] 📡 SSE Stream (POST) started: sessionId=84673606-3308-435b-9283-265c033481c7
+[2026-02-24T12:20:09.023Z] [ACTION] 🚀 Universal Conductor: Unified Pipeline
+[2026-02-24T12:20:09.024Z] [ERROR] ⚠️ ⚠️ Both prompt and Figma file provided. Using Figma file.
+[2026-02-24T12:20:09.024Z] [ACTION] 🧭 Pipeline Router: Analyzing Request
+[2026-02-24T12:20:09.025Z] [INFO] ✓ Figma file detected → Full Pipeline
+[2026-02-24T12:20:09.025Z] [INFO] 
 📍 Route Decision: FULL Pipeline
-[2026-02-24T09:32:06.268Z] [INFO]    Reason: Figma file requires full architect/planner/orchestrator flow
-[2026-02-24T09:32:06.269Z] [INFO]    Confidence: 100%
+[2026-02-24T12:20:09.025Z] [INFO]    Reason: Figma file requires full architect/planner/orchestrator flow
+[2026-02-24T12:20:09.025Z] [INFO]    Confidence: 100%
 
-[2026-02-24T09:32:06.269Z] [ACTION] 🏗️ Executing Full Pipeline (Architect → Planner → Orchestrator)
-[2026-02-24T09:32:06.270Z] [INFO] 
+[2026-02-24T12:20:09.026Z] [ACTION] 🏗️ Executing Full Pipeline (Architect → Planner → Orchestrator)
+[2026-02-24T12:20:09.026Z] [INFO] 
 📊 Phase 1: Flow Mapping (Architect)
-[2026-02-24T09:32:06.271Z] [ACTION] Phase 1: Flow Mapping
-[2026-02-24T09:32:06.272Z] [INFO] Fetching skeleton for mpUju8jQNgo3YvulsV63mR...
-[2026-02-24T09:32:06.329Z] [INFO] [Ingester] Phase 0 — fetching mpUju8jQNgo3YvulsV63mR (auth: OAuth)...
-[2026-02-24T09:32:07.340Z] [INFO] [Ingester] File fetched — simplifying...
-[2026-02-24T09:32:07.617Z] [INFO] [Ingester] 💾 Cached to database (24h TTL)
-[2026-02-24T09:32:07.618Z] [INFO] [Ingester] ✅ Ingested mpUju8jQNgo3YvulsV63mR — skeleton: 10.6 KB
-[2026-02-24T09:32:07.618Z] [INFO] Loaded skeleton: Fashion E-commerce Website (Community)
-[2026-02-24T09:32:07.619Z] [INFO] Frame filter applied: 1 / 16 selected
-[2026-02-24T09:32:07.620Z] [INFO] Detected 0 reusable components
-[2026-02-24T09:32:07.621Z] [INFO] Analyzing flows with LLM...
-[2026-02-24T09:32:21.372Z] [SUCCESS] Mapped 2 flows
-[2026-02-24T09:32:21.373Z] [INFO] Build order: layout → about_page
-[2026-02-24T09:32:21.380Z] [SUCCESS] Saved internal plan: c:\Users\Mohan Krishna\.gemini\antigravity\scratch\universal-conductor\output\internal_plan_mpUju8jQNgo3YvulsV63mR.json
-[2026-02-24T09:32:21.380Z] [INFO] 
+[2026-02-24T12:20:09.026Z] [ACTION] Phase 1: Flow Mapping
+[2026-02-24T12:20:09.027Z] [INFO] Fetching skeleton for mpUju8jQNgo3YvulsV63mR...
+[2026-02-24T12:20:09.092Z] [INFO] [Ingester] Phase 0 — fetching mpUju8jQNgo3YvulsV63mR (auth: OAuth)...
+[2026-02-24T12:20:09.733Z] [INFO] [Ingester] File fetched — simplifying...
+[2026-02-24T12:20:09.947Z] [INFO] [Ingester] 💾 Cached to database (24h TTL)
+[2026-02-24T12:20:09.948Z] [INFO] [Ingester] ✅ Ingested mpUju8jQNgo3YvulsV63mR — skeleton: 10.6 KB
+[2026-02-24T12:20:09.948Z] [INFO] Loaded skeleton: Fashion E-commerce Website (Community)
+[2026-02-24T12:20:09.949Z] [INFO] Frame filter applied: 1 / 16 selected
+[2026-02-24T12:20:09.949Z] [INFO] Detected 0 reusable components
+[2026-02-24T12:20:09.950Z] [INFO] Analyzing flows with LLM...
+[2026-02-24T12:20:18.643Z] [SUCCESS] Mapped 1 flows
+[2026-02-24T12:20:18.644Z] [INFO] Build order: search
+[2026-02-24T12:20:18.645Z] [SUCCESS] Saved internal plan: c:\Users\Mohan Krishna\.gemini\antigravity\scratch\universal-conductor\output\internal_plan_mpUju8jQNgo3YvulsV63mR.json
+[2026-02-24T12:20:18.645Z] [INFO] 
 🔨 Phase 2: Build Orchestration
-[2026-02-24T09:32:21.382Z] [ACTION] Phase 2: Build Orchestration
-[2026-02-24T09:32:21.382Z] [INFO] 📂 Output Directory: c:\Users\Mohan Krishna\.gemini\antigravity\scratch\universal-conductor\workspaces\3d82c541-c1b9-472d-91f9-ed2e4e35dd79
-[2026-02-24T09:32:21.382Z] [INFO] 📦 Phase 3: Setting up Foundation...
-[2026-02-24T09:32:21.383Z] [INFO]   Copying base project files...
-[2026-02-24T09:32:43.881Z] [INFO] 📤 Emitting base files to frontend...
-[2026-02-24T09:32:43.888Z] [INFO] 📤 Emitted base files (file explorer now populated)
-[2026-02-24T09:32:43.888Z] [SUCCESS] ✅ Foundation ready (UI Primitives Installed & Registered)
-[2026-02-24T09:32:43.889Z] [INFO] 🔗 Phase 3.5: Setting up Routing Shell...
-[2026-02-24T09:42:49.441Z] [INFO] 📡 SSE Stream (POST) closed (client disconnect): sessionId=3d82c541-c1b9-472d-91f9-ed2e4e35dd79
-[2026-02-24T09:44:28.888Z] [ERROR] Full pipeline execution failed
+[2026-02-24T12:20:18.647Z] [ACTION] Phase 2: Build Orchestration
+[2026-02-24T12:20:18.647Z] [INFO] 📂 Output Directory: c:\Users\Mohan Krishna\.gemini\antigravity\scratch\universal-conductor\workspaces\84673606-3308-435b-9283-265c033481c7
+[2026-02-24T12:20:18.647Z] [INFO] 📦 Phase 3: Setting up Foundation...
+[2026-02-24T12:20:18.648Z] [INFO]   Copying base project files...
+[2026-02-24T12:20:18.709Z] [INFO]   Linking to shared node_modules...
+[2026-02-24T12:20:18.730Z] [ERROR] Foundation setup failed
 {
-  "message": "Generation aborted by user",
-  "stack": "AbortError: Generation aborted by user\n    at new DOMException (node:internal/per_context/domexception:53:5)\n    at EngineAgent.run (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\engine\\agent.ts:145:31)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at Orchestrator.setupRouting (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\orchestrator.ts:822:9)\n    at Orchestrator.execute (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\orchestrator.ts:157:9)\n    at UnifiedPipeline.executeFullPipeline (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\unified-pipeline.ts:327:13)\n    at UnifiedPipeline.execute (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\unified-pipeline.ts:131:26)\n    at ConductorAPI.generate (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\api.ts:113:28)\n    at <anonymous> (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\stream-endpoint.ts:237:13)"
+  "message": "Command failed: mklink /J \"c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\workspaces\\84673606-3308-435b-9283-265c033481c7\\node_modules\" \"c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\.shared-node-modules\"",
+  "stack": "Error: Command failed: mklink /J \"c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\workspaces\\84673606-3308-435b-9283-265c033481c7\\node_modules\" \"c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\.shared-node-modules\"\n    at genericNodeError (node:internal/errors:984:15)\n    at wrappedFn (node:internal/errors:538:14)\n    at checkExecSyncError (node:child_process:890:11)\n    at execSync (node:child_process:962:15)\n    at Orchestrator.ensureFoundation (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\orchestrator.ts:257:21)\n    at Orchestrator.execute (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\orchestrator.ts:149:9)\n    at UnifiedPipeline.executeFullPipeline (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\unified-pipeline.ts:327:13)\n    at UnifiedPipeline.execute (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\unified-pipeline.ts:131:26)\n    at ConductorAPI.generate (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\api.ts:113:28)\n    at <anonymous> (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\stream-endpoint.ts:237:13)"
 }
-[2026-02-24T09:44:28.890Z] [ERROR] ❌ Pipeline Failed
+[2026-02-24T12:20:18.731Z] [ERROR] Full pipeline execution failed
 {
-  "message": "Generation aborted by user",
-  "stack": "AbortError: Generation aborted by user\n    at new DOMException (node:internal/per_context/domexception:53:5)\n    at EngineAgent.run (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\engine\\agent.ts:145:31)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at Orchestrator.setupRouting (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\orchestrator.ts:822:9)\n    at Orchestrator.execute (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\orchestrator.ts:157:9)\n    at UnifiedPipeline.executeFullPipeline (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\unified-pipeline.ts:327:13)\n    at UnifiedPipeline.execute (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\unified-pipeline.ts:131:26)\n    at ConductorAPI.generate (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\api.ts:113:28)\n    at <anonymous> (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\stream-endpoint.ts:237:13)"
+  "message": "Command failed: mklink /J \"c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\workspaces\\84673606-3308-435b-9283-265c033481c7\\node_modules\" \"c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\.shared-node-modules\"",
+  "stack": "Error: Command failed: mklink /J \"c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\workspaces\\84673606-3308-435b-9283-265c033481c7\\node_modules\" \"c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\.shared-node-modules\"\n    at genericNodeError (node:internal/errors:984:15)\n    at wrappedFn (node:internal/errors:538:14)\n    at checkExecSyncError (node:child_process:890:11)\n    at execSync (node:child_process:962:15)\n    at Orchestrator.ensureFoundation (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\orchestrator.ts:257:21)\n    at Orchestrator.execute (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\orchestrator.ts:149:9)\n    at UnifiedPipeline.executeFullPipeline (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\unified-pipeline.ts:327:13)\n    at UnifiedPipeline.execute (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\unified-pipeline.ts:131:26)\n    at ConductorAPI.generate (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\api.ts:113:28)\n    at <anonymous> (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\stream-endpoint.ts:237:13)"
+}
+[2026-02-24T12:20:18.732Z] [ERROR] ❌ Pipeline Failed
+{
+  "message": "Command failed: mklink /J \"c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\workspaces\\84673606-3308-435b-9283-265c033481c7\\node_modules\" \"c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\.shared-node-modules\"",
+  "stack": "Error: Command failed: mklink /J \"c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\workspaces\\84673606-3308-435b-9283-265c033481c7\\node_modules\" \"c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\.shared-node-modules\"\n    at genericNodeError (node:internal/errors:984:15)\n    at wrappedFn (node:internal/errors:538:14)\n    at checkExecSyncError (node:child_process:890:11)\n    at execSync (node:child_process:962:15)\n    at Orchestrator.ensureFoundation (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\orchestrator.ts:257:21)\n    at Orchestrator.execute (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\orchestrator.ts:149:9)\n    at UnifiedPipeline.executeFullPipeline (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\unified-pipeline.ts:327:13)\n    at UnifiedPipeline.execute (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\unified-pipeline.ts:131:26)\n    at ConductorAPI.generate (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\api.ts:113:28)\n    at <anonymous> (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\stream-endpoint.ts:237:13)"
+}
+[2026-02-24T12:44:57.416Z] [INFO] [Ingester] Phase 0 — fetching mpUju8jQNgo3YvulsV63mR (auth: OAuth)...
+[2026-02-24T12:44:58.592Z] [INFO] [Ingester] File fetched — simplifying...
+[2026-02-24T12:44:59.114Z] [INFO] [Ingester] ✅ Ingested mpUju8jQNgo3YvulsV63mR — skeleton: 10.6 KB
+[2026-02-24T12:45:04.374Z] [INFO] 📡 SSE Stream (POST) started: sessionId=ff96593d-dedb-4dc7-a854-1c0a45f104de
+[2026-02-24T12:45:04.435Z] [ACTION] 🚀 Universal Conductor: Unified Pipeline
+[2026-02-24T12:45:04.436Z] [ERROR] ⚠️ ⚠️ Both prompt and Figma file provided. Using Figma file.
+[2026-02-24T12:45:04.437Z] [ACTION] 🧭 Pipeline Router: Analyzing Request
+[2026-02-24T12:45:04.437Z] [INFO] ✓ Figma file detected → Full Pipeline
+[2026-02-24T12:45:04.437Z] [INFO] 
+📍 Route Decision: FULL Pipeline
+[2026-02-24T12:45:04.438Z] [INFO]    Reason: Figma file requires full architect/planner/orchestrator flow
+[2026-02-24T12:45:04.441Z] [INFO]    Confidence: 100%
+
+[2026-02-24T12:45:04.442Z] [ACTION] 🏗️ Executing Full Pipeline (Architect → Planner → Orchestrator)
+[2026-02-24T12:45:04.442Z] [INFO] 
+📊 Phase 1: Flow Mapping (Architect)
+[2026-02-24T12:45:04.443Z] [ACTION] Phase 1: Flow Mapping
+[2026-02-24T12:45:04.443Z] [INFO] Fetching skeleton for mpUju8jQNgo3YvulsV63mR...
+[2026-02-24T12:45:04.501Z] [INFO] [Ingester] Phase 0 — fetching mpUju8jQNgo3YvulsV63mR (auth: OAuth)...
+[2026-02-24T12:45:05.596Z] [INFO] [Ingester] File fetched — simplifying...
+[2026-02-24T12:45:05.816Z] [INFO] [Ingester] 💾 Cached to database (24h TTL)
+[2026-02-24T12:45:05.817Z] [INFO] [Ingester] ✅ Ingested mpUju8jQNgo3YvulsV63mR — skeleton: 10.6 KB
+[2026-02-24T12:45:05.817Z] [INFO] Loaded skeleton: Fashion E-commerce Website (Community)
+[2026-02-24T12:45:05.817Z] [INFO] Frame filter applied: 1 / 16 selected
+[2026-02-24T12:45:05.818Z] [INFO] Detected 0 reusable components
+[2026-02-24T12:45:05.819Z] [INFO] Analyzing flows with LLM...
+[2026-02-24T12:45:17.281Z] [SUCCESS] Mapped 1 flows
+[2026-02-24T12:45:17.282Z] [INFO] Build order: search
+[2026-02-24T12:45:17.284Z] [SUCCESS] Saved internal plan: c:\Users\Mohan Krishna\.gemini\antigravity\scratch\universal-conductor\output\internal_plan_mpUju8jQNgo3YvulsV63mR.json
+[2026-02-24T12:45:17.285Z] [INFO] 
+🔨 Phase 2: Build Orchestration
+[2026-02-24T12:45:17.289Z] [ACTION] Phase 2: Build Orchestration
+[2026-02-24T12:45:17.291Z] [INFO] 📂 Output Directory: c:\Users\Mohan Krishna\.gemini\antigravity\scratch\universal-conductor\workspaces\ff96593d-dedb-4dc7-a854-1c0a45f104de
+[2026-02-24T12:45:17.292Z] [INFO] 📦 Phase 3: Setting up Foundation...
+[2026-02-24T12:45:17.293Z] [INFO]   Copying base project files...
+[2026-02-24T12:45:17.341Z] [INFO]   Linking to shared node_modules...
+[2026-02-24T12:45:17.363Z] [ERROR] Foundation setup failed
+{
+  "message": "Command failed: mklink /J \"c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\workspaces\\ff96593d-dedb-4dc7-a854-1c0a45f104de\\node_modules\" \"c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\.shared-node-modules\"",
+  "stack": "Error: Command failed: mklink /J \"c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\workspaces\\ff96593d-dedb-4dc7-a854-1c0a45f104de\\node_modules\" \"c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\.shared-node-modules\"\n    at genericNodeError (node:internal/errors:984:15)\n    at wrappedFn (node:internal/errors:538:14)\n    at checkExecSyncError (node:child_process:890:11)\n    at execSync (node:child_process:962:15)\n    at Orchestrator.ensureFoundation (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\orchestrator.ts:257:21)\n    at Orchestrator.execute (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\orchestrator.ts:149:9)\n    at UnifiedPipeline.executeFullPipeline (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\unified-pipeline.ts:327:13)\n    at UnifiedPipeline.execute (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\unified-pipeline.ts:131:26)\n    at ConductorAPI.generate (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\api.ts:113:28)\n    at <anonymous> (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\stream-endpoint.ts:237:13)"
+}
+[2026-02-24T12:45:17.364Z] [ERROR] Full pipeline execution failed
+{
+  "message": "Command failed: mklink /J \"c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\workspaces\\ff96593d-dedb-4dc7-a854-1c0a45f104de\\node_modules\" \"c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\.shared-node-modules\"",
+  "stack": "Error: Command failed: mklink /J \"c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\workspaces\\ff96593d-dedb-4dc7-a854-1c0a45f104de\\node_modules\" \"c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\.shared-node-modules\"\n    at genericNodeError (node:internal/errors:984:15)\n    at wrappedFn (node:internal/errors:538:14)\n    at checkExecSyncError (node:child_process:890:11)\n    at execSync (node:child_process:962:15)\n    at Orchestrator.ensureFoundation (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\orchestrator.ts:257:21)\n    at Orchestrator.execute (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\orchestrator.ts:149:9)\n    at UnifiedPipeline.executeFullPipeline (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\unified-pipeline.ts:327:13)\n    at UnifiedPipeline.execute (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\unified-pipeline.ts:131:26)\n    at ConductorAPI.generate (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\api.ts:113:28)\n    at <anonymous> (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\stream-endpoint.ts:237:13)"
+}
+[2026-02-24T12:45:17.365Z] [ERROR] ❌ Pipeline Failed
+{
+  "message": "Command failed: mklink /J \"c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\workspaces\\ff96593d-dedb-4dc7-a854-1c0a45f104de\\node_modules\" \"c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\.shared-node-modules\"",
+  "stack": "Error: Command failed: mklink /J \"c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\workspaces\\ff96593d-dedb-4dc7-a854-1c0a45f104de\\node_modules\" \"c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\.shared-node-modules\"\n    at genericNodeError (node:internal/errors:984:15)\n    at wrappedFn (node:internal/errors:538:14)\n    at checkExecSyncError (node:child_process:890:11)\n    at execSync (node:child_process:962:15)\n    at Orchestrator.ensureFoundation (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\orchestrator.ts:257:21)\n    at Orchestrator.execute (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\orchestrator.ts:149:9)\n    at UnifiedPipeline.executeFullPipeline (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\unified-pipeline.ts:327:13)\n    at UnifiedPipeline.execute (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\unified-pipeline.ts:131:26)\n    at ConductorAPI.generate (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\api.ts:113:28)\n    at <anonymous> (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\stream-endpoint.ts:237:13)"
+}
+[2026-02-24T12:46:58.952Z] [INFO] [Ingester] Skeleton cache hit (memory) for mpUju8jQNgo3YvulsV63mR
+[2026-02-24T12:47:06.541Z] [INFO] 📡 SSE Stream (POST) started: sessionId=4a1a7d2f-4580-4c0b-87b1-0a6f451f088d
+[2026-02-24T12:47:06.602Z] [ACTION] 🚀 Universal Conductor: Unified Pipeline
+[2026-02-24T12:47:06.604Z] [ERROR] ⚠️ ⚠️ Both prompt and Figma file provided. Using Figma file.
+[2026-02-24T12:47:06.607Z] [ACTION] 🧭 Pipeline Router: Analyzing Request
+[2026-02-24T12:47:06.608Z] [INFO] ✓ Figma file detected → Full Pipeline
+[2026-02-24T12:47:06.609Z] [INFO] 
+📍 Route Decision: FULL Pipeline
+[2026-02-24T12:47:06.610Z] [INFO]    Reason: Figma file requires full architect/planner/orchestrator flow
+[2026-02-24T12:47:06.611Z] [INFO]    Confidence: 100%
+
+[2026-02-24T12:47:06.612Z] [ACTION] 🏗️ Executing Full Pipeline (Architect → Planner → Orchestrator)
+[2026-02-24T12:47:06.612Z] [INFO] 
+📊 Phase 1: Flow Mapping (Architect)
+[2026-02-24T12:47:06.613Z] [ACTION] Phase 1: Flow Mapping
+[2026-02-24T12:47:06.614Z] [INFO] Fetching skeleton for mpUju8jQNgo3YvulsV63mR...
+[2026-02-24T12:47:06.677Z] [INFO] [Ingester] Phase 0 — fetching mpUju8jQNgo3YvulsV63mR (auth: OAuth)...
+[2026-02-24T12:47:07.724Z] [INFO] [Ingester] File fetched — simplifying...
+[2026-02-24T12:47:08.018Z] [INFO] [Ingester] 💾 Cached to database (24h TTL)
+[2026-02-24T12:47:08.019Z] [INFO] [Ingester] ✅ Ingested mpUju8jQNgo3YvulsV63mR — skeleton: 10.6 KB
+[2026-02-24T12:47:08.022Z] [INFO] Loaded skeleton: Fashion E-commerce Website (Community)
+[2026-02-24T12:47:08.025Z] [INFO] Frame filter applied: 1 / 16 selected
+[2026-02-24T12:47:08.025Z] [INFO] Detected 0 reusable components
+[2026-02-24T12:47:08.026Z] [INFO] Analyzing flows with LLM...
+[2026-02-24T12:47:23.286Z] [SUCCESS] Mapped 2 flows
+[2026-02-24T12:47:23.290Z] [INFO] Build order: foundation → product_search
+[2026-02-24T12:47:23.291Z] [SUCCESS] Saved internal plan: c:\Users\Mohan Krishna\.gemini\antigravity\scratch\universal-conductor\output\internal_plan_mpUju8jQNgo3YvulsV63mR.json
+[2026-02-24T12:47:23.292Z] [INFO] 
+🔨 Phase 2: Build Orchestration
+[2026-02-24T12:47:23.292Z] [ACTION] Phase 2: Build Orchestration
+[2026-02-24T12:47:23.293Z] [INFO] 📂 Output Directory: c:\Users\Mohan Krishna\.gemini\antigravity\scratch\universal-conductor\workspaces\4a1a7d2f-4580-4c0b-87b1-0a6f451f088d
+[2026-02-24T12:47:23.293Z] [INFO] 📦 Phase 3: Setting up Foundation...
+[2026-02-24T12:47:23.293Z] [INFO]   Copying base project files...
+[2026-02-24T12:47:23.335Z] [INFO]   Linking to shared node_modules...
+[2026-02-24T12:47:23.367Z] [ERROR] Foundation setup failed
+{
+  "message": "Command failed: mklink /J \"c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\workspaces\\4a1a7d2f-4580-4c0b-87b1-0a6f451f088d\\node_modules\" \"c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\.shared-node-modules\"",
+  "stack": "Error: Command failed: mklink /J \"c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\workspaces\\4a1a7d2f-4580-4c0b-87b1-0a6f451f088d\\node_modules\" \"c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\.shared-node-modules\"\n    at genericNodeError (node:internal/errors:984:15)\n    at wrappedFn (node:internal/errors:538:14)\n    at checkExecSyncError (node:child_process:890:11)\n    at execSync (node:child_process:962:15)\n    at Orchestrator.ensureFoundation (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\orchestrator.ts:257:21)\n    at Orchestrator.execute (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\orchestrator.ts:149:9)\n    at UnifiedPipeline.executeFullPipeline (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\unified-pipeline.ts:327:13)\n    at UnifiedPipeline.execute (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\unified-pipeline.ts:131:26)\n    at ConductorAPI.generate (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\api.ts:113:28)\n    at <anonymous> (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\stream-endpoint.ts:237:13)"
+}
+[2026-02-24T12:47:23.368Z] [ERROR] Full pipeline execution failed
+{
+  "message": "Command failed: mklink /J \"c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\workspaces\\4a1a7d2f-4580-4c0b-87b1-0a6f451f088d\\node_modules\" \"c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\.shared-node-modules\"",
+  "stack": "Error: Command failed: mklink /J \"c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\workspaces\\4a1a7d2f-4580-4c0b-87b1-0a6f451f088d\\node_modules\" \"c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\.shared-node-modules\"\n    at genericNodeError (node:internal/errors:984:15)\n    at wrappedFn (node:internal/errors:538:14)\n    at checkExecSyncError (node:child_process:890:11)\n    at execSync (node:child_process:962:15)\n    at Orchestrator.ensureFoundation (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\orchestrator.ts:257:21)\n    at Orchestrator.execute (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\orchestrator.ts:149:9)\n    at UnifiedPipeline.executeFullPipeline (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\unified-pipeline.ts:327:13)\n    at UnifiedPipeline.execute (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\unified-pipeline.ts:131:26)\n    at ConductorAPI.generate (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\api.ts:113:28)\n    at <anonymous> (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\stream-endpoint.ts:237:13)"
+}
+[2026-02-24T12:47:23.369Z] [ERROR] ❌ Pipeline Failed
+{
+  "message": "Command failed: mklink /J \"c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\workspaces\\4a1a7d2f-4580-4c0b-87b1-0a6f451f088d\\node_modules\" \"c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\.shared-node-modules\"",
+  "stack": "Error: Command failed: mklink /J \"c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\workspaces\\4a1a7d2f-4580-4c0b-87b1-0a6f451f088d\\node_modules\" \"c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\.shared-node-modules\"\n    at genericNodeError (node:internal/errors:984:15)\n    at wrappedFn (node:internal/errors:538:14)\n    at checkExecSyncError (node:child_process:890:11)\n    at execSync (node:child_process:962:15)\n    at Orchestrator.ensureFoundation (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\orchestrator.ts:257:21)\n    at Orchestrator.execute (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\orchestrator.ts:149:9)\n    at UnifiedPipeline.executeFullPipeline (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\unified-pipeline.ts:327:13)\n    at UnifiedPipeline.execute (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\unified-pipeline.ts:131:26)\n    at ConductorAPI.generate (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\api.ts:113:28)\n    at <anonymous> (c:\\Users\\Mohan Krishna\\.gemini\\antigravity\\scratch\\universal-conductor\\conductor\\stream-endpoint.ts:237:13)"
 }

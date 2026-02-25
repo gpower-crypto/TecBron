@@ -76,6 +76,10 @@ export class Orchestrator {
     private signal?: AbortSignal;
     private logger?: Logger;
 
+    // Mutex locks for parallel building
+    private primitiveLocks: Map<string, Promise<void>> = new Map();
+    private registryLock: Promise<void> = Promise.resolve();
+
     /**
      * @param fileKey          Figma file key
      * @param sessionId        Supabase project UUID → workspace folder (mirrors QuickBuilder)
@@ -259,32 +263,49 @@ export class Orchestrator {
                     // Unix: use symlink
                     fs.symlinkSync(sharedNodeModules, targetNodeModules, 'dir');
                 }
+            } else {
+                // Check if existing node_modules is a valid symlink/junction
+                try {
+                    const stats = fs.lstatSync(targetNodeModules);
+                    if (!stats.isSymbolicLink() && !stats.isDirectory()) {
+                        // Not a valid junction, remove and recreate
+                        logger.info("  Removing invalid node_modules link...");
+                        fs.rmSync(targetNodeModules, { recursive: true, force: true });
+                        logger.info("  Linking to shared node_modules...");
+                        if (process.platform === 'win32') {
+                            execSync(`mklink /J "${targetNodeModules}" "${sharedNodeModules}"`, { stdio: 'pipe' });
+                        } else {
+                            fs.symlinkSync(sharedNodeModules, targetNodeModules, 'dir');
+                        }
+                    }
+                } catch (err) {
+                    logger.info("  node_modules link already exists and is valid");
+                }
             }
 
-            // Install core shadcn primitives (only on first setup)
+            // Auto-detect and register ALL shadcn primitives from base-project template
             const uiDir = path.join(this.outputDir, "src", "components", "ui");
-            if (!fs.existsSync(uiDir)) {
-                logger.info("  Installing core shadcn components...");
-                execSync('npx shadcn-ui@latest add button input card badge separator label -y', {
-                    cwd: this.outputDir,
-                    stdio: 'pipe'
+            if (fs.existsSync(uiDir)) {
+                logger.info("  Auto-registering shadcn UI components...");
+                const componentFiles = fs.readdirSync(uiDir).filter(f => f.endsWith('.tsx'));
+
+                componentFiles.forEach(file => {
+                    const name = file.replace('.tsx', '');
+                    const capitalizedName = name.charAt(0).toUpperCase() + name.slice(1);
+                    const id = `primitive:${name}`;
+
+                    this.registry.components[id] = {
+                        id,
+                        name: capitalizedName,
+                        filePath: `src/components/ui/${file}`,
+                        type: "PRIMITIVE"
+                    };
                 });
+
+                logger.info(`  ✅ Registered ${componentFiles.length} shadcn primitives from template`);
             }
 
             this.registry.completedFlows.push("foundation_setup");
-
-            // Register standard shadcn primitives (UI Primitives) in the registry
-            const primitives = ["Button", "Input", "Card", "Badge", "Separator", "Label"];
-            primitives.forEach(p => {
-                const id = `primitive:${p.toLowerCase()}`;
-                this.registry.components[id] = {
-                    id,
-                    name: p,
-                    filePath: `src/components/ui/${p.toLowerCase()}.tsx`,
-                    type: "PRIMITIVE"
-                };
-            });
-
             await this.saveRegistry();
 
             // Emit all base files to frontend immediately so file explorer and preview work from the start
@@ -341,17 +362,17 @@ export class Orchestrator {
             // 2. AGENTIC DEDUCTION (The "Brain" decided)
             const analysis = await this.deduceHierarchy(frameName, deepData);
 
-            // 3. Build Foundational Primitives (if missing)
-            for (const primitive of analysis.requiredPrimitives) {
-                await this.ensurePrimitive(primitive);
-            }
+            // 3. Build Foundational Primitives (if missing) - PARALLEL
+            await Promise.all(
+                analysis.requiredPrimitives.map(primitive => this.ensurePrimitive(primitive))
+            );
 
-            // 4. Build Reusable Components (composition layer)
-            for (const component of analysis.newComponents) {
-                if (!this.registry.components[component.id]) {
-                    await this.buildComponent(component, deepData);
-                }
-            }
+            // 4. Build Reusable Components (composition layer) - PARALLEL
+            await Promise.all(
+                analysis.newComponents
+                    .filter(component => !this.registry.components[component.id])
+                    .map(component => this.buildComponent(component, deepData))
+            );
 
             // 5. Build Final Page Assembly
             await this.buildPage(frameName, frameId, deepData, analysis, flow);
@@ -421,7 +442,8 @@ export class Orchestrator {
             registry: this.getRegistryForAgent(),
             onFileGenerated: this.onFileGenerated,
             signal: this.signal,
-            logger: this.logger
+            logger: this.logger,
+            recursionLimit: 50  // Analysis tasks need more iterations
         });
 
         if (!result) {
@@ -458,24 +480,49 @@ export class Orchestrator {
 
     private async ensurePrimitive(name: string) {
         const id = `primitive:${name.toLowerCase()}`;
+
+        // Check if already installed
         if (this.registry.components[id]) return;
 
-        logger.info(`     [Primitive] Installing ${name}...`);
-        await this.agent.run(`Install shadcn component: ${name}`, {
-            tools: ["install_shadcn_component"],
-            registry: this.getRegistryForAgent(),
-            onFileGenerated: this.onFileGenerated,
-            signal: this.signal,
-            logger: this.logger
-        });
+        // Check if another parallel task is already installing this primitive
+        const existingLock = this.primitiveLocks.get(id);
+        if (existingLock) {
+            // Wait for the existing installation to complete
+            await existingLock;
+            return;
+        }
 
-        this.registry.components[id] = {
-            id,
-            name,
-            filePath: `src/components/ui/${name.toLowerCase()}.tsx`,
-            type: "PRIMITIVE"
-        };
-        await this.saveRegistry();
+        // Create installation promise and register lock
+        const installPromise = (async () => {
+            try {
+                // Double-check after acquiring lock
+                if (this.registry.components[id]) return;
+
+                logger.info(`     [Primitive] Installing ${name}...`);
+                await this.agent.run(`Install shadcn component: ${name}`, {
+                    tools: ["install_shadcn_component"],
+                    registry: this.getRegistryForAgent(),
+                    onFileGenerated: this.onFileGenerated,
+                    signal: this.signal,
+                    logger: this.logger,
+                    recursionLimit: 20  // Primitive install is simple, needs fewer iterations
+                });
+
+                this.registry.components[id] = {
+                    id,
+                    name,
+                    filePath: `src/components/ui/${name.toLowerCase()}.tsx`,
+                    type: "PRIMITIVE"
+                };
+                await this.saveRegistry();
+            } finally {
+                // Clean up lock after installation completes
+                this.primitiveLocks.delete(id);
+            }
+        })();
+
+        this.primitiveLocks.set(id, installPromise);
+        await installPromise;
     }
 
     private async buildComponent(spec: any, frameData: any) {
@@ -504,7 +551,8 @@ export class Orchestrator {
             registry: this.getRegistryForAgent(),
             onFileGenerated: this.onFileGenerated,
             signal: this.signal,
-            logger: this.logger
+            logger: this.logger,
+            recursionLimit: 30  // Component building - moderate complexity
         });
 
         // Registry update will eventually be driven by finish_task result.
@@ -558,7 +606,8 @@ export class Orchestrator {
             registry: this.getRegistryForAgent(),
             onFileGenerated: this.onFileGenerated,
             signal: this.signal,
-            logger: this.logger
+            logger: this.logger,
+            recursionLimit: 35  // Page assembly - higher complexity than components
         });
 
         const routePath = `/${frameName.toLowerCase().replace(/\s+/g, '-')}`;
@@ -778,33 +827,38 @@ export class Orchestrator {
     }
 
     private async saveRegistry() {
-        // Save to filesystem (existing)
-        fs.writeFileSync(this.registryPath, JSON.stringify(this.registry, null, 2));
+        // Queue saves through a promise chain to prevent concurrent writes
+        this.registryLock = this.registryLock.then(async () => {
+            // Save to filesystem (existing)
+            fs.writeFileSync(this.registryPath, JSON.stringify(this.registry, null, 2));
 
-        // Sync to database for persistence
-        if (this.projectId) {
-            try {
-                const response = await fetch(`http://localhost:3001/api/projects/${this.projectId}`, {
-                    method: 'PATCH',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        build_registry: this.registry,
-                        completed_frames: this.registry.completedFrames.length,
-                        total_frames: this.plan?.buildOrder.length || 0,
-                        status: this.registry.completedFlows.length === (this.plan?.flows.length || 0)
-                            ? 'complete'
-                            : 'generating'
-                    })
-                });
+            // Sync to database for persistence
+            if (this.projectId) {
+                try {
+                    const response = await fetch(`http://localhost:3001/api/projects/${this.projectId}`, {
+                        method: 'PATCH',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            build_registry: this.registry,
+                            completed_frames: this.registry.completedFrames.length,
+                            total_frames: this.plan?.buildOrder.length || 0,
+                            status: this.registry.completedFlows.length === (this.plan?.flows.length || 0)
+                                ? 'complete'
+                                : 'generating'
+                        })
+                    });
 
-                if (!response.ok) {
-                    console.error(`Failed to sync registry to database: ${response.statusText}`);
+                    if (!response.ok) {
+                        console.error(`Failed to sync registry to database: ${response.statusText}`);
+                    }
+                } catch (err) {
+                    console.error('Error syncing registry to database:', err);
+                    // Don't fail the build if database sync fails
                 }
-            } catch (err) {
-                console.error('Error syncing registry to database:', err);
-                // Don't fail the build if database sync fails
             }
-        }
+        });
+
+        await this.registryLock;
     }
 
     /**

@@ -2,60 +2,48 @@
   "flows": [
     {
       "id": "layout",
-      "name": "Global Layout & Shell",
+      "name": "Core Layout & Navigation",
       "frames": [
-        "Header",
-        "Footer"
+        "Header"
       ],
       "frameIds": [
-        "6:554",
-        "6:675"
+        "6:480"
       ],
       "buildPriority": 1,
       "dependencies": [],
       "provides": [
-        "Consistent page structure",
-        "Navigation",
-        "Site-wide links"
+        "shared layout component",
+        "site navigation",
+        "consistent branding"
       ]
     },
     {
-      "id": "about_page",
-      "name": "About Page Content",
+      "id": "search",
+      "name": "Search & Results Page",
       "frames": [
-        "About",
+        "Search",
         "Section 01",
-        "Section 02",
-        "Section 03",
-        "image",
-        "Section 04",
-        "image",
-        "Section 05",
-        "Section 06"
+        "Section 02"
       ],
       "frameIds": [
-        "6:726",
-        "6:635",
-        "6:638",
-        "6:645",
-        "13:1759",
-        "6:648",
-        "6:655",
-        "6:656",
-        "6:674"
+        "6:552",
+        "6:450",
+        "6:479"
       ],
       "buildPriority": 2,
       "dependencies": [
         "layout"
       ],
       "provides": [
-        "Static content for the 'About' route"
+        "product search functionality",
+        "results display",
+        "filtering UI"
       ]
     }
   ],
   "buildOrder": [
     "layout",
-    "about_page"
+    "search"
   ],
   "explicitComponents": []
 }

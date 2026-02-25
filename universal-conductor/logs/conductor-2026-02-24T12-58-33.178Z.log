@@ -1,0 +1,61 @@
+[2026-02-24T12:58:33.519Z] [SUCCESS] 🚀 Universal Conductor API running on port 3001
+[2026-02-24T12:58:33.521Z] [INFO]    Health: http://localhost:3001/health
+[2026-02-24T12:58:33.522Z] [INFO]    API Info: http://localhost:3001/api
+[2026-02-24T12:58:33.523Z] [INFO]    Generate: POST http://localhost:3001/api/generate
+[2026-02-24T12:58:33.523Z] [INFO]    Stream: GET http://localhost:3001/api/generate/stream?prompt=...
+[2026-02-24T12:59:05.111Z] [INFO] [Ingester] Phase 0 — fetching mpUju8jQNgo3YvulsV63mR (auth: OAuth)...
+[2026-02-24T12:59:05.780Z] [INFO] [Ingester] File fetched — simplifying...
+[2026-02-24T12:59:06.293Z] [INFO] [Ingester] ✅ Ingested mpUju8jQNgo3YvulsV63mR — skeleton: 10.6 KB
+[2026-02-24T12:59:11.822Z] [INFO] 📡 SSE Stream (POST) started: sessionId=6a05a672-1d25-4334-be9e-c8613cb62925
+[2026-02-24T12:59:11.873Z] [ACTION] 🚀 Universal Conductor: Unified Pipeline
+[2026-02-24T12:59:11.874Z] [ERROR] ⚠️ ⚠️ Both prompt and Figma file provided. Using Figma file.
+[2026-02-24T12:59:11.875Z] [ACTION] 🧭 Pipeline Router: Analyzing Request
+[2026-02-24T12:59:11.876Z] [INFO] ✓ Figma file detected → Full Pipeline
+[2026-02-24T12:59:11.877Z] [INFO] 
+📍 Route Decision: FULL Pipeline
+[2026-02-24T12:59:11.878Z] [INFO]    Reason: Figma file requires full architect/planner/orchestrator flow
+[2026-02-24T12:59:11.879Z] [INFO]    Confidence: 100%
+
+[2026-02-24T12:59:11.880Z] [ACTION] 🏗️ Executing Full Pipeline (Architect → Planner → Orchestrator)
+[2026-02-24T12:59:11.882Z] [INFO] 
+📊 Phase 1: Flow Mapping (Architect)
+[2026-02-24T12:59:11.886Z] [ACTION] Phase 1: Flow Mapping
+[2026-02-24T12:59:11.887Z] [INFO] Fetching skeleton for mpUju8jQNgo3YvulsV63mR...
+[2026-02-24T12:59:11.942Z] [INFO] [Ingester] Phase 0 — fetching mpUju8jQNgo3YvulsV63mR (auth: OAuth)...
+[2026-02-24T12:59:13.085Z] [INFO] [Ingester] File fetched — simplifying...
+[2026-02-24T12:59:13.309Z] [INFO] [Ingester] 💾 Cached to database (24h TTL)
+[2026-02-24T12:59:13.311Z] [INFO] [Ingester] ✅ Ingested mpUju8jQNgo3YvulsV63mR — skeleton: 10.6 KB
+[2026-02-24T12:59:13.311Z] [INFO] Loaded skeleton: Fashion E-commerce Website (Community)
+[2026-02-24T12:59:13.313Z] [INFO] Frame filter applied: 1 / 16 selected
+[2026-02-24T12:59:13.319Z] [INFO] Detected 0 reusable components
+[2026-02-24T12:59:13.321Z] [INFO] Analyzing flows with LLM...
+[2026-02-24T12:59:24.201Z] [SUCCESS] Mapped 1 flows
+[2026-02-24T12:59:24.203Z] [INFO] Build order: search
+[2026-02-24T12:59:24.206Z] [SUCCESS] Saved internal plan: c:\Users\Mohan Krishna\.gemini\antigravity\scratch\universal-conductor\output\internal_plan_mpUju8jQNgo3YvulsV63mR_6a05a672-1d25-4334-be9e-c8613cb62925.json
+[2026-02-24T12:59:24.207Z] [INFO] 
+🔨 Phase 2: Build Orchestration
+[2026-02-24T12:59:24.209Z] [ACTION] Phase 2: Build Orchestration
+[2026-02-24T12:59:24.210Z] [INFO] 📂 Output Directory: c:\Users\Mohan Krishna\.gemini\antigravity\scratch\universal-conductor\workspaces\6a05a672-1d25-4334-be9e-c8613cb62925
+[2026-02-24T12:59:24.211Z] [INFO] 📦 Phase 3: Setting up Foundation...
+[2026-02-24T12:59:24.212Z] [INFO]   Copying base project files from c:\Users\Mohan Krishna\.gemini\antigravity\scratch\universal-conductor\base-project to c:\Users\Mohan Krishna\.gemini\antigravity\scratch\universal-conductor\workspaces\6a05a672-1d25-4334-be9e-c8613cb62925...
+[2026-02-24T12:59:24.288Z] [INFO]   Base files copied successfully.
+[2026-02-24T12:59:24.292Z] [INFO]   Linking to shared node_modules: c:\Users\Mohan Krishna\.gemini\antigravity\scratch\universal-conductor\.shared-node-modules -> c:\Users\Mohan Krishna\.gemini\antigravity\scratch\universal-conductor\workspaces\6a05a672-1d25-4334-be9e-c8613cb62925\node_modules
+[2026-02-24T12:59:24.294Z] [INFO]   Running command: mklink /J "c:\Users\Mohan Krishna\.gemini\antigravity\scratch\universal-conductor\workspaces\6a05a672-1d25-4334-be9e-c8613cb62925\node_modules" "c:\Users\Mohan Krishna\.gemini\antigravity\scratch\universal-conductor\.shared-node-modules"
+[2026-02-24T12:59:24.335Z] [INFO]   Junction created successfully
+[2026-02-24T12:59:24.336Z] [INFO]   Core shadcn components already exist, skipping CLI install
+[2026-02-24T12:59:24.344Z] [INFO] 📤 Emitting base files to frontend...
+[2026-02-24T12:59:24.355Z] [INFO] 📤 Emitted base files (file explorer now populated)
+[2026-02-24T12:59:24.356Z] [SUCCESS] ✅ Foundation ready (UI Primitives Installed & Registered)
+[2026-02-24T12:59:24.357Z] [INFO] 🔗 Phase 3.5: Setting up Routing Shell...
+[2026-02-24T12:59:24.434Z] [INFO] ⏳ Rate limited — switching to gemini-3-flash-preview, retrying in 2s (attempt 1/3)...
+[2026-02-24T12:59:26.444Z] [INFO] ⏳ Rate limited — switching to gemini-3-flash-preview, retrying in 4s (attempt 2/3)...
+[2026-02-24T12:59:30.455Z] [ERROR] Full pipeline execution failed
+{
+  "message": "System message should be the first one",
+  "stack": "Error: System message should be the first one\n    at messages.reduce.content (file:///c:/Users/Mohan%20Krishna/.gemini/antigravity/scratch/universal-conductor/node_modules/@langchain/google-genai/dist/utils/common.js:169:19)\n    at Array.reduce (<anonymous>)\n    at convertBaseMessagesToContent (file:///c:/Users/Mohan%20Krishna/.gemini/antigravity/scratch/universal-conductor/node_modules/@langchain/google-genai/dist/utils/common.js:163:21)\n    at ChatGoogleGenerativeAI._generate (file:///c:/Users/Mohan%20Krishna/.gemini/antigravity/scratch/universal-conductor/node_modules/@langchain/google-genai/dist/chat_models.js:618:24)\n    at file:///c:/Users/Mohan%20Krishna/.gemini/antigravity/scratch/universal-conductor/node_modules/@langchain/core/dist/language_models/chat_models.js:250:96\n    at Array.map (<anonymous>)\n    at ChatGoogleGenerativeAI._generateUncached (file:///c:/Users/Mohan%20Krishna/.gemini/antigravity/scratch/universal-conductor/node_modules/@langchain/core/dist/language_models/chat_models.js:250:67)\n    at async ChatGoogleGenerativeAI.invoke (file:///c:/Users/Mohan%20Krishna/.gemini/antigravity/scratch/universal-conductor/node_modules/@langchain/core/dist/language_models/chat_models.js:88:24)\n    at async RunnableSequence.invoke (file:///c:/Users/Mohan%20Krishna/.gemini/antigravity/scratch/universal-conductor/node_modules/@langchain/langgraph/node_modules/@langchain/core/dist/runnables/base.js:1150:27)\n    at async RunnableLambda.callModel [as func] (file:///c:/Users/Mohan%20Krishna/.gemini/antigravity/scratch/universal-conductor/node_modules/@langchain/langgraph/dist/prebuilt/react_agent_executor.js:51:29)"
+}
+[2026-02-24T12:59:30.456Z] [ERROR] ❌ Pipeline Failed
+{
+  "message": "System message should be the first one",
+  "stack": "Error: System message should be the first one\n    at messages.reduce.content (file:///c:/Users/Mohan%20Krishna/.gemini/antigravity/scratch/universal-conductor/node_modules/@langchain/google-genai/dist/utils/common.js:169:19)\n    at Array.reduce (<anonymous>)\n    at convertBaseMessagesToContent (file:///c:/Users/Mohan%20Krishna/.gemini/antigravity/scratch/universal-conductor/node_modules/@langchain/google-genai/dist/utils/common.js:163:21)\n    at ChatGoogleGenerativeAI._generate (file:///c:/Users/Mohan%20Krishna/.gemini/antigravity/scratch/universal-conductor/node_modules/@langchain/google-genai/dist/chat_models.js:618:24)\n    at file:///c:/Users/Mohan%20Krishna/.gemini/antigravity/scratch/universal-conductor/node_modules/@langchain/core/dist/language_models/chat_models.js:250:96\n    at Array.map (<anonymous>)\n    at ChatGoogleGenerativeAI._generateUncached (file:///c:/Users/Mohan%20Krishna/.gemini/antigravity/scratch/universal-conductor/node_modules/@langchain/core/dist/language_models/chat_models.js:250:67)\n    at async ChatGoogleGenerativeAI.invoke (file:///c:/Users/Mohan%20Krishna/.gemini/antigravity/scratch/universal-conductor/node_modules/@langchain/core/dist/language_models/chat_models.js:88:24)\n    at async RunnableSequence.invoke (file:///c:/Users/Mohan%20Krishna/.gemini/antigravity/scratch/universal-conductor/node_modules/@langchain/langgraph/node_modules/@langchain/core/dist/runnables/base.js:1150:27)\n    at async RunnableLambda.callModel [as func] (file:///c:/Users/Mohan%20Krishna/.gemini/antigravity/scratch/universal-conductor/node_modules/@langchain/langgraph/dist/prebuilt/react_agent_executor.js:51:29)"
+}

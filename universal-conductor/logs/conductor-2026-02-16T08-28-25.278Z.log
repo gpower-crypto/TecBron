@@ -1,8 +1,0 @@
-[2026-02-16T08:28:25.457Z] [SUCCESS] 🚀 Universal Conductor API running on port 3001
-[2026-02-16T08:28:25.458Z] [INFO]    Health: http://localhost:3001/health
-[2026-02-16T08:28:25.459Z] [INFO]    API Info: http://localhost:3001/api
-[2026-02-16T08:28:25.459Z] [INFO]    Generate: POST http://localhost:3001/api/generate
-[2026-02-16T08:28:25.460Z] [INFO]    Stream: GET http://localhost:3001/api/generate/stream?prompt=...
-[2026-02-17T09:22:31.335Z] [INFO] 📡 SSE Stream (POST) started: sessionId=hb6dfqb0
-[2026-02-17T09:22:31.368Z] [ACTION] 🚀 Universal Conductor: Unified Pipeline
-[2026-02-17T09:22:31.371Z] [ACTION] 🧭 Pipeline Router: Analyzing Request

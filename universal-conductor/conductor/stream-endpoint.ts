@@ -41,7 +41,7 @@ export function createStreamRouter(): Router {
      * - figmaFileKey: (optional) Figma file key for full pipeline
      * - forcePipeline: (optional) Force "quick" or "full" pipeline
      */
-    router.get("/generate/stream", async (req, res) => {
+    router.get("/generate/stream", optionalAuth, async (req, res) => {
         // Set SSE headers
         res.setHeader("Content-Type", "text/event-stream");
         res.setHeader("Cache-Control", "no-cache");
@@ -67,8 +67,19 @@ export function createStreamRouter(): Router {
         logger.info(`📡 SSE Stream started: sessionId=${sessionId}, prompt="${prompt?.substring(0, 50)}..."`);
 
         // Create session-specific logger to capture full agent journey
-        // Note: No projectId for GET endpoint (no auth), so logs are filesystem-only
-        const sessionLogger = new Logger("conductor", sessionId);
+        const isUUID = /^[0-9a-f-]{36}$/i.test(sessionId ?? '');
+        let projectIdForLogging: string | undefined;
+        if (req.user && isUUID) {
+            const { data: project } = await supabase
+                .from('projects')
+                .select('id')
+                .eq('id', sessionId)
+                .eq('user_id', req.user.id)
+                .single();
+            projectIdForLogging = project?.id ?? undefined;
+        }
+
+        const sessionLogger = new Logger("conductor", sessionId, projectIdForLogging);
         sessionLogger.info(`📡 Session started: ${prompt?.substring(0, 100) || figmaFileKey}`);
 
         // Abort controller — fires only when the CLIENT closes the SSE connection prematurely.
@@ -165,6 +176,10 @@ export function createStreamRouter(): Router {
                     message: error.message
                 });
                 res.end();
+            }
+        } finally {
+            if (!serverEnded) {
+                await sessionLogger.cleanup().catch(() => {});
             }
         }
     });
@@ -357,6 +372,10 @@ export function createStreamRouter(): Router {
                     message: error.message
                 });
                 res.end();
+            }
+        } finally {
+            if (!serverEnded) {
+                await sessionLogger.cleanup().catch(() => {});
             }
         }
     });
