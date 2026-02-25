@@ -1,46 +1,26 @@
 {
   "flows": [
     {
-      "id": "layout",
-      "name": "Shared Layout Components",
+      "id": "store_locator",
+      "name": "Store Locator Page",
       "frames": [
-        "Header",
-        "Footer"
+        "Frame 25",
+        "Stores"
       ],
       "frameIds": [
-        "6:554",
-        "6:675"
+        "253:1721",
+        "10:906"
       ],
       "buildPriority": 1,
       "dependencies": [],
       "provides": [
-        "global navigation",
-        "page structure",
-        "consistent branding"
-      ]
-    },
-    {
-      "id": "about_page",
-      "name": "About Page",
-      "frames": [
-        "About"
-      ],
-      "frameIds": [
-        "6:726"
-      ],
-      "buildPriority": 2,
-      "dependencies": [
-        "layout"
-      ],
-      "provides": [
-        "company information",
-        "brand story"
+        "Primary application view",
+        "Store listing interface"
       ]
     }
   ],
   "buildOrder": [
-    "layout",
-    "about_page"
+    "store_locator"
   ],
   "explicitComponents": []
 }
