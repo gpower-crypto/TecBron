@@ -142,18 +142,21 @@ export class EngineAgent {
                     signal: context.signal  // Pass abort signal to LangGraph
                 };
 
-                // Stream agent execution and log every step
+                const allMessages: any[] = [];
+
                 for await (const chunk of await agentToUse.stream({ messages: inputMessages }, streamConfig)) {
-                    // Check abort signal on every iteration
                     if (context.signal?.aborted) {
                         throw new DOMException("Generation aborted by user", "AbortError");
                     }
 
-                    result = chunk;
+                    const nodeData = chunk.agent || chunk.tools || chunk;
+                    const chunkMessages = nodeData.messages || [];
+                    if (chunkMessages.length === 0) continue;
 
-                    if (!chunk.messages || chunk.messages.length === 0) continue;
+                    allMessages.push(...chunkMessages);
+                    result = { messages: allMessages };
 
-                    const latestMessage = chunk.messages[chunk.messages.length - 1];
+                    const latestMessage = chunkMessages[chunkMessages.length - 1];
                     const messageType = latestMessage._getType ? latestMessage._getType() : latestMessage.constructor.name;
 
                     // Log based on message type
@@ -205,11 +208,13 @@ export class EngineAgent {
                     context.logger.journey(journeyData);
                 }
 
-                // Extract and log token usage from the response
-                // Google Generative AI provides usage metadata in response_metadata
                 const lastMessage = result.messages?.[result.messages.length - 1];
 
-                if (lastMessage && lastMessage.response_metadata && lastMessage.response_metadata.usage_metadata) {
+                if (!lastMessage) {
+                    throw new Error("Agent returned no messages — model may have returned an empty response");
+                }
+
+                if (lastMessage.response_metadata && lastMessage.response_metadata.usage_metadata) {
                     const usage = lastMessage.response_metadata.usage_metadata;
                     const inputTokens = usage.prompt_token_count || usage.promptTokenCount || 0;
                     const outputTokens = usage.candidates_token_count || usage.candidatesTokenCount || 0;
@@ -227,7 +232,6 @@ export class EngineAgent {
                     }
                 }
 
-                // Save conversation to session history (skip if history disabled)
                 if (!disableHistory) {
                     const newHistory = [...history];
                     newHistory.push(new HumanMessage(task));
@@ -237,13 +241,11 @@ export class EngineAgent {
                             : JSON.stringify(lastMessage.content)
                     ));
 
-                    // Trim history if too long
                     if (newHistory.length > MAX_HISTORY_MESSAGES * 2) {
                         newHistory.splice(0, newHistory.length - MAX_HISTORY_MESSAGES * 2);
                     }
                     sessionStore.set(sessionId, newHistory);
 
-                    // Save updated history to database after each interaction
                     if (this.projectId && newHistory.length > 0) {
                         await this.sessionService.saveSession(
                             this.projectId,
@@ -256,7 +258,6 @@ export class EngineAgent {
                     console.log(`📝 Session ${sessionId} now has ${newHistory.length} messages in history`);
                 }
 
-                // Handle array content (from Gemini) - extract text
                 if (Array.isArray(lastMessage.content)) {
                     const textParts = lastMessage.content
                         .filter((part: any) => part.type === 'text')

@@ -1,24 +1,44 @@
 {
   "flows": [
     {
+      "id": "core_layout",
+      "name": "Core Layout & Navigation",
+      "frames": [
+        "Header"
+      ],
+      "frameIds": [
+        "6:480"
+      ],
+      "buildPriority": 1,
+      "dependencies": [],
+      "provides": [
+        "Consistent page header",
+        "Global navigation",
+        "Application shell"
+      ]
+    },
+    {
       "id": "search",
-      "name": "Product Search",
+      "name": "Product Search & Discovery",
       "frames": [
         "Search"
       ],
       "frameIds": [
         "6:552"
       ],
-      "buildPriority": 1,
-      "dependencies": [],
+      "buildPriority": 2,
+      "dependencies": [
+        "core_layout"
+      ],
       "provides": [
-        "product listings",
-        "search results",
-        "filtering capabilities"
+        "Search input functionality",
+        "Display of search results",
+        "Filtering and sorting controls"
       ]
     }
   ],
   "buildOrder": [
+    "core_layout",
     "search"
   ],
   "explicitComponents": []
