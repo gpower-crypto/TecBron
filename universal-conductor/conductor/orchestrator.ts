@@ -839,28 +839,23 @@ export class Orchestrator {
             // Save to filesystem (existing)
             fs.writeFileSync(this.registryPath, JSON.stringify(this.registry, null, 2));
 
-            // Sync to database for persistence
+            // Sync to database for persistence (use Supabase directly — no auth header needed)
             if (this.projectId) {
                 try {
-                    const response = await fetch(`http://localhost:3001/api/projects/${this.projectId}`, {
-                        method: 'PATCH',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({
-                            build_registry: this.registry,
-                            completed_frames: this.registry.completedFrames.length,
-                            total_frames: this.plan?.buildOrder.length || 0,
-                            status: this.registry.completedFlows.length === (this.plan?.flows.length || 0)
-                                ? 'complete'
-                                : 'generating'
-                        })
-                    });
+                    const { supabase: sb } = await import('./auth/supabase.js');
+                    const newStatus = this.registry.completedFlows.length === (this.plan?.flows.length || 0)
+                        ? 'complete'
+                        : 'generating';
+                    const { error: dbErr } = await sb
+                        .from('projects')
+                        .update({ status: newStatus })
+                        .eq('id', this.projectId);
 
-                    if (!response.ok) {
-                        console.error(`Failed to sync registry to database: ${response.statusText}`);
+                    if (dbErr) {
+                        console.error(`Failed to sync registry to database: ${dbErr.message}`);
                     }
                 } catch (err) {
                     console.error('Error syncing registry to database:', err);
-                    // Don't fail the build if database sync fails
                 }
             }
         });

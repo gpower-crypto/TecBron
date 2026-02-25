@@ -14,15 +14,16 @@ import { logger } from "./utils/logger.js";
 
 // Ordered fallback chain — models tried in sequence
 export const FLASH_CHAIN = [
-    "gemini-3-flash-preview",      // Latest preview (1M/65K, thinking)
-    "gemini-2.5-flash",             // Stable mid-size (1M/65K, thinking)
-    "gemini-flash-latest",          // Always latest stable (1M/65K, thinking)
-    "gemini-2.5-flash-lite",        // Lighter 2.5 (1M/65K, thinking)
-    "gemini-2.0-flash",             // Older but reliable (1M/8K)
-    "gemini-flash-lite-latest",     // Latest lite (1M/65K, thinking)
+    "gemini-2.5-flash-lite",
+    "gemini-2.0-flash",
+    "gemini-3-flash-preview", // Latest preview (1M/65K, thinking)
+    "gemini-2.5-flash", // Stable mid-size (1M/65K, thinking)
+    "gemini-flash-latest", // Always latest stable (1M/65K, thinking        // Lighter 2.5 (1M/65K, thinking)
+    "gemini-2.0-flash", // Older but reliable (1M/8K)
+    "gemini-flash-lite-latest", // Latest lite (1M/65K, thinking)
 ] as const;
 
-export type FlashModel = typeof FLASH_CHAIN[number];
+export type FlashModel = (typeof FLASH_CHAIN)[number];
 
 interface ModelState {
     // Until when this model is on RPM cooldown (0 = available)
@@ -90,7 +91,9 @@ class ModelManager {
             this.getState(m).dailyExhausted = true;
         }
         const next = this.getBestModel();
-        logger.warn(`⚠️  Model ${m} daily quota exhausted → permanently switching to ${next}`);
+        logger.warn(
+            `⚠️  Model ${m} daily quota exhausted → permanently switching to ${next}`,
+        );
         return next;
     }
 
@@ -104,21 +107,24 @@ class ModelManager {
             model: this.getBestModel(),
             temperature,
             apiKey,
-            streamUsage: true,  // CRITICAL: Enable usage_metadata in streaming responses
+            streamUsage: true, // CRITICAL: Enable usage_metadata in streaming responses
         });
     }
 
     /**
      * Create a named instance for a specific model (used by router etc).
      */
-    createInstanceForModel(model: string, temperature = 0): ChatGoogleGenerativeAI {
+    createInstanceForModel(
+        model: string,
+        temperature = 0,
+    ): ChatGoogleGenerativeAI {
         const apiKey = process.env.GOOGLE_API_KEY || process.env.GEMINI_API_KEY;
         if (!apiKey) throw new Error("GOOGLE_API_KEY / GEMINI_API_KEY not set");
         return new ChatGoogleGenerativeAI({
             model,
             temperature,
             apiKey,
-            streamUsage: true,  // CRITICAL: Enable usage_metadata in streaming responses
+            streamUsage: true, // CRITICAL: Enable usage_metadata in streaming responses
         });
     }
 }

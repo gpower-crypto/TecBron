@@ -4,7 +4,7 @@ import { cn } from '../../lib/utils';
 import { supabase } from '../../lib/supabase';
 import { SandpackFileMap } from '../../hooks/useGenerateStream';
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001';
+const API_URL = import.meta.env.VITE_API_URL ?? '';
 
 interface GenerationSummary {
   id: string;

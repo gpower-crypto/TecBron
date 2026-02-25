@@ -172,7 +172,7 @@ function fileExtIcon(name: string): string {
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001';
+const API_URL = import.meta.env.VITE_API_URL ?? '';
 
 const ProjectDetails: React.FC = () => {
   const { id } = useParams<{ id: string }>();

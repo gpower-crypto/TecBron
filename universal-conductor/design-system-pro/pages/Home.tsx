@@ -5,7 +5,7 @@ import HeroInput from '../components/shared/HeroInput';
 import { useToast } from '../context/ToastContext';
 import { supabase } from '../lib/supabase';
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001';
+const API_URL = import.meta.env.VITE_API_URL ?? '';
 
 const Home: React.FC = () => {
   const navigate = useNavigate();

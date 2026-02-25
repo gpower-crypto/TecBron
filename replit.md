@@ -34,6 +34,13 @@ universal-conductor/
 - Supabase credentials in `design-system-pro/.env`
 - Backend env vars needed: `ANTHROPIC_API_KEY`, `GOOGLE_API_KEY`, `STRIPE_SECRET_KEY`, `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`
 
+## Important: API URL Pattern
+
+- Frontend uses `VITE_API_URL ?? ''` (nullish coalescing) — NOT `|| 'http://localhost:3001'`
+- When `VITE_API_URL` is empty/unset, API calls go through the Vite proxy (`/api/...`)
+- The Vite proxy forwards `/api` → `localhost:3001` (backend)
+- Orchestrator's `saveRegistry()` uses Supabase client directly (not HTTP) to update project status
+
 ## Tech Stack
 
 - **Frontend**: React 19, Vite 6, TypeScript, Tailwind CSS, React Router, Supabase JS

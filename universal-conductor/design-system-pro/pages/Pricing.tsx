@@ -6,7 +6,7 @@ import Button from '../components/ui/Button';
 import { Check } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001';
+const API_URL = import.meta.env.VITE_API_URL ?? '';
 
 const Pricing: React.FC = () => {
   const navigate = useNavigate();
