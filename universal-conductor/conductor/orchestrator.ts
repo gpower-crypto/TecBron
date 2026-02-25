@@ -1,16 +1,22 @@
 /**
- * Orchestrator (Phase 2: Build Executive)
- * 
- * Manages the build execution using the Internal Plan (Phase 1 Output).
- * 
- * Responsibilities:
- * 1. Load internal_plan_{fileKey}.json
- * 2. Manage Build Registry (.build-registry-{fileKey}.json)
- * 3. Iterate through Flows in Build Order
- * 4. For each Frame in a Flow:
- *    - Fetch Deep Data (via Librarian)
- *    - Delegate to Engine to build page/components
- *    - Update Registry
+ * Orchestrator (Optimized 2-Pass Architecture)
+ *
+ * Pass 1 — Global Planning (1 LLM call total):
+ *   Analyzes the summarized skeleton for ALL frames to identify:
+ *   - Which shadcn/ui primitives are needed globally
+ *   - Which components are shared across frames
+ *   Then installs all primitives programmatically (no LLM needed).
+ *
+ * Pass 2 — Frame Build (1 LLM call per frame):
+ *   Single agent call per frame with full Figma context.
+ *   Agent creates page + any components it decides to extract — in one shot.
+ *
+ * Post-processing (0 LLM calls, programmatic):
+ *   wireRoutesInApp() writes App.tsx from the registry.
+ *
+ * Call count vs old architecture:
+ *   Old: 1 (flow map) + 1 (routing LLM) + N_frames * (1 deduction + C_comps + P_primitives + 1 page + 1 route) ≈ 30-40+ calls
+ *   New: 1 (flow map) + 1 (global plan) + N_frames * 1 (build) ≈ 7-8 calls for a 5-frame app
  */
 
 import * as fs from "fs";
@@ -20,6 +26,7 @@ import { EngineAgent } from "../engine/agent.js";
 import { FigmaCacheService } from "./auth/figma-cache-service.js";
 import { logger, Logger } from "./utils/logger.js";
 import { simplifyRawFigmaObject, allExtractors } from "../context-layer/figma-modules/extractors/index.js";
+import { modelManager } from "./model-manager.js";
 
 const FIGMA_API_BASE = "https://api.figma.com/v1";
 const cacheService = new FigmaCacheService();
@@ -29,21 +36,21 @@ const frameMemoryCache = new Map<string, { data: any; timestamp: number }>();
 const MEMORY_CACHE_TTL = 5 * 60 * 1000; // 5 minutes
 
 interface ComponentMetadata {
-    id: string; // Figma Node ID (source of truth)
+    id: string;
     name: string;
     filePath: string;
     type: "PRIMITIVE" | "COMPONENT" | "EXPLICIT";
-    dependencies?: string[]; // IDs of other components
+    dependencies?: string[];
     description?: string;
 }
 
 interface PageMetadata {
-    id: string; // Figma Node ID (source of truth)
+    id: string;
     name: string;
     filePath: string;
     route: string;
-    componentsUsed: string[]; // IDs of components used
-    flow: string; // Flow ID
+    componentsUsed: string[];
+    flow: string;
 }
 
 interface BuildRegistry {
@@ -51,13 +58,21 @@ interface BuildRegistry {
     completedFrames: string[];
     failedFrames: string[];
     inProgress: { flow: string | null; frame: string | null };
-    // The "Memory System Map" - strictly using IDs as keys
     components: Record<string, ComponentMetadata>;
     pages: Record<string, PageMetadata>;
     routes: { path: string; componentId: string; flow: string; status: "STUB" | "ACTIVE" }[];
 }
 
-// Resolve workspace root — mirrors QuickBuilder so full-pipeline output lands in the same dir
+interface GlobalPlan {
+    requiredPrimitives: string[];
+    sharedComponents: Array<{
+        name: string;
+        description: string;
+        usedInFrames: string[];
+    }>;
+}
+
+// Resolve workspace root
 const WORKSPACES_DIR = process.env.WORKSPACES_DIR
     ? path.resolve(process.env.WORKSPACES_DIR)
     : path.resolve(process.cwd(), 'workspaces');
@@ -76,18 +91,8 @@ export class Orchestrator {
     private signal?: AbortSignal;
     private logger?: Logger;
 
-    // Mutex locks for parallel building
-    private primitiveLocks: Map<string, Promise<void>> = new Map();
     private registryLock: Promise<void> = Promise.resolve();
 
-    /**
-     * @param fileKey          Figma file key
-     * @param sessionId        Supabase project UUID → workspace folder (mirrors QuickBuilder)
-     * @param figmaToken       User OAuth token; falls back to FIGMA_API_KEY env var
-     * @param onFileGenerated  SSE callback — called for every file written (same as quick pipeline)
-     * @param signal           AbortSignal — allows Stop button to cancel mid-build
-     * @param logger           Session logger for tracking token usage and agent actions
-     */
     constructor(
         fileKey: string,
         sessionId?: string,
@@ -97,7 +102,7 @@ export class Orchestrator {
         logger?: Logger
     ) {
         this.fileKey = fileKey;
-        this.projectId = sessionId; // sessionId is the Supabase project UUID
+        this.projectId = sessionId;
         this.logger = logger;
 
         // Load Internal Plan
@@ -108,7 +113,7 @@ export class Orchestrator {
         }
         this.plan = JSON.parse(fs.readFileSync(planPath, "utf-8"));
 
-        // Output directory — use workspaces/{sessionId} to mirror QuickBuilder
+        // Output directory
         if (sessionId) {
             this.outputDir = path.join(WORKSPACES_DIR, sessionId);
         } else {
@@ -117,13 +122,9 @@ export class Orchestrator {
         }
         this.registryPath = path.join(this.outputDir, `.build-registry-${fileKey}.json`);
 
-        // Initialize Registry
         this.registry = this.loadRegistry();
-
-        // Initialize Engine with projectId for session persistence
         this.agent = new EngineAgent(this.outputDir, this.projectId);
 
-        // Figma auth: prefer OAuth token, fall back to Personal Access Token
         if (figmaToken) {
             this.figmaAuthHeader = { "Authorization": `Bearer ${figmaToken}` };
         } else {
@@ -137,35 +138,36 @@ export class Orchestrator {
             this.figmaAuthHeader = { "X-Figma-Token": pat };
         }
 
-        // SSE file streaming callback — same pattern as QuickBuilder
         this.onFileGenerated = onFileGenerated;
-
-        // Abort signal — same pattern as QuickBuilder (checked between major steps)
         this.signal = signal;
     }
 
+    // ─────────────────────────────────────────────────────────────────────────
+    // Main execute() — 2-pass optimized pipeline
+    // ─────────────────────────────────────────────────────────────────────────
     async execute() {
-        logger.action("Phase 2: Build Orchestration");
+        logger.action("Phase 2: Build Orchestration (Optimized 2-Pass)");
         logger.info(`📂 Output Directory: ${this.outputDir}`);
-        console.log(`Goals: ${this.plan.flows.length} flows, ${this.plan.buildOrder.length} phases`);
+        logger.info(`Goals: ${this.plan.flows.length} flows, ${this.plan.buildOrder.length} phases`);
 
-        // Phase 3: Foundation (Implicit first step)
+        // ── Pass 0: Foundation (programmatic, no LLM) ──────────────────────
         await this.ensureFoundation();
 
-        // Abort check after potentially long foundation setup
-        if (this.signal?.aborted) {
-            throw new DOMException("Generation aborted by user", "AbortError");
-        }
+        if (this.signal?.aborted) throw new DOMException("Generation aborted by user", "AbortError");
 
-        // Phase 3.5: Setup Routing Shell
-        await this.setupRouting();
+        // ── Pass 1: Global Planning (1 LLM call for all frames) ───────────
+        const globalPlan = await this.planGlobally();
 
-        // Phase 4: Iterative Build Loop
+        if (this.signal?.aborted) throw new DOMException("Generation aborted by user", "AbortError");
+
+        // ── Pass 1b: Install all primitives programmatically (0 LLM calls) ─
+        await this.installPrimitivesDirectly(globalPlan.requiredPrimitives);
+
+        if (this.signal?.aborted) throw new DOMException("Generation aborted by user", "AbortError");
+
+        // ── Pass 2: Build each frame (1 LLM call per frame) ───────────────
         for (const flowId of this.plan.buildOrder) {
-            // Check abort before each flow
-            if (this.signal?.aborted) {
-                throw new DOMException("Generation aborted by user", "AbortError");
-            }
+            if (this.signal?.aborted) throw new DOMException("Generation aborted by user", "AbortError");
 
             const flow = this.plan.flows.find(f => f.id === flowId);
             if (!flow) continue;
@@ -177,227 +179,320 @@ export class Orchestrator {
 
             logger.info(`🚀 Starting Flow: ${flow.name} (Priority ${flow.buildPriority})`);
 
-            // Build each frame in the flow
             for (let i = 0; i < flow.frames.length; i++) {
-                // Check abort before each frame
-                if (this.signal?.aborted) {
-                    throw new DOMException("Generation aborted by user", "AbortError");
-                }
+                if (this.signal?.aborted) throw new DOMException("Generation aborted by user", "AbortError");
 
                 const frameName = flow.frames[i];
                 const frameId = flow.frameIds[i];
 
                 if (this.registry.completedFrames.includes(frameId)) {
-                    console.log(`  ✓ Frame ${frameName} already built`);
+                    logger.info(`  ✓ Frame ${frameName} already built`);
                     continue;
                 }
 
                 try {
-                    await this.buildFrame(flow, frameName, frameId);
+                    await this.buildFrameInOneShot(flow, frameName, frameId, globalPlan.sharedComponents);
                 } catch (error) {
                     logger.error(`⚠️  Frame ${frameName} failed. Continuing with next frame...`);
-                    // Frame is already marked as failed in buildFrame, continue with next frame
                 }
             }
 
-            // Mark flow as complete
             this.registry.completedFlows.push(flowId);
             await this.saveRegistry();
             logger.success(`✅ Flow '${flow.name}' completed!`);
         }
 
-        logger.success("🏆 All flows built successfully!");
+        logger.success("🏆 All flows built!");
 
-        // Final step: Wire all routes in App.tsx
+        // ── Post-processing: Wire routes (programmatic, 0 LLM calls) ──────
         await this.wireRoutesInApp();
 
         await this.agent.close();
     }
 
-    private async ensureFoundation() {
-        if (this.registry.completedFlows.includes("foundation_setup")) {
+    // ─────────────────────────────────────────────────────────────────────────
+    // Pass 1: Global Planning — 1 LLM call for ALL frames
+    // ─────────────────────────────────────────────────────────────────────────
+    private async planGlobally(): Promise<GlobalPlan> {
+        // Skip if already planned
+        if (this.registry.completedFlows.includes("global_plan")) {
+            const cachedPlan = this.registry.components['_global_plan_cache'];
+            if (cachedPlan?.description) {
+                try {
+                    return JSON.parse(cachedPlan.description);
+                } catch { /* fall through to re-plan */ }
+            }
+        }
+
+        logger.info("🧠 Pass 1: Global Planning (1 LLM call for all frames)...");
+
+        // Build a compact summary of ALL frames using the plan's existing flow/frame data
+        const frameSummaries = this.plan.flows.flatMap(flow =>
+            flow.frames.map((name, i) => ({
+                name,
+                id: flow.frameIds[i],
+                flow: flow.name
+            }))
+        );
+
+        const existingPrimitives = Object.values(this.registry.components)
+            .filter(c => c.type === 'PRIMITIVE')
+            .map(c => c.name.toLowerCase());
+
+        const sharedComponentDetection = (this.plan.explicitComponents ?? [])
+            .map(c => `- ${c.name} (used in ${c.usedInFrames} frames)`)
+            .join('\n');
+
+        const prompt = `You are planning a React app built from Figma frames.
+
+FRAMES TO BUILD:
+${frameSummaries.map(f => `- "${f.name}" (flow: ${f.flow})`).join('\n')}
+
+ALREADY INSTALLED SHADCN PRIMITIVES:
+${existingPrimitives.length > 0 ? existingPrimitives.join(', ') : '(none yet)'}
+
+DETECTED REUSABLE COMPONENTS (appear in multiple frames):
+${sharedComponentDetection || '(none detected)'}
+
+YOUR TASK:
+1. List ALL shadcn/ui primitives needed across ALL frames (only ones NOT already installed above)
+2. Identify shared components that should be built ONCE and reused across pages
+
+RETURN VALID JSON ONLY (no markdown, no explanation):
+{
+  "requiredPrimitives": ["card", "badge", "dialog"],
+  "sharedComponents": [
+    {
+      "name": "Header",
+      "description": "Top navigation bar with logo and nav links, used on all pages",
+      "usedInFrames": ["Home", "About", "Contact"]
+    }
+  ]
+}`;
+
+        try {
+            const model = modelManager.createInstance(0.2);
+            const response = await model.invoke([{ role: 'user', content: prompt }]);
+            const text = typeof response.content === 'string'
+                ? response.content
+                : (response.content as any[])[0]?.text ?? '';
+
+            const jsonMatch = text.match(/\{[\s\S]*\}/);
+            if (jsonMatch) {
+                const plan: GlobalPlan = JSON.parse(jsonMatch[0]);
+
+                // Cache in registry so we don't re-plan on resume
+                this.registry.components['_global_plan_cache'] = {
+                    id: '_global_plan_cache',
+                    name: '_plan',
+                    filePath: '',
+                    type: 'EXPLICIT',
+                    description: JSON.stringify(plan)
+                };
+                this.registry.completedFlows.push("global_plan");
+                await this.saveRegistry();
+
+                logger.success(`✅ Global plan: ${plan.requiredPrimitives.length} primitives, ${plan.sharedComponents.length} shared components`);
+                return plan;
+            }
+        } catch (err: any) {
+            logger.warn(`⚠️ Global planning failed: ${err.message} — proceeding with empty plan`);
+        }
+
+        return { requiredPrimitives: [], sharedComponents: [] };
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // Pass 1b: Install primitives directly via CLI (0 LLM calls)
+    // ─────────────────────────────────────────────────────────────────────────
+    private async installPrimitivesDirectly(primitives: string[]) {
+        const { execSync } = await import('child_process');
+
+        const toInstall = primitives.filter(name => {
+            const id = `primitive:${name.toLowerCase()}`;
+            return !this.registry.components[id];
+        });
+
+        if (toInstall.length === 0) {
+            logger.info("✅ All required primitives already installed");
             return;
         }
 
-        logger.info("📦 Phase 3: Setting up Foundation...");
+        logger.info(`📦 Installing ${toInstall.length} shadcn primitives programmatically...`);
 
-        // Path to the static base-project template
-        const baseProjectPath = path.resolve(process.cwd(), "base-project");
+        for (const name of toInstall) {
+            const id = `primitive:${name.toLowerCase()}`;
+            const filePath = path.join(this.outputDir, 'src', 'components', 'ui', `${name.toLowerCase()}.tsx`);
 
-        // Setup shared node_modules to avoid reinstalling for each build
-        const sharedNodeModules = path.resolve(process.cwd(), ".shared-node-modules");
-        const targetNodeModules = path.join(this.outputDir, "node_modules");
-
-        try {
-            // Copy all files from base-project to output directory
-            logger.info("  Copying base project files...");
-            this.copyDirectory(baseProjectPath, this.outputDir);
-
-            const { execSync } = await import('child_process');
-
-            // Setup shared node_modules after foundation files are created
-            if (!fs.existsSync(sharedNodeModules)) {
-                logger.info("  Installing dependencies in shared location (one-time setup)...");
-                fs.mkdirSync(path.dirname(sharedNodeModules), { recursive: true });
-
-                // Run npm install in output dir first, then move to shared location
-                execSync('npm install', {
-                    cwd: this.outputDir,
-                    stdio: 'inherit'
-                });
-
-                // Move node_modules to shared location
-                const currentNodeModules = path.join(this.outputDir, 'node_modules');
-                if (fs.existsSync(currentNodeModules)) {
-                    fs.renameSync(currentNodeModules, sharedNodeModules);
-                }
+            // Check if file already exists on disk (from a previous partial run)
+            if (fs.existsSync(filePath)) {
+                logger.info(`  ✓ ${name} already on disk, registering...`);
+                this.registry.components[id] = {
+                    id,
+                    name,
+                    filePath: `src/components/ui/${name.toLowerCase()}.tsx`,
+                    type: "PRIMITIVE"
+                };
+                continue;
             }
 
-            // Create junction/symlink to shared node_modules
-            // Use Node.js native fs.symlinkSync with 'junction' type (works on Windows without admin)
             try {
-                if (fs.existsSync(targetNodeModules)) {
-                    // Check if it's already a valid symlink/junction pointing to sharedNodeModules
-                    try {
-                        const linkTarget = fs.readlinkSync(targetNodeModules);
-                        if (path.resolve(linkTarget) === path.resolve(sharedNodeModules)) {
-                            logger.info("  ✓ node_modules junction already valid");
-                        } else {
-                            // Points to wrong target — remove and recreate
-                            fs.rmSync(targetNodeModules, { recursive: true, force: true });
-                        }
-                    } catch {
-                        // Not a symlink — regular directory, remove it
-                        fs.rmSync(targetNodeModules, { recursive: true, force: true });
-                    }
-                }
-
-                if (!fs.existsSync(targetNodeModules)) {
-                    logger.info("  Linking to shared node_modules...");
-                    fs.symlinkSync(sharedNodeModules, targetNodeModules, 'junction');
-                    logger.info("  ✓ Junction created successfully");
-                }
-            } catch (junctionError: any) {
-                logger.error(`  ⚠️ Junction creation failed: ${junctionError.message}`);
-                // Fallback: copy node_modules (slower but works everywhere)
-                logger.info("  Falling back to copying node_modules...");
-                try {
-                    this.copyDirectory(sharedNodeModules, targetNodeModules);
-                    logger.info("  ✓ node_modules copied (fallback)");
-                } catch (copyError: any) {
-                    logger.error(`  ❌ node_modules copy also failed: ${copyError.message}`);
-                    throw new Error(`Cannot setup node_modules: junction failed (${junctionError.message}), copy failed (${copyError.message})`);
-                }
-            }
-
-            // Auto-detect and register ALL shadcn primitives from base-project template
-            const uiDir = path.join(this.outputDir, "src", "components", "ui");
-            if (fs.existsSync(uiDir)) {
-                logger.info("  Auto-registering shadcn UI components...");
-                const componentFiles = fs.readdirSync(uiDir).filter(f => f.endsWith('.tsx'));
-
-                componentFiles.forEach(file => {
-                    const name = file.replace('.tsx', '');
-                    const capitalizedName = name.charAt(0).toUpperCase() + name.slice(1);
-                    const id = `primitive:${name}`;
-
-                    this.registry.components[id] = {
-                        id,
-                        name: capitalizedName,
-                        filePath: `src/components/ui/${file}`,
-                        type: "PRIMITIVE"
-                    };
+                logger.info(`  Installing ${name}...`);
+                execSync(`npx shadcn-ui@latest add ${name} -y`, {
+                    cwd: this.outputDir,
+                    stdio: 'pipe',
+                    timeout: 30_000
                 });
 
-                logger.info(`  ✅ Registered ${componentFiles.length} shadcn primitives from template`);
-            }
+                this.registry.components[id] = {
+                    id,
+                    name,
+                    filePath: `src/components/ui/${name.toLowerCase()}.tsx`,
+                    type: "PRIMITIVE"
+                };
 
-            this.registry.completedFlows.push("foundation_setup");
-            await this.saveRegistry();
+                // Emit the new file to frontend
+                if (this.onFileGenerated && fs.existsSync(filePath)) {
+                    this.onFileGenerated({
+                        path: `/src/components/ui/${name.toLowerCase()}.tsx`,
+                        content: fs.readFileSync(filePath, 'utf-8')
+                    });
+                }
 
-            // Emit all base files to frontend immediately so file explorer and preview work from the start
-            this.emitBaseFiles();
-
-            logger.success("✅ Foundation ready (UI Primitives Installed & Registered)");
-        } catch (error) {
-            logger.error("Foundation setup failed", error);
-            throw error;
-        }
-    }
-
-    /**
-     * Recursively copy a directory
-     */
-    private copyDirectory(src: string, dest: string) {
-        // Create destination directory if it doesn't exist
-        if (!fs.existsSync(dest)) {
-            fs.mkdirSync(dest, { recursive: true });
-        }
-
-        const entries = fs.readdirSync(src, { withFileTypes: true });
-
-        for (const entry of entries) {
-            const srcPath = path.join(src, entry.name);
-            const destPath = path.join(dest, entry.name);
-
-            if (entry.isDirectory()) {
-                this.copyDirectory(srcPath, destPath);
-            } else {
-                fs.copyFileSync(srcPath, destPath);
+                logger.success(`  ✅ Installed ${name}`);
+            } catch (err: any) {
+                logger.warn(`  ⚠️ Could not install ${name}: ${err.message}`);
             }
         }
+
+        await this.saveRegistry();
+        logger.success(`📦 Primitives installed (${toInstall.length} components)`);
     }
 
-    private async buildFrame(flow: Flow, frameName: string, frameId: string, retryCount: number = 0) {
+    // ─────────────────────────────────────────────────────────────────────────
+    // Pass 2: Build Frame In One Shot — 1 LLM call per frame
+    // The agent gets full context and decides the file structure itself.
+    // ─────────────────────────────────────────────────────────────────────────
+    private async buildFrameInOneShot(
+        flow: Flow,
+        frameName: string,
+        frameId: string,
+        sharedComponents: GlobalPlan['sharedComponents'],
+        retryCount = 0
+    ) {
         const maxRetries = 2;
-        logger.info(`  🔨 Building Frame: ${frameName} (${frameId})${retryCount > 0 ? ` [Retry ${retryCount}/${maxRetries}]` : ''}`);
-
-        // Clear from failed frames if this is a retry
-        if (retryCount === 0 && this.registry.failedFrames.includes(frameId)) {
-            this.registry.failedFrames = this.registry.failedFrames.filter(id => id !== frameId);
-            logger.info(`     🔄 Removing ${frameId} from failed frames list (resuming)...`);
-        }
+        logger.info(`  🔨 Building Frame: ${frameName}${retryCount > 0 ? ` [Retry ${retryCount}/${maxRetries}]` : ''}`);
 
         this.registry.inProgress = { flow: flow.id, frame: frameId };
         await this.saveRegistry();
 
         try {
-            // 1. Fetch Deep Data (Librarian)
+            // Fetch full Figma data for this frame
             const deepData = await this.fetchDeepNode(frameId);
-            logger.info(`     Fetched deep data: ${(JSON.stringify(deepData).length / 1024).toFixed(1)}KB`);
+            logger.info(`     Fetched: ${(JSON.stringify(deepData).length / 1024).toFixed(1)}KB`);
 
-            // 2. AGENTIC DEDUCTION (The "Brain" decided)
-            const analysis = await this.deduceHierarchy(frameName, deepData);
+            // Build available component context
+            const installedPrimitives = Object.values(this.registry.components)
+                .filter(c => c.type === 'PRIMITIVE')
+                .map(c => c.name.toLowerCase())
+                .join(', ');
 
-            // 3. Build Foundational Primitives (if missing) - PARALLEL
-            await Promise.all(
-                analysis.requiredPrimitives.map(primitive => this.ensurePrimitive(primitive))
-            );
+            const builtComponents = Object.values(this.registry.components)
+                .filter(c => c.type === 'COMPONENT' || c.type === 'EXPLICIT')
+                .filter(c => !c.id.startsWith('_'))
+                .map(c => `- ${c.name} (import from '${c.filePath.replace(/^src\//, '../').replace(/\.tsx$/, '')}')`)
+                .join('\n');
 
-            // 4. Build Reusable Components (composition layer) - PARALLEL
-            await Promise.all(
-                analysis.newComponents
-                    .filter(component => !this.registry.components[component.id])
-                    .map(component => this.buildComponent(component, deepData))
-            );
+            const sharedComponentContext = sharedComponents.length > 0
+                ? `SHARED COMPONENTS (build these in src/components/ so all pages can reuse them):\n` +
+                  sharedComponents
+                      .map(c => `- ${c.name}: ${c.description} (used in: ${c.usedInFrames.join(', ')})`)
+                      .join('\n')
+                : '';
 
-            // 5. Build Final Page Assembly
-            await this.buildPage(frameName, frameId, deepData, analysis, flow);
+            const routePath = `/${frameName.toLowerCase().replace(/\s+/g, '-')}`;
+
+            const prompt = `Build the COMPLETE React page for the Figma frame "${frameName}".
+
+AVAILABLE SHADCN PRIMITIVES (already installed — use freely):
+${installedPrimitives || 'button, input, card, badge, label, separator'}
+
+ALREADY BUILT COMPONENTS (import and reuse — do NOT rebuild):
+${builtComponents || '(none yet)'}
+
+${sharedComponentContext}
+
+FIGMA DESIGN DATA (complete node hierarchy with styles):
+${JSON.stringify(deepData, null, 2)}
+
+INSTRUCTIONS:
+1. Analyze the Figma design data above — understand layout, colors, typography, components
+2. Decide what files to create:
+   - ALWAYS create: src/pages/${frameName}.tsx (the main page)
+   - OPTIONALLY create: src/components/[ComponentName].tsx for any reusable sections you identify
+   - If a shared component is listed above, create it at that path
+3. Match the Figma design faithfully:
+   - Layout: use flexbox (flex, flex-col, gap-*) matching the Figma layout modes
+   - Colors: extract hex values from fills in globalVars.styles
+   - Spacing: use Tailwind classes matching the layout dimensions/padding/gaps
+   - Typography: match font sizes, weights, and colors
+4. Make it fully RESPONSIVE (sm:, md:, lg: breakpoints)
+5. All buttons/links need hover/focus states (transition-colors, hover:bg-*)
+6. Use Unsplash URLs for placeholder images: https://images.unsplash.com/photo-[id]?w=800&auto=format
+7. Import ALL components you create in the page file
+8. Use export default for the page component
+9. Write each file using write_file tool, then call finish_task
+
+CRITICAL RULES:
+- The page must render ALL visible sections (header, hero, content, footer etc.)
+- Import every component you create
+- Page route will be: ${routePath}
+- Use lucide-react icons where appropriate`;
+
+            await this.agent.run(prompt, {
+                fileKey: this.fileKey,
+                registry: this.getRegistryForAgent(),
+                onFileGenerated: this.onFileGenerated,
+                signal: this.signal,
+                logger: this.logger,
+                recursionLimit: 50
+            });
+
+            // Register the page and its route
+            this.registry.pages[frameId] = {
+                id: frameId,
+                name: frameName,
+                filePath: `src/pages/${frameName}.tsx`,
+                route: routePath,
+                componentsUsed: [],
+                flow: flow.id
+            };
+
+            // Register any component files the agent created
+            await this.scanAndRegisterNewComponents();
+
+            if (!this.registry.routes.find(r => r.path === routePath)) {
+                this.registry.routes.push({
+                    path: routePath,
+                    componentId: frameId,
+                    flow: flow.id,
+                    status: "ACTIVE"
+                });
+            }
 
             this.registry.completedFrames.push(frameId);
             this.registry.inProgress = { flow: null, frame: null };
             await this.saveRegistry();
+            logger.success(`  ✅ Frame "${frameName}" built`);
 
         } catch (error) {
             logger.error(`Failed to build frame ${frameName}`, error);
 
-            // Retry logic
             if (retryCount < maxRetries) {
                 logger.info(`     🔄 Retrying frame ${frameName}...`);
-                return await this.buildFrame(flow, frameName, frameId, retryCount + 1);
+                return await this.buildFrameInOneShot(flow, frameName, frameId, sharedComponents, retryCount + 1);
             }
 
-            // Mark as failed after all retries exhausted
             if (!this.registry.failedFrames.includes(frameId)) {
                 this.registry.failedFrames.push(frameId);
             }
@@ -407,288 +502,188 @@ export class Orchestrator {
         }
     }
 
-    private async deduceHierarchy(frameName: string, deepData: any): Promise<{
-        requiredPrimitives: string[];
-        newComponents: { id: string; name: string; elements: string[] }[];
-        suggestedLayout?: { name: string; id: string };
-    }> {
-        logger.info(`     [Deduction] Asking Engine to analyze hierarchy for ${frameName}...`);
+    // ─────────────────────────────────────────────────────────────────────────
+    // After each frame build, scan for any new component files the agent wrote
+    // and register them so subsequent frames can import them
+    // ─────────────────────────────────────────────────────────────────────────
+    private async scanAndRegisterNewComponents() {
+        const componentsDir = path.join(this.outputDir, 'src', 'components');
+        if (!fs.existsSync(componentsDir)) return;
 
-        const existingComponentsList = Object.values(this.registry.components)
-            .map(c => `- ${c.name} (ID: ${c.id})`)
-            .join("\n");
+        for (const entry of fs.readdirSync(componentsDir, { withFileTypes: true })) {
+            if (!entry.isFile() || !entry.name.endsWith('.tsx')) continue;
+            if (entry.name.startsWith('ui')) continue; // skip ui/ dir files
 
-        const summarizeNode = (node: any, depth = 0): any => {
-            if (depth > 3 || !node) return node?.name || node?.type || null;
-            const summary: any = { name: node.name, type: node.type };
-            if (node.children?.length) {
-                summary.children = node.children.slice(0, 20).map((c: any) => summarizeNode(c, depth + 1));
+            const componentName = entry.name.replace('.tsx', '');
+            const id = `component:${componentName.toLowerCase()}`;
+
+            if (!this.registry.components[id]) {
+                this.registry.components[id] = {
+                    id,
+                    name: componentName,
+                    filePath: `src/components/${entry.name}`,
+                    type: "COMPONENT"
+                };
             }
-            if (node.fills) summary.fills = node.fills;
-            if (node.layoutMode) summary.layoutMode = node.layoutMode;
-            return summary;
-        };
-        const summaryData = deepData?.nodes
-            ? Object.fromEntries(Object.entries(deepData.nodes).map(([k, v]: any) => [k, summarizeNode(v?.document || v)]))
-            : summarizeNode(deepData);
-
-        const prompt = `
-            Analyze this Figma design structure for '${frameName}'.
-            Deduce the component hierarchy required.
-
-            CONTEXT:
-            - Stack: React + Vite + Tailwind + shadcn/ui
-            - Existing in Registry:
-            ${existingComponentsList || "(None)"}
-
-            DESIGN STRUCTURE (summarized):
-            ${JSON.stringify(summaryData, null, 2)}
-
-            TASK:
-            1. List needed shadcn/ui primitives.
-            2. Identify any new reusable components to create.
-
-            RETURN JSON ONLY:
-            {
-              "requiredPrimitives": ["button", "input"],
-              "newComponents": [
-                { "id": "deduced:form", "name": "LoginForm", "elements": ["input", "button"] }
-              ]
-            }
-        `;
-
-        const result = await this.agent.run(prompt, {
-            fileKey: this.fileKey,
-            registry: this.getRegistryForAgent(),
-            onFileGenerated: this.onFileGenerated,
-            signal: this.signal,
-            logger: this.logger,
-            recursionLimit: 50  // Analysis tasks need more iterations
-        });
-
-        if (!result) {
-            logger.error("❌ Agent returned empty result during deduction (likely API Rate Limit)");
-            return { requiredPrimitives: [], newComponents: [] };
-        }
-
-        try {
-            // Try to extract JSON from markdown code blocks first
-            const markdownMatch = result.match(/```json\s*([\s\S]*?)\s*```/);
-            if (markdownMatch) {
-                const parsed = JSON.parse(markdownMatch[1]);
-                logger.success(`✅ Deduced ${parsed.newComponents?.length || 0} new components`);
-                return parsed;
-            }
-
-            // Fallback to general JSON extraction
-            const jsonMatch = result.match(/\{[\s\S]*\}/);
-            if (!jsonMatch) {
-                logger.warn("⚠️ Could not parse JSON from deduction result. Using fallback.");
-                logger.info(`   Response preview: ${result.substring(0, 200)}...`);
-                return { requiredPrimitives: [], newComponents: [] };
-            }
-
-            const parsed = JSON.parse(jsonMatch[0]);
-            logger.success(`✅ Deduced ${parsed.newComponents?.length || 0} new components`);
-            return parsed;
-        } catch (e: any) {
-            logger.error("Deduction parse failed:", e.message);
-            logger.info(`   Response preview: ${result.substring(0, 200)}...`);
-            return { requiredPrimitives: [], newComponents: [] };
         }
     }
 
-    private async ensurePrimitive(name: string) {
-        const id = `primitive:${name.toLowerCase()}`;
+    // ─────────────────────────────────────────────────────────────────────────
+    // Foundation setup (programmatic, unchanged from original)
+    // ─────────────────────────────────────────────────────────────────────────
+    private async ensureFoundation() {
+        if (this.registry.completedFlows.includes("foundation_setup")) return;
 
-        // Check if already installed
-        if (this.registry.components[id]) return;
+        logger.info("📦 Phase 3: Setting up Foundation...");
 
-        // Check if another parallel task is already installing this primitive
-        const existingLock = this.primitiveLocks.get(id);
-        if (existingLock) {
-            // Wait for the existing installation to complete
-            await existingLock;
+        const baseProjectPath = path.resolve(process.cwd(), "base-project");
+        const sharedNodeModules = path.resolve(process.cwd(), ".shared-node-modules");
+        const targetNodeModules = path.join(this.outputDir, "node_modules");
+
+        try {
+            logger.info("  Copying base project files...");
+            this.copyDirectory(baseProjectPath, this.outputDir);
+
+            const { execSync } = await import('child_process');
+
+            if (!fs.existsSync(sharedNodeModules)) {
+                logger.info("  Installing dependencies in shared location (one-time setup)...");
+                fs.mkdirSync(path.dirname(sharedNodeModules), { recursive: true });
+                execSync('npm install', { cwd: this.outputDir, stdio: 'inherit' });
+                const currentNodeModules = path.join(this.outputDir, 'node_modules');
+                if (fs.existsSync(currentNodeModules)) {
+                    fs.renameSync(currentNodeModules, sharedNodeModules);
+                }
+            }
+
+            try {
+                if (fs.existsSync(targetNodeModules)) {
+                    try {
+                        const linkTarget = fs.readlinkSync(targetNodeModules);
+                        if (path.resolve(linkTarget) !== path.resolve(sharedNodeModules)) {
+                            fs.rmSync(targetNodeModules, { recursive: true, force: true });
+                        }
+                    } catch {
+                        fs.rmSync(targetNodeModules, { recursive: true, force: true });
+                    }
+                }
+                if (!fs.existsSync(targetNodeModules)) {
+                    logger.info("  Linking to shared node_modules...");
+                    fs.symlinkSync(sharedNodeModules, targetNodeModules, 'junction');
+                }
+            } catch (junctionError: any) {
+                logger.warn(`  ⚠️ Junction failed: ${junctionError.message}, copying...`);
+                this.copyDirectory(sharedNodeModules, targetNodeModules);
+            }
+
+            // Auto-register all shadcn primitives from base-project template
+            const uiDir = path.join(this.outputDir, "src", "components", "ui");
+            if (fs.existsSync(uiDir)) {
+                logger.info("  Auto-registering shadcn UI components...");
+                const componentFiles = fs.readdirSync(uiDir).filter(f => f.endsWith('.tsx'));
+
+                componentFiles.forEach(file => {
+                    const name = file.replace('.tsx', '');
+                    const capitalizedName = name.charAt(0).toUpperCase() + name.slice(1);
+                    const id = `primitive:${name}`;
+                    this.registry.components[id] = {
+                        id,
+                        name: capitalizedName,
+                        filePath: `src/components/ui/${file}`,
+                        type: "PRIMITIVE"
+                    };
+                });
+
+                logger.success(`  ✅ Registered ${componentFiles.length} shadcn primitives`);
+            }
+
+            this.registry.completedFlows.push("foundation_setup");
+            await this.saveRegistry();
+
+            // Emit base files to frontend immediately
+            this.emitBaseFiles();
+
+            logger.success("✅ Foundation ready");
+        } catch (error) {
+            logger.error("Foundation setup failed", error);
+            throw error;
+        }
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // Post-processing: Wire all routes programmatically (0 LLM calls)
+    // ─────────────────────────────────────────────────────────────────────────
+    private async wireRoutesInApp() {
+        logger.info("🔗 Wiring all routes in App.tsx...");
+
+        const pages = Object.values(this.registry.pages);
+        if (pages.length === 0) {
+            logger.warn("⚠️ No pages to wire");
             return;
         }
 
-        // Create installation promise and register lock
-        const installPromise = (async () => {
-            try {
-                // Double-check after acquiring lock
-                if (this.registry.components[id]) return;
-
-                logger.info(`     [Primitive] Installing ${name}...`);
-                await this.agent.run(`Install shadcn component: ${name}`, {
-                    tools: ["install_shadcn_component"],
-                    registry: this.getRegistryForAgent(),
-                    onFileGenerated: this.onFileGenerated,
-                    signal: this.signal,
-                    logger: this.logger,
-                    recursionLimit: 20  // Primitive install is simple, needs fewer iterations
-                });
-
-                this.registry.components[id] = {
-                    id,
-                    name,
-                    filePath: `src/components/ui/${name.toLowerCase()}.tsx`,
-                    type: "PRIMITIVE"
-                };
-                await this.saveRegistry();
-            } finally {
-                // Clean up lock after installation completes
-                this.primitiveLocks.delete(id);
-            }
-        })();
-
-        this.primitiveLocks.set(id, installPromise);
-        await installPromise;
-    }
-
-    private async buildComponent(spec: any, frameData: any) {
-        logger.info(`     [Component] Building ${spec.name}...`);
-
-        const prompt = `
-            Build the reusable component '${spec.name}' (ID: ${spec.id}).
-            It uses: ${spec.elements.join(", ")}.
-
-            COMPONENT SPEC:
-            ${JSON.stringify(spec, null, 2)}
-
-            FULL FIGMA DESIGN CONTEXT:
-            ${JSON.stringify(frameData, null, 2)}
-
-            INSTRUCTIONS:
-            1. Create src/components/${spec.name}.tsx
-            2. Match the Figma design exactly - use the layout IDs to reference globalVars.styles for spacing, colors, typography.
-            3. Extract exact colors from fills (e.g., "white" -> "#FFFFFF", "fill_J6TKYL" -> image reference).
-            4. Match exact padding, gaps, and sizing from layout objects.
-            5. Call finish_task with metadata when done.
-        `;
-
-        await this.agent.run(prompt, {
-            fileKey: this.fileKey,
-            registry: this.getRegistryForAgent(),
-            onFileGenerated: this.onFileGenerated,
-            signal: this.signal,
-            logger: this.logger,
-            recursionLimit: 30  // Component building - moderate complexity
-        });
-
-        // Registry update will eventually be driven by finish_task result.
-        // For now, we manually update to keep progress moving.
-        this.registry.components[spec.id] = {
-            id: spec.id,
-            name: spec.name,
-            filePath: `src/components/${spec.name}.tsx`,
-            type: "COMPONENT"
-        };
-        await this.saveRegistry();
-    }
-
-    private async buildPage(frameName: string, frameId: string, deepData: any, analysis: any, flow: Flow) {
-        logger.info(`     [Page] Assembling ${frameName}...`);
-
-        const componentImports = analysis.newComponents
-            .map((c: any) => `import ${c.name} from '../components/${c.name}';`)
-            .join('\n');
-        const componentList = analysis.newComponents
-            .map((c: any) => `- <${c.name} /> (from src/components/${c.name}.tsx)`)
+        const imports = pages
+            .map(p => {
+                const componentName = p.name.replace(/[^a-zA-Z0-9]/g, '');
+                return `import ${componentName} from './pages/${p.name}';`;
+            })
             .join('\n');
 
-        const prompt = `
-            Assemble the COMPLETE page '${frameName}' (ID: ${frameId}).
-            Flow: ${flow.name}.
+        const routes = pages
+            .map(p => {
+                const componentName = p.name.replace(/[^a-zA-Z0-9]/g, '');
+                return `        <Route path="${p.route}" element={<${componentName} />} />`;
+            })
+            .join('\n');
 
-            FIGMA DESIGN DATA (Complete Node Hierarchy):
-            ${JSON.stringify(deepData, null, 2)}
+        const firstPage = pages[0];
+        const defaultComponent = firstPage.name.replace(/[^a-zA-Z0-9]/g, '');
 
-            GLOBAL STYLES REFERENCE:
-            The design data above uses style IDs (e.g., "layout_5E1NKS", "white", "fill_J6TKYL").
-            These IDs reference the globalVars.styles object included in the design data.
+        const appContent = `import React from "react";
+import { Routes, Route } from "react-router-dom";
+${imports}
 
-            COMPONENT ANALYSIS:
-            Required shadcn/ui primitives: ${analysis.requiredPrimitives.join(", ")}
-            Custom components already built (YOU MUST IMPORT AND RENDER ALL OF THESE):
-${componentList || "            (None)"}
+const App = () => {
+  return (
+    <Routes>
+        <Route path="/" element={<${defaultComponent} />} />
+${routes}
+    </Routes>
+  );
+};
 
-            REQUIRED IMPORTS FOR CUSTOM COMPONENTS:
-${componentImports || "            // No custom components"}
+export default App;
+`;
 
-            INSTRUCTIONS:
-            1. Create src/pages/${frameName}.tsx with export default
-            2. IMPORT AND RENDER EVERY custom component listed above — do NOT skip any
-            3. Match the Figma layout EXACTLY:
-               - Use layout objects for flexbox (mode: "row"/"column", gap, padding, alignItems, justifyContent)
-               - Extract colors from fills (style IDs → hex codes in globalVars.styles)
-               - Match dimensions, sizing behavior (fixed/hug/fill)
-               - Use the exact component hierarchy from the children array
-               - Handle image fills by referencing imageRef
-            4. Make the page fully responsive (use sm:, md:, lg: Tailwind breakpoints)
-            5. All interactive elements must have hover/focus states
-            6. Apply Tailwind classes that match the Figma spacing, colors, and layout
-            7. Call finish_task with metadata when done
+        const appPath = path.join(this.outputDir, 'src/App.tsx');
+        fs.writeFileSync(appPath, appContent);
+        this.onFileGenerated?.({ path: '/src/App.tsx', content: appContent });
 
-            CRITICAL: The page must render ALL sections visible in the design — header, hero, content sections, footer etc. Do NOT create a page that only shows one section.
-        `;
-
-        await this.agent.run(prompt, {
-            fileKey: this.fileKey,
-            registry: this.getRegistryForAgent(),
-            onFileGenerated: this.onFileGenerated,
-            signal: this.signal,
-            logger: this.logger,
-            recursionLimit: 35  // Page assembly - higher complexity than components
-        });
-
-        const routePath = `/${frameName.toLowerCase().replace(/\s+/g, '-')}`;
-        this.registry.pages[frameId] = {
-            id: frameId,
-            name: frameName,
-            filePath: `src/pages/${frameName}.tsx`,
-            route: routePath,
-            componentsUsed: analysis.newComponents.map((c: any) => c.id),
-            flow: flow.id
-        };
-
-        if (!this.registry.routes.find(r => r.path === routePath)) {
-            this.registry.routes.push({
-                path: routePath,
-                componentId: frameId,
-                flow: flow.id,
-                status: "ACTIVE"
-            });
-            await this.updateRouting(frameName, frameId, routePath);
-        }
-        await this.saveRegistry();
+        logger.success(`✅ Wired ${pages.length} routes in App.tsx`);
     }
 
-    /**
-     * Librarian Role: Fetch unlimited depth data for specific node
-     * Database-only cache: in-memory (ephemeral) + database (persistent, 24h TTL)
-     */
+    // ─────────────────────────────────────────────────────────────────────────
+    // Utilities (unchanged from original)
+    // ─────────────────────────────────────────────────────────────────────────
+
     private async fetchDeepNode(nodeId: string): Promise<any> {
         const cacheKey = `${this.projectId || 'default'}-${this.fileKey}-${nodeId}`;
 
-        // Check in-memory cache first (fastest)
         const memCached = frameMemoryCache.get(cacheKey);
         if (memCached && Date.now() - memCached.timestamp < MEMORY_CACHE_TTL) {
             logger.info(`     Frame cache hit (memory): ${nodeId}`);
             return memCached.data;
         }
 
-        // Check database cache
         if (this.projectId) {
             const cached = await cacheService.get(this.projectId, this.fileKey, 'frame', nodeId);
             if (cached) {
                 logger.info(`     Frame cache hit (database): ${nodeId}`);
-                // Store in memory for subsequent requests
                 frameMemoryCache.set(cacheKey, { data: cached, timestamp: Date.now() });
                 return cached;
             }
         }
 
-        // Fetch from Figma API
         logger.info(`     Fetching frame from Figma API: ${nodeId}`);
         const response = await fetch(`${FIGMA_API_BASE}/files/${this.fileKey}/nodes?ids=${nodeId}`, {
             headers: this.figmaAuthHeader
@@ -699,26 +694,17 @@ ${componentImports || "            // No custom components"}
         }
 
         const data = await response.json();
-        // Simplify using existing extractors
         const simplified = simplifyRawFigmaObject(data, allExtractors);
 
-        // Cache to database (persistent, 24h TTL)
         if (this.projectId) {
             cacheService.set(this.projectId, this.fileKey, 'frame', simplified, nodeId)
-                .catch(err => logger.warn(`Failed to cache frame to database: ${err.message}`));
+                .catch(err => logger.warn(`Failed to cache frame: ${err.message}`));
         }
 
-        // Cache to memory (ephemeral, 5min TTL)
         frameMemoryCache.set(cacheKey, { data: simplified, timestamp: Date.now() });
-
         return simplified;
     }
 
-    /**
-     * Format all generated workspace files for Sandpack in-browser preview.
-     * Identical logic to QuickBuilder.formatForSandpack() — reads disk → builds { [path]: { code } } map.
-     * Called by unified-pipeline after execute() so the complete SSE event carries sandpackFiles.
-     */
     public getOutputDir(): string {
         return this.outputDir;
     }
@@ -726,16 +712,15 @@ ${componentImports || "            // No custom components"}
     public getSandpackFiles(): Record<string, { code: string; hidden?: boolean }> {
         const files: Record<string, { code: string; hidden?: boolean }> = {};
 
-        // Config files at the workspace root
         const configFiles = [
-            { diskPath: "package.json",          sandpackPath: "/package.json" },
-            { diskPath: "index.html",            sandpackPath: "/index.html" },
-            { diskPath: "vite.config.ts",        sandpackPath: "/vite.config.ts",        hidden: true },
-            { diskPath: "tsconfig.json",         sandpackPath: "/tsconfig.json",         hidden: true },
-            { diskPath: "tsconfig.node.json",    sandpackPath: "/tsconfig.node.json",    hidden: true },
-            { diskPath: "tsconfig.app.json",     sandpackPath: "/tsconfig.app.json",     hidden: true },
-            { diskPath: "tailwind.config.js",    sandpackPath: "/tailwind.config.js",    hidden: true },
-            { diskPath: "postcss.config.js",     sandpackPath: "/postcss.config.js",     hidden: true }
+            { diskPath: "package.json",       sandpackPath: "/package.json" },
+            { diskPath: "index.html",         sandpackPath: "/index.html" },
+            { diskPath: "vite.config.ts",     sandpackPath: "/vite.config.ts",    hidden: true },
+            { diskPath: "tsconfig.json",      sandpackPath: "/tsconfig.json",     hidden: true },
+            { diskPath: "tsconfig.node.json", sandpackPath: "/tsconfig.node.json", hidden: true },
+            { diskPath: "tsconfig.app.json",  sandpackPath: "/tsconfig.app.json", hidden: true },
+            { diskPath: "tailwind.config.js", sandpackPath: "/tailwind.config.js", hidden: true },
+            { diskPath: "postcss.config.js",  sandpackPath: "/postcss.config.js", hidden: true }
         ];
 
         for (const config of configFiles) {
@@ -748,7 +733,6 @@ ${componentImports || "            // No custom components"}
             }
         }
 
-        // All src/ files
         const srcDir = path.join(this.outputDir, "src");
         if (fs.existsSync(srcDir)) {
             this.addDirectoryToSandpack(srcDir, "/src", files);
@@ -763,18 +747,15 @@ ${componentImports || "            // No custom components"}
         files: Record<string, { code: string; hidden?: boolean }>
     ): void {
         const webExtensions = [".ts", ".tsx", ".js", ".jsx", ".css", ".json", ".svg", ".html"];
-
         for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
             const fullPath = path.join(dir, entry.name);
             const entryPath = `${sandpackPath}/${entry.name}`;
-
             if (entry.isDirectory()) {
                 this.addDirectoryToSandpack(fullPath, entryPath, files);
             } else if (entry.isFile() && webExtensions.includes(path.extname(entry.name).toLowerCase())) {
                 const isHidden = entry.name.startsWith(".") ||
                     entryPath.includes("/lib/") ||
                     entryPath.includes("/components/ui/");
-
                 files[entryPath] = {
                     code: fs.readFileSync(fullPath, "utf-8"),
                     hidden: isHidden
@@ -783,19 +764,12 @@ ${componentImports || "            // No custom components"}
         }
     }
 
-    /**
-     * Emit all base files immediately after foundation setup.
-     * This populates the frontend file explorer and enables preview to work from the start.
-     * Includes config files, base src/ files, and pre-installed ui/lib/hooks folders.
-     */
     private emitBaseFiles() {
-        if (!this.onFileGenerated) return; // No callback registered, skip
-
+        if (!this.onFileGenerated) return;
         logger.info("📤 Emitting base files to frontend...");
 
         const webExtensions = [".ts", ".tsx", ".js", ".jsx", ".css", ".json", ".svg", ".html"];
 
-        // Only emit user-visible config files (not package.json, vite.config, etc.)
         const configFiles = [
             { diskPath: "tailwind.config.js", sandpackPath: "/tailwind.config.js" },
             { diskPath: "postcss.config.js",  sandpackPath: "/postcss.config.js" }
@@ -804,48 +778,32 @@ ${componentImports || "            // No custom components"}
         for (const { diskPath, sandpackPath } of configFiles) {
             const fullPath = path.join(this.outputDir, diskPath);
             if (fs.existsSync(fullPath)) {
-                this.onFileGenerated({
-                    path: sandpackPath,
-                    content: fs.readFileSync(fullPath, "utf-8")
-                });
+                this.onFileGenerated({ path: sandpackPath, content: fs.readFileSync(fullPath, "utf-8") });
             }
         }
 
-        // Recursively emit all src/ files (including ui/, lib/, hooks/ folders)
         const emitDirectory = (dir: string, sandpackPath: string) => {
             if (!fs.existsSync(dir)) return;
-
             for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
                 const fullPath = path.join(dir, entry.name);
                 const entryPath = `${sandpackPath}/${entry.name}`;
-
                 if (entry.isDirectory()) {
                     emitDirectory(fullPath, entryPath);
                 } else if (entry.isFile() && webExtensions.includes(path.extname(entry.name).toLowerCase())) {
-                    this.onFileGenerated({
-                        path: entryPath,
-                        content: fs.readFileSync(fullPath, "utf-8")
-                    });
+                    this.onFileGenerated!({ path: entryPath, content: fs.readFileSync(fullPath, "utf-8") });
                 }
             }
         };
 
         const srcDir = path.join(this.outputDir, "src");
-        if (fs.existsSync(srcDir)) {
-            emitDirectory(srcDir, "/src");
-        }
-
-        logger.info(`📤 Emitted base files (file explorer now populated)`);
+        if (fs.existsSync(srcDir)) emitDirectory(srcDir, "/src");
+        logger.info("📤 Base files emitted");
     }
 
     private loadRegistry(): BuildRegistry {
-        // Try filesystem first (fastest)
         if (fs.existsSync(this.registryPath)) {
             return JSON.parse(fs.readFileSync(this.registryPath, "utf-8"));
         }
-
-        // TODO: Make loadRegistry async and fetch from database as fallback
-        // For now, return empty registry if file doesn't exist
         return {
             completedFlows: [],
             completedFrames: [],
@@ -858,26 +816,18 @@ ${componentImports || "            // No custom components"}
     }
 
     private async saveRegistry() {
-        // Queue saves through a promise chain to prevent concurrent writes
         this.registryLock = this.registryLock.then(async () => {
-            // Save to filesystem (existing)
             fs.writeFileSync(this.registryPath, JSON.stringify(this.registry, null, 2));
 
-            // Sync to database for persistence (use Supabase directly — no auth header needed)
             if (this.projectId) {
                 try {
                     const { supabase: sb } = await import('./auth/supabase.js');
-                    const newStatus = this.registry.completedFlows.length === (this.plan?.flows.length || 0)
-                        ? 'complete'
-                        : 'generating';
-                    const { error: dbErr } = await sb
-                        .from('projects')
-                        .update({ status: newStatus })
-                        .eq('id', this.projectId);
-
-                    if (dbErr) {
-                        console.error(`Failed to sync registry to database: ${dbErr.message}`);
-                    }
+                    const totalFlows = this.plan?.flows.length || 0;
+                    const completedDataFlows = this.registry.completedFlows.filter(
+                        f => f !== 'foundation_setup' && f !== 'routing_setup' && f !== 'global_plan'
+                    ).length;
+                    const newStatus = completedDataFlows >= totalFlows ? 'complete' : 'generating';
+                    await sb.from('projects').update({ status: newStatus }).eq('id', this.projectId);
                 } catch (err) {
                     console.error('Error syncing registry to database:', err);
                 }
@@ -887,110 +837,22 @@ ${componentImports || "            // No custom components"}
         await this.registryLock;
     }
 
-    /**
-     * Convert registry to array of component names for agent context.
-     * Agent's system prompt expects "Bricks in the Bucket" to list existing components.
-     */
     private getRegistryForAgent(): string[] {
-        return Object.values(this.registry.components).map(c => c.name);
+        return Object.values(this.registry.components)
+            .filter(c => !c.id.startsWith('_'))
+            .map(c => c.name);
     }
 
-    private async setupRouting() {
-        if (this.registry.completedFlows.includes("routing_setup")) return;
-
-        logger.info("🔗 Phase 3.5: Setting up Routing Shell...");
-        await this.agent.run(`
-            Create 'src/App.tsx' with an initial React Router shell.
-            - Import { Routes, Route } from 'react-router-dom' (do NOT import BrowserRouter — main.tsx already wraps the app in one).
-            - Create a placeholder Home route at '/'.
-            - Export App as default.
-        `, {
-            fileKey: this.fileKey,
-            registry: this.getRegistryForAgent(),
-            onFileGenerated: this.onFileGenerated,
-            signal: this.signal,
-            logger: this.logger
-        });
-
-        this.registry.completedFlows.push("routing_setup");
-        await this.saveRegistry();
-    }
-
-    private async updateRouting(frameName: string, frameId: string, routePath: string) {
-        logger.info(`     [Routing] Injecting route for ${frameName} (${routePath})...`);
-
-        await this.agent.run(`
-            Update 'src/App.tsx' to include a new route:
-            1. Import '${frameName}Page' from './pages/${frameName}'.
-            2. Add <Route path="${routePath}" element={<${frameName}Page />} /> inside <Routes>.
-        `, {
-            fileKey: this.fileKey,
-            registry: this.getRegistryForAgent(),
-            onFileGenerated: this.onFileGenerated,
-            signal: this.signal,
-            logger: this.logger
-        });
-    }
-
-    /**
-     * Wire all routes into App.tsx after build completion
-     */
-    private async wireRoutesInApp() {
-        logger.info("🔗 Wiring all routes in App.tsx...");
-
-        const pages = Object.values(this.registry.pages);
-        if (pages.length === 0) {
-            logger.warn("⚠️ No pages to wire");
-            return;
+    private copyDirectory(src: string, dest: string) {
+        if (!fs.existsSync(dest)) fs.mkdirSync(dest, { recursive: true });
+        for (const entry of fs.readdirSync(src, { withFileTypes: true })) {
+            const srcPath = path.join(src, entry.name);
+            const destPath = path.join(dest, entry.name);
+            if (entry.isDirectory()) {
+                this.copyDirectory(srcPath, destPath);
+            } else {
+                fs.copyFileSync(srcPath, destPath);
+            }
         }
-
-        // Generate import statements
-        const imports = pages
-            .map(p => {
-                const componentName = p.name.replace(/[^a-zA-Z0-9]/g, '');
-                const fileName = p.name.replace(/[^a-zA-Z0-9]/g, ' ').trim().replace(/ /g, ' ');
-                return `import ${componentName} from './pages/${fileName}';`;
-            })
-            .join('\n');
-
-        // Generate route elements
-        const routes = pages
-            .map(p => {
-                const componentName = p.name.replace(/[^a-zA-Z0-9]/g, '');
-                return `        <Route path="${p.route}" element={<${componentName} />} />`;
-            })
-            .join('\n');
-
-        // First page becomes the default "/" route (no hardcoded name assumption)
-        const firstPage = pages[0];
-        const defaultComponent = firstPage.name.replace(/[^a-zA-Z0-9]/g, '');
-        const defaultRoute = `        <Route path="/" element={<${defaultComponent} />} />`;
-
-        // Generate App.tsx — NO BrowserRouter here; main.tsx already wraps the app in one
-        const appContent = `import React from "react";
-import { Routes, Route } from "react-router-dom";
-${imports}
-
-const App = () => {
-  return (
-    <Routes>
-${defaultRoute}
-${routes}
-    </Routes>
-  );
-};
-
-export default App;
-`;
-
-        // Write App.tsx
-        const appPath = path.join(this.outputDir, 'src/App.tsx');
-        fs.writeFileSync(appPath, appContent);
-
-        // Emit to SSE stream so frontend code panel updates (same as write_file tool does for agent calls).
-        // Use leading slash to match the format write_file tool emits: '/src/App.tsx'
-        this.onFileGenerated?.({ path: '/src/App.tsx', content: appContent });
-
-        logger.success(`✅ Wired ${pages.length} routes in App.tsx`);
     }
 }

@@ -55,10 +55,33 @@ universal-conductor/
 - Quick pipeline sends files only in the `complete` event; Full pipeline sends incremental `file` events
 - `messagesRef` keeps messages state in sync for non-render reads (avoids side effects in state updaters)
 
+## Figma Pipeline Architecture (Optimized 2-Pass)
+
+The Full (Figma) pipeline in `conductor/orchestrator.ts` uses a 2-pass algorithm:
+
+**Pass 0 — Foundation (programmatic, 0 LLM calls):**
+- Copy base-project template, link shared node_modules, register all shadcn primitives from template
+
+**Pass 1 — Global Planning (1 LLM call for ALL frames):**
+- Uses summarized Figma skeleton to identify needed shadcn primitives and shared components globally
+- Installs all primitives via `npx shadcn-ui@latest add <name>` directly (no LLM needed)
+- Result cached in build registry so subsequent runs skip this step
+
+**Pass 2 — Build Each Frame (1 LLM call per frame):**
+- Single agent call with full Figma JSON + context of available primitives and built components
+- Agent decides file structure: creates page + any extracted component files in one shot
+- After each frame, `scanAndRegisterNewComponents()` updates registry so later frames know what's available
+
+**Post-processing (0 LLM calls):**
+- `wireRoutesInApp()` programmatically generates App.tsx from the registry
+
+**Call count comparison:**
+- Old: 1 (flow map) + 1 (routing shell) + N_frames × (1 deduction + P primitives + C components + 1 page + 1 route update) ≈ 30-40+ calls
+- New: 1 (flow map) + 1 (global plan) + N_frames × 1 (frame build) ≈ 7 calls for a 5-frame app
+
 ## Token Optimization
 
-- Deduction phase uses a summarized Figma node tree (depth 3, max 20 children per node) instead of full deepData
-- Full deepData is only sent for component build and page assembly (where exact styles matter)
+- Full deepData sent once per frame (in Pass 2 frame build), not 2-3 times as in old architecture
 - Agent history limited to 6 messages; disabled for independent build tasks
 - Prompt caching via `promptCache` Map (keyed on fileKey + registryHash, 10min TTL)
 
