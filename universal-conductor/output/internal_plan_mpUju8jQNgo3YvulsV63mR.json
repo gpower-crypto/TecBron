@@ -1,26 +1,58 @@
 {
   "flows": [
     {
-      "id": "store_locator",
-      "name": "Store Locator Page",
+      "id": "foundation",
+      "name": "Foundation & Core Layout",
       "frames": [
-        "Frame 25",
-        "Stores"
+        "Header",
+        "Footer"
       ],
       "frameIds": [
-        "253:1721",
-        "10:906"
+        "10:3273",
+        "10:3343"
       ],
       "buildPriority": 1,
       "dependencies": [],
       "provides": [
-        "Primary application view",
-        "Store listing interface"
+        "Project Setup (React, Vite, TS)",
+        "Design System Integration (Tailwind, shadcn/ui)",
+        "Reusable UI Shell",
+        "Global Navigation",
+        "Site Footer"
+      ]
+    },
+    {
+      "id": "product_detail",
+      "name": "Product Detail Page",
+      "frames": [
+        "Product Detail",
+        "Section 01",
+        "Section 02",
+        "Section 03",
+        "Section 04"
+      ],
+      "frameIds": [
+        "10:3394",
+        "10:2939",
+        "10:3083",
+        "10:3249",
+        "10:3272"
+      ],
+      "buildPriority": 2,
+      "dependencies": [
+        "foundation"
+      ],
+      "provides": [
+        "Product Information Display",
+        "Image Gallery View",
+        "Product Variant Selection (Size, Color)",
+        "Add to Cart Functionality"
       ]
     }
   ],
   "buildOrder": [
-    "store_locator"
+    "foundation",
+    "product_detail"
   ],
   "explicitComponents": []
 }

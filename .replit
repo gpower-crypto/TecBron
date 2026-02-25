@@ -53,6 +53,10 @@ externalPort = 3001
 localPort = 5000
 externalPort = 80
 
+[[ports]]
+localPort = 5001
+externalPort = 3000
+
 [deployment]
 deploymentTarget = "autoscale"
 run = ["bash", "-c", "cd universal-conductor && ./node_modules/.bin/tsx conductor/server.ts & cd universal-conductor/design-system-pro && npx vite preview --host 0.0.0.0 --port 5000"]
