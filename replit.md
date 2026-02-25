@@ -69,6 +69,22 @@ universal-conductor/
 - Quick builder: explicit UI quality section requiring responsive breakpoints, hover states, realistic content
 - Orchestrator page build: explicitly lists component imports and requires ALL to be rendered
 
+## Message Persistence & Restoration
+
+- On page reload, ProjectDetails fetches both chat messages AND all generations in parallel
+- Messages and generation cards are merged and sorted by timestamp for full conversation timeline
+- Generation cards show file actions (each edited file path) from the `file_actions` column
+- If no file_actions exist, falls back to `files_created` paths
+- Incomplete generations show "Generation was interrupted" status
+- `setIsPageLoading(false)` is always called, preventing loading hang
+
+## Follow-up Generation Flow
+
+- Text-only follow-up on existing workspace → forced to QUICK pipeline (incremental edit)
+- Figma follow-up (new frame uploaded) → routes to FULL pipeline (adds new page)
+- Workspace is reused via sessionId (project UUID) → same directory for all generations
+- Orchestrator uses build registry to skip completed frames (incremental builds)
+
 ## Tech Stack
 
 - **Frontend**: React 19, Vite 6, TypeScript, Tailwind CSS, React Router, Supabase JS

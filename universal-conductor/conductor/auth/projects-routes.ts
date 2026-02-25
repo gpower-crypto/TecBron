@@ -244,20 +244,13 @@ router.get('/:id/generations', requireAuth, async (req, res) => {
 
         const { data: generations, error } = await supabase
             .from('generations')
-            .select('id, version, prompt, pipeline, status, files_created, duration_ms, created_at')
+            .select('id, version, prompt, pipeline, status, files_created, file_actions, plan_data, duration_ms, created_at')
             .eq('project_id', id)
-            .order('version', { ascending: false });
+            .order('version', { ascending: true });
 
         if (error) throw error;
 
-        // Return file count instead of full array (lighter payload)
-        const list = (generations ?? []).map(g => ({
-            ...g,
-            file_count: Array.isArray(g.files_created) ? g.files_created.length : 0,
-            files_created: undefined
-        }));
-
-        res.json({ generations: list });
+        res.json({ generations: generations ?? [] });
     } catch (err: any) {
         console.error('List generations error:', err);
         res.status(500).json({ error: err.message ?? 'Failed to list generations' });

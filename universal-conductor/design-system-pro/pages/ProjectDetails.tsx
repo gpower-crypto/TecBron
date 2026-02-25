@@ -372,70 +372,78 @@ const ProjectDetails: React.FC = () => {
               }
             }
 
-            // ── Reconstruct plan and generation UI from latest generation ─────
-            if (latestGeneration) {
-              const restoredMessages: ChatMessageData[] = [];
+            const [msgRes, genRes] = await Promise.all([
+              fetch(`${API_URL}/api/projects/${id}/messages`, {
+                headers: { Authorization: `Bearer ${token}` }
+              }),
+              fetch(`${API_URL}/api/projects/${id}/generations`, {
+                headers: { Authorization: `Bearer ${token}` }
+              })
+            ]);
 
-              // Reconstruct plan message if plan_data exists
-              if (latestGeneration.plan_data) {
-                restoredMessages.push({
-                  id: `plan-restored-${latestGeneration.id}`,
+            const chatMessages: any[] = msgRes.ok ? (await msgRes.json()).messages ?? [] : [];
+            const generations: any[] = genRes.ok ? (await genRes.json()).generations ?? [] : [];
+
+            const chatMsgs: ChatMessageData[] = chatMessages.map((m: any) => ({
+              id: m.id,
+              role: m.role as 'user' | 'assistant',
+              type: 'text' as const,
+              content: m.content,
+              timestamp: new Date(m.created_at)
+            }));
+
+            const genMsgs: ChatMessageData[] = [];
+            for (const gen of generations) {
+              if (gen.plan_data) {
+                genMsgs.push({
+                  id: `plan-restored-${gen.id}`,
                   role: 'assistant',
                   type: 'plan',
                   content: '',
-                  timestamp: new Date(latestGeneration.created_at),
-                  plan: latestGeneration.plan_data
+                  timestamp: new Date(gen.created_at),
+                  plan: gen.plan_data
                 });
               }
 
-              // Reconstruct generation message with file actions
-              const secs = Math.round((latestGeneration.duration_ms ?? 0) / 1000);
-              restoredMessages.push({
-                id: `gen-restored-${latestGeneration.id}`,
+              const secs = Math.round((gen.duration_ms ?? 0) / 1000);
+              const filesCreated = gen.files_created ?? [];
+              const rawActions = gen.file_actions ?? [];
+              const fileActions = rawActions.length > 0
+                ? rawActions.map((fa: any) => ({ ...fa, status: 'done' as const }))
+                : filesCreated.map((p: string) => ({ path: p.replace(/^\//, ''), status: 'done' as const }));
+
+              genMsgs.push({
+                id: `gen-restored-${gen.id}`,
                 role: 'assistant',
                 type: 'generation',
-                content: `Generated ${latestGeneration.files_created?.length ?? 0} file(s) in ${secs}s [${latestGeneration.pipeline}]`,
-                timestamp: new Date(latestGeneration.created_at),
-                filesCreated: latestGeneration.files_created ?? [],
-                fileActions: latestGeneration.file_actions ?? [],
-                isComplete: true,
-                progress: 100
+                content: '',
+                timestamp: new Date(gen.created_at),
+                filesCreated,
+                fileActions,
+                durationMs: gen.duration_ms ?? 0,
+                isComplete: gen.status === 'complete',
+                progress: gen.status === 'complete' ? 100 : (gen.status === 'generating' ? 50 : 0),
+                steps: gen.status !== 'complete' ? [{ id: 'partial', label: 'Generation was interrupted', status: 'completed' as const }] : undefined
               });
-
-              if (restoredMessages.length > 0) {
-                setMessages(restoredMessages);
-              }
             }
 
-            // ── Load chat history from DB (single source of truth) ────────────
-            const msgRes = await fetch(`${API_URL}/api/projects/${id}/messages`, {
-              headers: { Authorization: `Bearer ${token}` }
-            });
-            if (msgRes.ok) {
-              const { messages: dbMessages } = await msgRes.json();
-              if (dbMessages && dbMessages.length > 0) {
-                // Restore persisted chat messages
-                const chatMsgs: ChatMessageData[] = dbMessages.map((m: any) => ({
-                  id: m.id,
-                  role: m.role as 'user' | 'assistant',
-                  type: 'text' as const,
-                  content: m.content,
-                  timestamp: new Date(m.created_at)
-                }));
+            const allItems = [...chatMsgs, ...genMsgs].sort(
+              (a, b) => a.timestamp.getTime() - b.timestamp.getTime()
+            );
 
-                // Merge chat history with restored plan/generation UI
-                setMessages(prev => [...chatMsgs, ...prev]);
-                setIsPageLoading(false);
-                return;
-              }
+            if (allItems.length > 0) {
+              setMessages(allItems);
+            } else {
+              setMessages([welcomeMsg]);
             }
+            setIsPageLoading(false);
+            return;
           }
         }
       } catch (err) {
         console.warn('Could not load project from DB:', err);
       }
 
-      // Fresh project or no history — show welcome
       setMessages([welcomeMsg]);
       setIsPageLoading(false);
     };
