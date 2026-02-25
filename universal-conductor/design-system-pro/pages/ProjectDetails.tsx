@@ -541,7 +541,6 @@ const ProjectDetails: React.FC = () => {
 
           if (isInfraMessage) break;
 
-          // Generation-specific signals that mean real build work has started
           const isGenerationSignal =
             msg.includes('Executing Quick') ||
             msg.includes('Executing Full') ||
@@ -550,7 +549,17 @@ const ProjectDetails: React.FC = () => {
             msg.includes('npm install') ||
             msg.includes('🔨') ||
             msg.includes('Generating') ||
-            msg.includes('Creating');
+            msg.includes('Creating') ||
+            msg.includes('Phase 1') ||
+            msg.includes('Phase 2') ||
+            msg.includes('Phase 3') ||
+            msg.includes('Flow Mapping') ||
+            msg.includes('Build Orchestration') ||
+            msg.includes('Foundation') ||
+            msg.includes('Building Frame') ||
+            msg.includes('Tool:') ||
+            msg.includes('Mapped') ||
+            msg.includes('Wiring');
 
           setMessages(prev =>
             prev.map(m => {

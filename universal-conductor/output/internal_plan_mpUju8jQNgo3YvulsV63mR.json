@@ -12,28 +12,30 @@
       "buildPriority": 1,
       "dependencies": [],
       "provides": [
-        "Consistent page header",
-        "Global navigation",
-        "Application shell"
+        "site_navigation",
+        "consistent_page_header"
       ]
     },
     {
       "id": "search",
       "name": "Product Search & Discovery",
       "frames": [
-        "Search"
+        "Search",
+        "Section 01",
+        "Section 02"
       ],
       "frameIds": [
-        "6:552"
+        "6:552",
+        "6:450",
+        "6:479"
       ],
       "buildPriority": 2,
       "dependencies": [
         "core_layout"
       ],
       "provides": [
-        "Search input functionality",
-        "Display of search results",
-        "Filtering and sorting controls"
+        "product_search_functionality",
+        "product_listing_view"
       ]
     }
   ],

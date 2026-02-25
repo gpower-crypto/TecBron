@@ -29,7 +29,7 @@ export class EngineAgent {
     private outputDir: string;
     private model: ChatGoogleGenerativeAI;
     private lastCallTime: number = 0;
-    private minDelayMs: number = 2000; // 2 second delay between API calls
+    private minDelayMs: number = 300; // Minimal delay between API calls (paid key)
     private sessionService: AgentSessionService;
     private projectId?: string;
 
@@ -192,14 +192,22 @@ export class EngineAgent {
                     }
                 }
 
-                // Log full journey for post-analysis
+                const extractContent = (c: any): string => {
+                    if (typeof c === 'string') return c.substring(0, 200);
+                    if (Array.isArray(c)) {
+                        const text = c.filter((p: any) => p.type === 'text').map((p: any) => p.text).join('\n');
+                        return text.substring(0, 200) || '[non-text content]';
+                    }
+                    return '[complex]';
+                };
+
                 const journeyData = {
                     task: task.substring(0, 50),
                     sessionId,
                     historyLength: history.length,
                     fullJourney: result.messages?.map((m: any) => ({
                         role: typeof m.getType === 'function' ? m.getType() : (m._getType ? m._getType() : m.constructor.name),
-                        content: typeof m.content === 'string' ? m.content.substring(0, 200) : '[complex]',
+                        content: extractContent(m.content),
                         tool_calls: m.tool_calls
                     })) || []
                 };

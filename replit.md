@@ -41,6 +41,19 @@ universal-conductor/
 - The Vite proxy forwards `/api` → `localhost:3001` (backend)
 - Orchestrator's `saveRegistry()` uses Supabase client directly (not HTTP) to update project status
 
+## Model Configuration
+
+- **Default model**: `gemini-2.5-flash` (best for coding)
+- **Fallback chain**: `gemini-2.5-flash` → `gemini-2.5-flash-lite` → `gemini-2.0-flash` → `gemini-flash-lite-latest`
+- **Inter-call delay**: 300ms (configurable via `minDelayMs` in `engine/agent.ts`)
+- **LangGraph v1.x streaming**: chunks are `{ agent: { messages: [...] } }` — accumulate all messages across chunks
+
+## Frontend SSE Progress
+
+- Progress events are filtered: infra messages go to terminal only, generation signals upgrade the loading bubble to a GenerationMessage card
+- Generation signal patterns include: "Executing Quick/Full", "Phase 1/2/3", "Building Frame", "Flow Mapping", etc.
+- Quick pipeline sends files only in the `complete` event; Full pipeline sends incremental `file` events
+
 ## Tech Stack
 
 - **Frontend**: React 19, Vite 6, TypeScript, Tailwind CSS, React Router, Supabase JS
