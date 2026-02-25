@@ -418,8 +418,22 @@ export class Orchestrator {
             .map(c => `- ${c.name} (ID: ${c.id})`)
             .join("\n");
 
+        const summarizeNode = (node: any, depth = 0): any => {
+            if (depth > 3 || !node) return node?.name || node?.type || null;
+            const summary: any = { name: node.name, type: node.type };
+            if (node.children?.length) {
+                summary.children = node.children.slice(0, 20).map((c: any) => summarizeNode(c, depth + 1));
+            }
+            if (node.fills) summary.fills = node.fills;
+            if (node.layoutMode) summary.layoutMode = node.layoutMode;
+            return summary;
+        };
+        const summaryData = deepData?.nodes
+            ? Object.fromEntries(Object.entries(deepData.nodes).map(([k, v]: any) => [k, summarizeNode(v?.document || v)]))
+            : summarizeNode(deepData);
+
         const prompt = `
-            Analyze the deep Figma design data for '${frameName}'.
+            Analyze this Figma design structure for '${frameName}'.
             Deduce the component hierarchy required.
 
             CONTEXT:
@@ -427,13 +441,12 @@ export class Orchestrator {
             - Existing in Registry:
             ${existingComponentsList || "(None)"}
 
-            DESIGN DATA (Full Node Hierarchy):
-            ${JSON.stringify(deepData, null, 2)}
+            DESIGN STRUCTURE (summarized):
+            ${JSON.stringify(summaryData, null, 2)}
 
             TASK:
             1. List needed shadcn/ui primitives.
             2. Identify any new reusable components to create.
-            3. Use the layout IDs (e.g., "layout_5E1NKS") to reference the globalVars.styles for exact spacing, padding, gaps.
 
             RETURN JSON ONLY:
             {
@@ -576,8 +589,15 @@ export class Orchestrator {
     private async buildPage(frameName: string, frameId: string, deepData: any, analysis: any, flow: Flow) {
         logger.info(`     [Page] Assembling ${frameName}...`);
 
+        const componentImports = analysis.newComponents
+            .map((c: any) => `import ${c.name} from '../components/${c.name}';`)
+            .join('\n');
+        const componentList = analysis.newComponents
+            .map((c: any) => `- <${c.name} /> (from src/components/${c.name}.tsx)`)
+            .join('\n');
+
         const prompt = `
-            Assemble the page '${frameName}' (ID: ${frameId}).
+            Assemble the COMPLETE page '${frameName}' (ID: ${frameId}).
             Flow: ${flow.name}.
 
             FIGMA DESIGN DATA (Complete Node Hierarchy):
@@ -586,26 +606,30 @@ export class Orchestrator {
             GLOBAL STYLES REFERENCE:
             The design data above uses style IDs (e.g., "layout_5E1NKS", "white", "fill_J6TKYL").
             These IDs reference the globalVars.styles object included in the design data.
-            For example:
-            - "layout_5E1NKS" → { mode: "column", sizing: { horizontal: "fixed", vertical: "hug" }, dimensions: { width: 1400 } }
-            - "white" → ["#FFFFFF"]
-            - "fill_J6TKYL" → [{ type: "IMAGE", imageRef: "...", scaleMode: "FILL" }]
 
             COMPONENT ANALYSIS:
             Required shadcn/ui primitives: ${analysis.requiredPrimitives.join(", ")}
-            New components identified: ${analysis.newComponents.map((c: any) => c.name).join(", ")}
+            Custom components already built (YOU MUST IMPORT AND RENDER ALL OF THESE):
+${componentList || "            (None)"}
+
+            REQUIRED IMPORTS FOR CUSTOM COMPONENTS:
+${componentImports || "            // No custom components"}
 
             INSTRUCTIONS:
-            1. Create src/pages/${frameName}.tsx
-            2. Match the Figma layout EXACTLY:
+            1. Create src/pages/${frameName}.tsx with export default
+            2. IMPORT AND RENDER EVERY custom component listed above — do NOT skip any
+            3. Match the Figma layout EXACTLY:
                - Use layout objects for flexbox (mode: "row"/"column", gap, padding, alignItems, justifyContent)
                - Extract colors from fills (style IDs → hex codes in globalVars.styles)
                - Match dimensions, sizing behavior (fixed/hug/fill)
                - Use the exact component hierarchy from the children array
                - Handle image fills by referencing imageRef
-            3. Import and use the reusable components identified in the analysis.
-            4. Apply Tailwind classes that match the Figma spacing, colors, and layout.
-            5. Call finish_task with metadata when done.
+            4. Make the page fully responsive (use sm:, md:, lg: Tailwind breakpoints)
+            5. All interactive elements must have hover/focus states
+            6. Apply Tailwind classes that match the Figma spacing, colors, and layout
+            7. Call finish_task with metadata when done
+
+            CRITICAL: The page must render ALL sections visible in the design — header, hero, content sections, footer etc. Do NOT create a page that only shows one section.
         `;
 
         await this.agent.run(prompt, {

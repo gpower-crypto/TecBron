@@ -1,47 +1,46 @@
 {
   "flows": [
     {
-      "id": "core_layout",
-      "name": "Core Layout & Navigation",
+      "id": "layout",
+      "name": "Shared Layout Components",
       "frames": [
-        "Header"
+        "Header",
+        "Footer"
       ],
       "frameIds": [
-        "6:480"
+        "6:554",
+        "6:675"
       ],
       "buildPriority": 1,
       "dependencies": [],
       "provides": [
-        "site_navigation",
-        "consistent_page_header"
+        "global navigation",
+        "page structure",
+        "consistent branding"
       ]
     },
     {
-      "id": "search",
-      "name": "Product Search & Discovery",
+      "id": "about_page",
+      "name": "About Page",
       "frames": [
-        "Search",
-        "Section 01",
-        "Section 02"
+        "About"
       ],
       "frameIds": [
-        "6:552",
-        "6:450",
-        "6:479"
+        "6:726"
       ],
       "buildPriority": 2,
       "dependencies": [
-        "core_layout"
+        "layout"
       ],
       "provides": [
-        "product_search_functionality",
-        "product_listing_view"
+        "company information",
+        "brand story"
       ]
     }
   ],
   "buildOrder": [
-    "core_layout",
-    "search"
+    "layout",
+    "about_page"
   ],
   "explicitComponents": []
 }

@@ -6,7 +6,7 @@
  * switches to the next available model so generation never gets stuck.
  *
  * Fallback chain (best → lighter):
- *   gemini-2.5-flash → gemini-2.5-flash-lite → gemini-2.0-flash → gemini-flash-lite-latest
+ *   gemini-3-flash-preview → gemini-2.5-flash → gemini-2.5-flash-lite → gemini-2.0-flash → gemini-flash-lite-latest
  */
 
 import { ChatGoogleGenerativeAI } from "@langchain/google-genai";
@@ -14,10 +14,11 @@ import { logger } from "./utils/logger.js";
 
 // Ordered fallback chain — best model first, fallback to cheaper/older if rate limited
 export const FLASH_CHAIN = [
-    "gemini-2.5-flash",          // Best coding model — stable, 1M context, thinking
-    "gemini-2.5-flash-lite",     // Lighter 2.5 variant — fast, good for simpler tasks
-    "gemini-2.0-flash",          // Older but reliable (1M/8K)
-    "gemini-flash-lite-latest",  // Latest lite fallback
+    "gemini-3-flash-preview",
+    "gemini-2.5-flash", // Best coding model — stable, 1M context, thinking
+    "gemini-2.5-flash-lite", // Lighter 2.5 variant — fast, good for simpler tasks
+    "gemini-2.0-flash", // Older but reliable (1M/8K)
+    "gemini-flash-lite-latest", // Latest lite fallback
 ] as const;
 
 export type FlashModel = (typeof FLASH_CHAIN)[number];

@@ -222,6 +222,7 @@ const ProjectDetails: React.FC = () => {
 
   // ── Refs ──
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const messagesRef = useRef<ChatMessageData[]>([]);
   const fileTreeRef = useRef<FileItem[]>([]);
   const stepCounterRef = useRef(0);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -472,6 +473,11 @@ const ProjectDetails: React.FC = () => {
 
     return () => clearTimeout(t);
   }, [initialPrompt, isPageLoading]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ── Keep messagesRef in sync for non-render reads ──
+  useEffect(() => {
+    messagesRef.current = messages;
+  }, [messages]);
 
   // ── Auto-scroll ──
   useEffect(() => {
@@ -765,7 +771,6 @@ const ProjectDetails: React.FC = () => {
             addToast('success', 'Auto-Synced to GitHub', `Pushed to ${repoUrl.replace('https://github.com/', '')}`);
           }
 
-          // ── Persist to DB only for real generations ────────────────────────
           if (filesCreated.length > 0) {
             (async () => {
               try {
@@ -775,46 +780,39 @@ const ProjectDetails: React.FC = () => {
                 const isUUID = /^[0-9a-f-]{36}$/.test(id ?? '');
                 if (!isUUID || !token) return;
 
-                // Get the prompt from the last user message, plan data, and file actions
-                setMessages(prev => {
-                  const lastUser = [...prev].reverse().find(m => m.role === 'user');
-                  const prompt = lastUser?.content ?? '';
+                const currentMessages = messagesRef.current;
+                const lastUser = [...currentMessages].reverse().find(m => m.role === 'user');
+                const prompt = lastUser?.content ?? '';
 
-                  // Extract plan data from plan message (if exists)
-                  const planMsg = prev.find(m => m.type === 'plan');
-                  const planData = planMsg?.plan ? {
-                    summary: planMsg.plan.summary,
-                    techStack: planMsg.plan.techStack,
-                    components: planMsg.plan.components,
-                    steps: planMsg.plan.steps,
-                    estimatedTime: planMsg.plan.estimatedTime
-                  } : null;
+                const planMsg = currentMessages.find(m => m.type === 'plan');
+                const planData = planMsg?.plan ? {
+                  summary: planMsg.plan.summary,
+                  techStack: planMsg.plan.techStack,
+                  components: planMsg.plan.components,
+                  steps: planMsg.plan.steps,
+                  estimatedTime: planMsg.plan.estimatedTime
+                } : null;
 
-                  // Save generation record with plan and file actions
-                  fetch(`${API_URL}/api/projects/${id}/generations`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-                    body: JSON.stringify({
-                      prompt,
-                      pipeline,
-                      status: 'complete',
-                      files_created: filesCreated,
-                      sandpack_files: sp ?? null,
-                      duration_ms: duration,
-                      plan_data: planData,
-                      file_actions: finalActions
-                    })
-                  }).catch(console.error);
+                fetch(`${API_URL}/api/projects/${id}/generations`, {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+                  body: JSON.stringify({
+                    prompt,
+                    pipeline,
+                    status: 'complete',
+                    files_created: filesCreated,
+                    sandpack_files: sp ?? null,
+                    duration_ms: duration,
+                    plan_data: planData,
+                    file_actions: finalActions
+                  })
+                }).catch(console.error);
 
-                  // Update project status to 'complete' only when files were actually created
-                  fetch(`${API_URL}/api/projects/${id}`, {
-                    method: 'PATCH',
-                    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-                    body: JSON.stringify({ status: 'complete' })
-                  }).catch(console.error);
-
-                  return prev; // no state change
-                });
+                fetch(`${API_URL}/api/projects/${id}`, {
+                  method: 'PATCH',
+                  headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+                  body: JSON.stringify({ status: 'complete' })
+                }).catch(console.error);
               } catch { /* non-fatal */ }
             })();
           }

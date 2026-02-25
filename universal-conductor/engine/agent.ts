@@ -442,10 +442,17 @@ FILE HANDLING:
 CODE QUALITY:
 - Produce complete, production-ready TypeScript code
 - Ensure all imports resolve correctly
-- No TODOs or placeholders - implement everything
-- Use semantic HTML and accessible patterns
+- No TODOs or placeholders - implement everything fully
+- Use semantic HTML and accessible patterns (aria labels, roles)
 - Handle loading and error states for async operations
-- Keep code clean, readable, and maintainable`;
+- Keep code clean, readable, and maintainable
+
+UI QUALITY:
+- Every page must be FULLY RESPONSIVE using Tailwind breakpoints (sm:, md:, lg:, xl:)
+- All interactive elements need hover/focus/active states with transitions
+- Use consistent spacing, typography hierarchy, and color palette
+- Pages must render ALL their content sections — never just a header alone
+- Import and render every component that was created for the page`;
 
     // Build dynamic context blocks based on task type (Phase 4: with caching)
     private buildSystemPrompt(context: any): string {
@@ -508,25 +515,48 @@ RESPONSIVE:
         const CREATIVE_MODE = `
 CREATIVE DESIGN MODE:
 
-Design a distinctive, production-quality UI. Avoid generic AI aesthetics.
+Build polished, production-quality UI that looks and feels like a real shipped product.
 
-DESIGN APPROACH:
-- Choose a clear visual direction (minimalist/maximalist/editorial/etc.)
-- Execute consistently across all elements
-- Make bold, intentional choices
-- Typography: Distinctive fonts, avoid Inter/Roboto/Arial
-- Color: Cohesive palette with strong accents
-- Layout: Unexpected composition, asymmetry, generous spacing
-- Motion: High-impact animations, staggered reveals
-- Details: Textures, gradients, shadows that create atmosphere
+LAYOUT & RESPONSIVENESS (CRITICAL):
+- Every page MUST be fully responsive: desktop (1280px+), tablet (768px), mobile (375px)
+- Use Tailwind responsive prefixes: sm:, md:, lg:, xl: on every layout container
+- Use flex-wrap, grid with responsive columns (grid-cols-1 md:grid-cols-2 lg:grid-cols-3)
+- Never use fixed widths that break on smaller screens
+- Add max-w-7xl mx-auto for content containers
+- Ensure text is readable at all sizes (text-sm on mobile, text-base+ on desktop)
+
+INTERACTIVITY (CRITICAL):
+- All buttons, links, and interactive elements MUST have hover/focus/active states
+- Use transition-colors, hover:bg-*, focus:ring-2, active:scale-95
+- Forms must have proper labels, validation states, and disabled states
+- Add cursor-pointer to all clickable elements
+- Loading states for async actions (spinners, skeleton screens)
+- Toast/notification feedback for user actions
+
+VISUAL DESIGN:
+- Choose a cohesive color palette and apply it consistently
+- Use proper visual hierarchy: headings, subheadings, body text with distinct sizes/weights
+- Add depth with subtle shadows (shadow-sm, shadow-md), borders, and background layers
+- Use proper spacing rhythm (consistent padding/margins using Tailwind scale)
+- Icons from lucide-react to enhance UI clarity
+- Empty states with helpful messages and CTAs
+- Professional typography with proper line-height and letter-spacing
+
+COMPONENT COMPOSITION:
+- Build real, functional components — NOT placeholder divs
+- Each component must render meaningful content, not just a title
+- Pages must import and render ALL their child components
+- Navigation must work: use Link from react-router-dom with correct paths
+- Images: use placeholder services (https://images.unsplash.com or picsum.photos) for realistic content
+- Lists/grids must show at least 3-6 realistic sample items
 
 AVOID:
-- Generic layouts and colors
-- Purple gradients on white
-- Cookie-cutter patterns
-- Timid, evenly-distributed palettes
-
-Match complexity to vision: maximalist needs elaborate code, minimalist needs precision and restraint.`;
+- Empty pages that only show a header
+- Components that exist but are never imported/rendered
+- Fixed-width layouts that break on mobile
+- Buttons/links with no hover effect or click handler
+- Generic "Lorem ipsum" placeholder text — use realistic content
+- Unstyled HTML elements`;
 
         // Add mode-specific block
         if (isFigmaTask) {

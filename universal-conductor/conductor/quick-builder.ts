@@ -423,6 +423,18 @@ ${contextSection}**YOUR TASK:**
 7. Use Tailwind CSS for styling
 8. Ensure all code is type-safe TypeScript
 
+**UI QUALITY (CRITICAL):**
+- Every page MUST be fully responsive (use sm:, md:, lg: Tailwind breakpoints)
+- All buttons/links MUST have hover, focus, and active states (transition-colors, hover:bg-*, focus:ring-2)
+- Use proper visual hierarchy: distinct heading/body sizes, consistent spacing rhythm
+- Add subtle depth: shadow-sm, borders, background layers
+- Use lucide-react icons to enhance clarity
+- Images: use Unsplash URLs (https://images.unsplash.com/photo-...) for realistic placeholder images
+- Lists/grids: show 3-6 realistic sample items with real-looking data
+- Forms: proper labels, placeholder text, validation states
+- Navigation: use Link from react-router-dom, working onClick handlers
+- NO empty pages that only render a title — every page must have full meaningful content
+
 **CONSTRAINTS:**
 - Keep it simple and focused on the request
 - Don't over-engineer or add unnecessary features
@@ -434,7 +446,8 @@ ${contextSection}**YOUR TASK:**
 **WORKFLOW:**
 1. Identify which existing file(s) to modify and/or which new file(s) to create
 2. Write each file using write_file (including modified existing files with full content)
-3. Call finish_task when complete
+3. Update App.tsx to import and route to all new pages
+4. Call finish_task when complete
 
 Build exactly what was requested - no more, no less.
 `;

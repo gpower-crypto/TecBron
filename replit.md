@@ -43,8 +43,8 @@ universal-conductor/
 
 ## Model Configuration
 
-- **Default model**: `gemini-2.5-flash` (best for coding)
-- **Fallback chain**: `gemini-2.5-flash` → `gemini-2.5-flash-lite` → `gemini-2.0-flash` → `gemini-flash-lite-latest`
+- **Default model**: `gemini-3-flash-preview` (best, first in chain)
+- **Fallback chain**: `gemini-3-flash-preview` → `gemini-2.5-flash` → `gemini-2.5-flash-lite` → `gemini-2.0-flash` → `gemini-flash-lite-latest`
 - **Inter-call delay**: 300ms (configurable via `minDelayMs` in `engine/agent.ts`)
 - **LangGraph v1.x streaming**: chunks are `{ agent: { messages: [...] } }` — accumulate all messages across chunks
 
@@ -53,6 +53,21 @@ universal-conductor/
 - Progress events are filtered: infra messages go to terminal only, generation signals upgrade the loading bubble to a GenerationMessage card
 - Generation signal patterns include: "Executing Quick/Full", "Phase 1/2/3", "Building Frame", "Flow Mapping", etc.
 - Quick pipeline sends files only in the `complete` event; Full pipeline sends incremental `file` events
+- `messagesRef` keeps messages state in sync for non-render reads (avoids side effects in state updaters)
+
+## Token Optimization
+
+- Deduction phase uses a summarized Figma node tree (depth 3, max 20 children per node) instead of full deepData
+- Full deepData is only sent for component build and page assembly (where exact styles matter)
+- Agent history limited to 6 messages; disabled for independent build tasks
+- Prompt caching via `promptCache` Map (keyed on fileKey + registryHash, 10min TTL)
+
+## UI Quality Prompts
+
+- Core system prompt enforces responsive design, hover/focus states, full content rendering
+- Creative mode: detailed rules for responsive layouts, interactivity, visual hierarchy, component composition
+- Quick builder: explicit UI quality section requiring responsive breakpoints, hover states, realistic content
+- Orchestrator page build: explicitly lists component imports and requires ALL to be rendered
 
 ## Tech Stack
 
