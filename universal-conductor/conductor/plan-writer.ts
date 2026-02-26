@@ -63,6 +63,20 @@ OUTPUT: Pure Markdown.
         try {
             const result = await this.llm.generateContent(prompt);
             markdown = result.response.text();
+
+            // Log token usage with cache metadata
+            if (result.response.usageMetadata) {
+                const usage = result.response.usageMetadata;
+                logger.tokens({
+                    inputTokens: usage.promptTokenCount || 0,
+                    outputTokens: usage.candidatesTokenCount || 0,
+                    totalTokens: usage.totalTokenCount || 0,
+                    cachedTokens: usage.cachedContentTokenCount || 0,
+                    model: 'gemini-2.0-flash-exp',
+                    operation: 'plan-writing',
+                    timestamp: new Date()
+                });
+            }
         } catch (error) {
             logger.error("Failed to generate agentic plan, falling back to static template", error);
             markdown = this.fallbackBuildMarkdown(plan, userDescription);

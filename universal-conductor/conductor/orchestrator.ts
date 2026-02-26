@@ -190,8 +190,12 @@ export class Orchestrator {
                     continue;
                 }
 
+                // Determine frame type from classifications
+                const classification = this.plan.frameClassifications?.find(fc => fc.frameId === frameId);
+                const frameType = classification?.type || 'PAGE'; // Default to PAGE if not classified
+
                 try {
-                    await this.buildFrameInOneShot(flow, frameName, frameId, globalPlan.sharedComponents);
+                    await this.buildFrameInOneShot(flow, frameName, frameId, frameType, globalPlan.sharedComponents);
                 } catch (error) {
                     logger.error(`⚠️  Frame ${frameName} failed. Continuing with next frame...`);
                 }
@@ -377,11 +381,13 @@ RETURN VALID JSON ONLY (no markdown, no explanation):
         flow: Flow,
         frameName: string,
         frameId: string,
+        frameType: import('./flow-mapper.js').FrameType,
         sharedComponents: GlobalPlan['sharedComponents'],
         retryCount = 0
     ) {
         const maxRetries = 2;
-        logger.info(`  🔨 Building Frame: ${frameName}${retryCount > 0 ? ` [Retry ${retryCount}/${maxRetries}]` : ''}`);
+        const typeLabel = frameType === 'PAGE' ? 'Page' : frameType === 'LAYOUT_COMPONENT' ? 'Layout' : 'Section';
+        logger.info(`  🔨 Building ${typeLabel}: ${frameName}${retryCount > 0 ? ` [Retry ${retryCount}/${maxRetries}]` : ''}`);
 
         this.registry.inProgress = { flow: flow.id, frame: frameId };
         await this.saveRegistry();
@@ -390,6 +396,15 @@ RETURN VALID JSON ONLY (no markdown, no explanation):
             // Fetch full Figma data for this frame
             const deepData = await this.fetchDeepNode(frameId);
             logger.info(`     Fetched: ${(JSON.stringify(deepData).length / 1024).toFixed(1)}KB`);
+
+            // Extract imageRefs and fetch actual image URLs from Figma
+            const imageRefs = this.extractImageRefs(deepData);
+            if (imageRefs.length > 0) {
+                logger.info(`     Found ${imageRefs.length} image(s) in frame - fetching URLs...`);
+                const imageUrls = await this.fetchImageUrls();
+                this.replaceImageRefs(deepData, imageUrls);
+                logger.info(`     ✅ Replaced imageRefs with actual URLs`);
+            }
 
             // Build available component context
             const installedPrimitives = Object.values(this.registry.components)
@@ -410,9 +425,12 @@ RETURN VALID JSON ONLY (no markdown, no explanation):
                       .join('\n')
                 : '';
 
-            const routePath = `/${frameName.toLowerCase().replace(/\s+/g, '-')}`;
+            // Generate different prompts based on frame type
+            let prompt: string;
 
-            const prompt = `Build the COMPLETE React page for the Figma frame "${frameName}".
+            if (frameType === 'LAYOUT_COMPONENT') {
+                // Layout components (Header, Footer, Nav) - build as reusable components
+                prompt = `Build a REUSABLE React component for the "${frameName}" layout element.
 
 AVAILABLE SHADCN PRIMITIVES (already installed — use freely):
 ${installedPrimitives || 'button, input, card, badge, label, separator'}
@@ -426,7 +444,80 @@ FIGMA DESIGN DATA (complete node hierarchy with styles):
 ${JSON.stringify(deepData, null, 2)}
 
 INSTRUCTIONS:
-1. Analyze the Figma design data above — understand layout, colors, typography, components
+1. Analyze the Figma design data above — understand layout, colors, typography, images
+2. Create ONLY: src/components/${frameName}.tsx (a reusable component, NOT a page)
+3. This is a layout component (${frameName}) that will be imported by pages
+4. Make it accept any necessary props for flexibility (e.g., navigation links, user data)
+5. Match the Figma design faithfully:
+   - Layout: use flexbox (flex, flex-col, gap-*) matching the Figma layout modes
+   - Colors: extract hex values from fills in globalVars.styles
+   - Spacing: use Tailwind classes matching the layout dimensions/padding/gaps
+   - Typography: match font sizes, weights, and colors
+   - Images: use the imageUrl field from IMAGE fills in the Figma data (these are the actual design images)
+6. Make it fully RESPONSIVE (sm:, md:, lg: breakpoints)
+7. All buttons/links need hover/focus states (transition-colors, hover:bg-*)
+8. Use lucide-react icons where appropriate
+9. Export as default
+
+CRITICAL RULES:
+- This is a COMPONENT, not a page - do NOT create a route for it
+- Make it reusable and flexible with props
+- Write the file using write_file tool, then call finish_task`;
+
+            } else if (frameType === 'SECTION') {
+                // Sections - build as components within a page
+                prompt = `Build a React component for the "${frameName}" section.
+
+AVAILABLE SHADCN PRIMITIVES (already installed — use freely):
+${installedPrimitives || 'button, input, card, badge, label, separator'}
+
+ALREADY BUILT COMPONENTS (import and reuse — do NOT rebuild):
+${builtComponents || '(none yet)'}
+
+${sharedComponentContext}
+
+FIGMA DESIGN DATA (complete node hierarchy with styles):
+${JSON.stringify(deepData, null, 2)}
+
+INSTRUCTIONS:
+1. Analyze the Figma design data above — understand layout, colors, typography, images
+2. Create ONLY: src/components/${frameName}.tsx (a section component)
+3. This is a SECTION of a larger page - it will be composed into a parent page component
+4. Match the Figma design faithfully:
+   - Layout: use flexbox (flex, flex-col, gap-*) matching the Figma layout modes
+   - Colors: extract hex values from fills in globalVars.styles
+   - Spacing: use Tailwind classes matching the layout dimensions/padding/gaps
+   - Typography: match font sizes, weights, and colors
+   - Images: use the imageUrl field from IMAGE fills in the Figma data (these are the actual design images)
+5. Make it fully RESPONSIVE (sm:, md:, lg: breakpoints)
+6. All buttons/links need hover/focus states (transition-colors, hover:bg-*)
+7. Use lucide-react icons where appropriate
+8. Export as default
+
+CRITICAL RULES:
+- This is a SECTION component, not a page - do NOT create a route for it
+- It will be imported and used by a parent page component
+- Write the file using write_file tool, then call finish_task`;
+
+            } else {
+                // PAGE - full page with route
+                const routePath = `/${frameName.toLowerCase().replace(/\s+/g, '-')}`;
+
+                prompt = `Build the COMPLETE React page for the Figma frame "${frameName}".
+
+AVAILABLE SHADCN PRIMITIVES (already installed — use freely):
+${installedPrimitives || 'button, input, card, badge, label, separator'}
+
+ALREADY BUILT COMPONENTS (import and reuse — do NOT rebuild):
+${builtComponents || '(none yet)'}
+
+${sharedComponentContext}
+
+FIGMA DESIGN DATA (complete node hierarchy with styles):
+${JSON.stringify(deepData, null, 2)}
+
+INSTRUCTIONS:
+1. Analyze the Figma design data above — understand layout, colors, typography, components, images
 2. Decide what files to create:
    - ALWAYS create: src/pages/${frameName}.tsx (the main page)
    - OPTIONALLY create: src/components/[ComponentName].tsx for any reusable sections you identify
@@ -436,18 +527,19 @@ INSTRUCTIONS:
    - Colors: extract hex values from fills in globalVars.styles
    - Spacing: use Tailwind classes matching the layout dimensions/padding/gaps
    - Typography: match font sizes, weights, and colors
+   - Images: use the imageUrl field from IMAGE fills in the Figma data (these are the actual design images from Figma)
 4. Make it fully RESPONSIVE (sm:, md:, lg: breakpoints)
 5. All buttons/links need hover/focus states (transition-colors, hover:bg-*)
-6. Use Unsplash URLs for placeholder images: https://images.unsplash.com/photo-[id]?w=800&auto=format
-7. Import ALL components you create in the page file
-8. Use export default for the page component
-9. Write each file using write_file tool, then call finish_task
+6. Import ALL components you create in the page file
+7. Use export default for the page component
+8. Write each file using write_file tool, then call finish_task
 
 CRITICAL RULES:
 - The page must render ALL visible sections (header, hero, content, footer etc.)
 - Import every component you create
 - Page route will be: ${routePath}
 - Use lucide-react icons where appropriate`;
+            }
 
             await this.agent.run(prompt, {
                 fileKey: this.fileKey,
@@ -458,39 +550,59 @@ CRITICAL RULES:
                 recursionLimit: 50
             });
 
-            // Register the page and its route
-            this.registry.pages[frameId] = {
-                id: frameId,
-                name: frameName,
-                filePath: `src/pages/${frameName}.tsx`,
-                route: routePath,
-                componentsUsed: [],
-                flow: flow.id
-            };
+            // Register based on frame type
+            if (frameType === 'PAGE') {
+                // Register as page with route
+                const routePath = `/${frameName.toLowerCase().replace(/\s+/g, '-')}`;
 
-            // Register any component files the agent created
-            await this.scanAndRegisterNewComponents();
+                this.registry.pages[frameId] = {
+                    id: frameId,
+                    name: frameName,
+                    filePath: `src/pages/${frameName}.tsx`,
+                    route: routePath,
+                    componentsUsed: [],
+                    flow: flow.id
+                };
 
-            if (!this.registry.routes.find(r => r.path === routePath)) {
-                this.registry.routes.push({
-                    path: routePath,
-                    componentId: frameId,
-                    flow: flow.id,
-                    status: "ACTIVE"
-                });
+                if (!this.registry.routes.find(r => r.path === routePath)) {
+                    this.registry.routes.push({
+                        path: routePath,
+                        componentId: frameId,
+                        flow: flow.id,
+                        status: "ACTIVE"
+                    });
+                }
+            } else {
+                // Register as component (LAYOUT_COMPONENT or SECTION)
+                const componentId = `frame:${frameId}`;
+                const componentPath = `src/components/${frameName}.tsx`;
+
+                this.registry.components[componentId] = {
+                    id: componentId,
+                    name: frameName,
+                    filePath: componentPath,
+                    type: 'COMPONENT'
+                };
+
+                logger.info(`     Registered as ${frameType}: ${componentPath}`);
             }
+
+            // Register any additional component files the agent created
+            await this.scanAndRegisterNewComponents();
 
             this.registry.completedFrames.push(frameId);
             this.registry.inProgress = { flow: null, frame: null };
             await this.saveRegistry();
-            logger.success(`  ✅ Frame "${frameName}" built`);
+
+            const typeLabel = frameType === 'PAGE' ? 'Page' : frameType === 'LAYOUT_COMPONENT' ? 'Layout Component' : 'Section';
+            logger.success(`  ✅ ${typeLabel} "${frameName}" built`);
 
         } catch (error) {
             logger.error(`Failed to build frame ${frameName}`, error);
 
             if (retryCount < maxRetries) {
                 logger.info(`     🔄 Retrying frame ${frameName}...`);
-                return await this.buildFrameInOneShot(flow, frameName, frameId, sharedComponents, retryCount + 1);
+                return await this.buildFrameInOneShot(flow, frameName, frameId, frameType, sharedComponents, retryCount + 1);
             }
 
             if (!this.registry.failedFrames.includes(frameId)) {
@@ -625,7 +737,7 @@ CRITICAL RULES:
         const imports = pages
             .map(p => {
                 const componentName = p.name.replace(/[^a-zA-Z0-9]/g, '');
-                return `import ${componentName} from './pages/${p.name}';`;
+                return `import ${componentName} from './pages/${componentName}';`;
             })
             .join('\n');
 
@@ -636,8 +748,14 @@ CRITICAL RULES:
             })
             .join('\n');
 
-        const firstPage = pages[0];
-        const defaultComponent = firstPage.name.replace(/[^a-zA-Z0-9]/g, '');
+        // Smart root route selection: prefer Home, Landing, Index, Main
+        const rootPagePatterns = /^(home|landing|index|main|product[- ]?detail)$/i;
+        const rootPage = pages.find(p => rootPagePatterns.test(p.name)) || pages[0];
+        const defaultComponent = rootPage.name.replace(/[^a-zA-Z0-9]/g, '');
+
+        if (rootPage !== pages[0]) {
+            logger.info(`   Selected "${rootPage.name}" as root route (matched pattern)`);
+        }
 
         const appContent = `import React from "react";
 import { Routes, Route } from "react-router-dom";
@@ -703,6 +821,75 @@ export default App;
 
         frameMemoryCache.set(cacheKey, { data: simplified, timestamp: Date.now() });
         return simplified;
+    }
+
+    /**
+     * Recursively extract all imageRef values from frame data
+     */
+    private extractImageRefs(obj: any, refs: string[] = []): string[] {
+        if (!obj || typeof obj !== 'object') return refs;
+
+        if (obj.imageRef && typeof obj.imageRef === 'string') {
+            if (!refs.includes(obj.imageRef)) {
+                refs.push(obj.imageRef);
+            }
+        }
+
+        if (Array.isArray(obj)) {
+            for (const item of obj) {
+                this.extractImageRefs(item, refs);
+            }
+        } else {
+            for (const key in obj) {
+                this.extractImageRefs(obj[key], refs);
+            }
+        }
+
+        return refs;
+    }
+
+    /**
+     * Fetch image URLs from Figma API for all imageRefs in this file
+     */
+    private async fetchImageUrls(): Promise<Record<string, string>> {
+        try {
+            const response = await fetch(`${FIGMA_API_BASE}/files/${this.fileKey}/images`, {
+                headers: this.figmaAuthHeader
+            });
+
+            if (!response.ok) {
+                logger.warn(`Failed to fetch image URLs: ${response.statusText}`);
+                return {};
+            }
+
+            const data = await response.json();
+            return data.meta?.images || {};
+        } catch (error) {
+            logger.warn(`Error fetching image URLs: ${error}`);
+            return {};
+        }
+    }
+
+    /**
+     * Recursively replace imageRef hashes with actual URLs
+     */
+    private replaceImageRefs(obj: any, urlMap: Record<string, string>): void {
+        if (!obj || typeof obj !== 'object') return;
+
+        if (obj.imageRef && typeof obj.imageRef === 'string' && urlMap[obj.imageRef]) {
+            obj.imageUrl = urlMap[obj.imageRef];
+            // Keep imageRef for reference but add imageUrl
+        }
+
+        if (Array.isArray(obj)) {
+            for (const item of obj) {
+                this.replaceImageRefs(item, urlMap);
+            }
+        } else {
+            for (const key in obj) {
+                this.replaceImageRefs(obj[key], urlMap);
+            }
+        }
     }
 
     public getOutputDir(): string {

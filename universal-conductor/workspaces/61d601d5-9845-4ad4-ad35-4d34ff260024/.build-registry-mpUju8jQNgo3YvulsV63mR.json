@@ -1,0 +1,240 @@
+{
+  "completedFlows": [
+    "foundation_setup",
+    "global_plan",
+    "store_listing"
+  ],
+  "completedFrames": [
+    "253:1721"
+  ],
+  "failedFrames": [],
+  "inProgress": {
+    "flow": null,
+    "frame": null
+  },
+  "components": {
+    "primitive:accordion": {
+      "id": "primitive:accordion",
+      "name": "Accordion",
+      "filePath": "src/components/ui/accordion.tsx",
+      "type": "PRIMITIVE"
+    },
+    "primitive:alert": {
+      "id": "primitive:alert",
+      "name": "Alert",
+      "filePath": "src/components/ui/alert.tsx",
+      "type": "PRIMITIVE"
+    },
+    "primitive:avatar": {
+      "id": "primitive:avatar",
+      "name": "Avatar",
+      "filePath": "src/components/ui/avatar.tsx",
+      "type": "PRIMITIVE"
+    },
+    "primitive:badge": {
+      "id": "primitive:badge",
+      "name": "Badge",
+      "filePath": "src/components/ui/badge.tsx",
+      "type": "PRIMITIVE"
+    },
+    "primitive:button": {
+      "id": "primitive:button",
+      "name": "Button",
+      "filePath": "src/components/ui/button.tsx",
+      "type": "PRIMITIVE"
+    },
+    "primitive:card": {
+      "id": "primitive:card",
+      "name": "Card",
+      "filePath": "src/components/ui/card.tsx",
+      "type": "PRIMITIVE"
+    },
+    "primitive:checkbox": {
+      "id": "primitive:checkbox",
+      "name": "Checkbox",
+      "filePath": "src/components/ui/checkbox.tsx",
+      "type": "PRIMITIVE"
+    },
+    "primitive:dialog": {
+      "id": "primitive:dialog",
+      "name": "Dialog",
+      "filePath": "src/components/ui/dialog.tsx",
+      "type": "PRIMITIVE"
+    },
+    "primitive:dropdown-menu": {
+      "id": "primitive:dropdown-menu",
+      "name": "Dropdown-menu",
+      "filePath": "src/components/ui/dropdown-menu.tsx",
+      "type": "PRIMITIVE"
+    },
+    "primitive:form": {
+      "id": "primitive:form",
+      "name": "Form",
+      "filePath": "src/components/ui/form.tsx",
+      "type": "PRIMITIVE"
+    },
+    "primitive:input": {
+      "id": "primitive:input",
+      "name": "Input",
+      "filePath": "src/components/ui/input.tsx",
+      "type": "PRIMITIVE"
+    },
+    "primitive:label": {
+      "id": "primitive:label",
+      "name": "Label",
+      "filePath": "src/components/ui/label.tsx",
+      "type": "PRIMITIVE"
+    },
+    "primitive:progress": {
+      "id": "primitive:progress",
+      "name": "Progress",
+      "filePath": "src/components/ui/progress.tsx",
+      "type": "PRIMITIVE"
+    },
+    "primitive:select": {
+      "id": "primitive:select",
+      "name": "Select",
+      "filePath": "src/components/ui/select.tsx",
+      "type": "PRIMITIVE"
+    },
+    "primitive:separator": {
+      "id": "primitive:separator",
+      "name": "Separator",
+      "filePath": "src/components/ui/separator.tsx",
+      "type": "PRIMITIVE"
+    },
+    "primitive:sheet": {
+      "id": "primitive:sheet",
+      "name": "Sheet",
+      "filePath": "src/components/ui/sheet.tsx",
+      "type": "PRIMITIVE"
+    },
+    "primitive:skeleton": {
+      "id": "primitive:skeleton",
+      "name": "Skeleton",
+      "filePath": "src/components/ui/skeleton.tsx",
+      "type": "PRIMITIVE"
+    },
+    "primitive:switch": {
+      "id": "primitive:switch",
+      "name": "Switch",
+      "filePath": "src/components/ui/switch.tsx",
+      "type": "PRIMITIVE"
+    },
+    "primitive:tabs": {
+      "id": "primitive:tabs",
+      "name": "Tabs",
+      "filePath": "src/components/ui/tabs.tsx",
+      "type": "PRIMITIVE"
+    },
+    "primitive:textarea": {
+      "id": "primitive:textarea",
+      "name": "Textarea",
+      "filePath": "src/components/ui/textarea.tsx",
+      "type": "PRIMITIVE"
+    },
+    "primitive:toast": {
+      "id": "primitive:toast",
+      "name": "Toast",
+      "filePath": "src/components/ui/toast.tsx",
+      "type": "PRIMITIVE"
+    },
+    "primitive:toaster": {
+      "id": "primitive:toaster",
+      "name": "Toaster",
+      "filePath": "src/components/ui/toaster.tsx",
+      "type": "PRIMITIVE"
+    },
+    "_global_plan_cache": {
+      "id": "_global_plan_cache",
+      "name": "_plan",
+      "filePath": "",
+      "type": "EXPLICIT",
+      "description": "{\"requiredPrimitives\":[\"breadcrumb\",\"aspect-ratio\",\"slider\",\"tooltip\",\"scroll-area\",\"pagination\",\"navigation-menu\"],\"sharedComponents\":[{\"name\":\"Header\",\"description\":\"Main navigation bar containing logo, global search, and user account/cart actions.\",\"usedInFrames\":[\"Frame 25\"]},{\"name\":\"Footer\",\"description\":\"Site-wide footer with links, newsletter signup, and legal information.\",\"usedInFrames\":[\"Frame 25\"]},{\"name\":\"ProductCard\",\"description\":\"Reusable card for displaying product image, title, price, rating, and 'Add to Cart' button.\",\"usedInFrames\":[\"Frame 25\"]},{\"name\":\"FilterSidebar\",\"description\":\"Collapsible or fixed sidebar containing category filters, price sliders, and attribute checkboxes.\",\"usedInFrames\":[\"Frame 25\"]},{\"name\":\"SearchBar\",\"description\":\"Input field with search icon and optional category dropdown for finding products.\",\"usedInFrames\":[\"Frame 25\"]}]}"
+    },
+    "primitive:breadcrumb": {
+      "id": "primitive:breadcrumb",
+      "name": "breadcrumb",
+      "filePath": "src/components/ui/breadcrumb.tsx",
+      "type": "PRIMITIVE"
+    },
+    "primitive:aspect-ratio": {
+      "id": "primitive:aspect-ratio",
+      "name": "aspect-ratio",
+      "filePath": "src/components/ui/aspect-ratio.tsx",
+      "type": "PRIMITIVE"
+    },
+    "primitive:slider": {
+      "id": "primitive:slider",
+      "name": "slider",
+      "filePath": "src/components/ui/slider.tsx",
+      "type": "PRIMITIVE"
+    },
+    "primitive:tooltip": {
+      "id": "primitive:tooltip",
+      "name": "tooltip",
+      "filePath": "src/components/ui/tooltip.tsx",
+      "type": "PRIMITIVE"
+    },
+    "primitive:scroll-area": {
+      "id": "primitive:scroll-area",
+      "name": "scroll-area",
+      "filePath": "src/components/ui/scroll-area.tsx",
+      "type": "PRIMITIVE"
+    },
+    "primitive:pagination": {
+      "id": "primitive:pagination",
+      "name": "pagination",
+      "filePath": "src/components/ui/pagination.tsx",
+      "type": "PRIMITIVE"
+    },
+    "primitive:navigation-menu": {
+      "id": "primitive:navigation-menu",
+      "name": "navigation-menu",
+      "filePath": "src/components/ui/navigation-menu.tsx",
+      "type": "PRIMITIVE"
+    },
+    "component:filtersidebar": {
+      "id": "component:filtersidebar",
+      "name": "FilterSidebar",
+      "filePath": "src/components/FilterSidebar.tsx",
+      "type": "COMPONENT"
+    },
+    "component:productcard": {
+      "id": "component:productcard",
+      "name": "ProductCard",
+      "filePath": "src/components/ProductCard.tsx",
+      "type": "COMPONENT"
+    },
+    "component:searchbar": {
+      "id": "component:searchbar",
+      "name": "SearchBar",
+      "filePath": "src/components/SearchBar.tsx",
+      "type": "COMPONENT"
+    },
+    "component:storecard": {
+      "id": "component:storecard",
+      "name": "StoreCard",
+      "filePath": "src/components/StoreCard.tsx",
+      "type": "COMPONENT"
+    }
+  },
+  "pages": {
+    "253:1721": {
+      "id": "253:1721",
+      "name": "Frame 25",
+      "filePath": "src/pages/Frame 25.tsx",
+      "route": "/frame-25",
+      "componentsUsed": [],
+      "flow": "store_listing"
+    }
+  },
+  "routes": [
+    {
+      "path": "/frame-25",
+      "componentId": "253:1721",
+      "flow": "store_listing",
+      "status": "ACTIVE"
+    }
+  ]
+}

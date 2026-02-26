@@ -228,6 +228,8 @@ const ProjectDetails: React.FC = () => {
   const containerRef = useRef<HTMLDivElement>(null);
   // Ref so the auto-send fires only once on mount
   const autoSentRef = useRef(false);
+  // Store ALL build steps (not sliced) for database persistence
+  const allStepsRef = useRef<BuildStep[]>([]);
 
   // ── Derived ──
   const hasCode = fileTree.length > 0;
@@ -412,6 +414,9 @@ const ProjectDetails: React.FC = () => {
                 ? rawActions.map((fa: any) => ({ ...fa, status: 'done' as const }))
                 : filesCreated.map((p: string) => ({ path: p.replace(/^\//, ''), status: 'done' as const }));
 
+              // Restore detailed build steps from database (if available)
+              const buildSteps = gen.build_steps ? gen.build_steps.map((s: any) => ({ ...s, status: 'completed' as const })) : undefined;
+
               genMsgs.push({
                 id: `gen-restored-${gen.id}`,
                 role: 'assistant',
@@ -423,7 +428,7 @@ const ProjectDetails: React.FC = () => {
                 durationMs: gen.duration_ms ?? 0,
                 isComplete: gen.status === 'complete',
                 progress: gen.status === 'complete' ? 100 : (gen.status === 'generating' ? 50 : 0),
-                steps: gen.status !== 'complete' ? [{ id: 'partial', label: 'Generation was interrupted', status: 'completed' as const }] : undefined
+                steps: buildSteps ?? (gen.status !== 'complete' ? [{ id: 'partial', label: 'Generation was interrupted', status: 'completed' as const }] : undefined)
               });
             }
 
@@ -434,7 +439,8 @@ const ProjectDetails: React.FC = () => {
             if (allItems.length > 0) {
               setMessages(allItems);
             } else {
-              setMessages([welcomeMsg]);
+              // Don't overwrite messages if they already exist (prevents race condition with auto-send)
+              setMessages(prev => prev.length > 0 ? prev : [welcomeMsg]);
             }
             setIsPageLoading(false);
             return;
@@ -584,13 +590,16 @@ const ProjectDetails: React.FC = () => {
                 if (!isGenerationSignal) return m; // stay as dots for chat/routing noise
                 // Open terminal only now that we know it's a real generation
                 setIsTerminalOpen(true);
+                const firstStep = { id: `s-${++stepCounterRef.current}`, label: msg, status: 'loading' as const };
+                // Initialize complete steps ref (for database persistence)
+                allStepsRef.current = [{ ...firstStep, status: 'completed' as const }];
                 return {
                   ...m,
                   type: 'generation' as const,
                   isStreaming: false,
                   isLoading: false,
                   progress: 4,
-                  steps: [{ id: `s-${++stepCounterRef.current}`, label: msg, status: 'loading' as const }],
+                  steps: [firstStep],
                   isComplete: false
                 };
               }
@@ -600,10 +609,13 @@ const ProjectDetails: React.FC = () => {
                 const steps = (m.steps ?? []).map(s =>
                   s.status === 'loading' ? { ...s, status: 'completed' as const } : s
                 );
+                const newStep = { id: `s-${++stepCounterRef.current}`, label: msg, status: 'loading' as const };
                 const newSteps: BuildStep[] = [
                   ...steps,
-                  { id: `s-${++stepCounterRef.current}`, label: msg, status: 'loading' as const }
+                  newStep
                 ].slice(-6);
+                // Also append to complete steps ref (for database persistence)
+                allStepsRef.current.push({ ...newStep, status: 'completed' as const });
                 return { ...m, progress: Math.min((m.progress ?? 0) + 4, 90), steps: newSteps };
               }
 
@@ -801,6 +813,9 @@ const ProjectDetails: React.FC = () => {
                   estimatedTime: planMsg.plan.estimatedTime
                 } : null;
 
+                // Finalize all steps to 'completed' status
+                const completedSteps = allStepsRef.current.map(s => ({ ...s, status: 'completed' as const }));
+
                 fetch(`${API_URL}/api/projects/${id}/generations`, {
                   method: 'POST',
                   headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
@@ -812,7 +827,8 @@ const ProjectDetails: React.FC = () => {
                     sandpack_files: sp ?? null,
                     duration_ms: duration,
                     plan_data: planData,
-                    file_actions: finalActions
+                    file_actions: finalActions,
+                    build_steps: completedSteps
                   })
                 }).catch(console.error);
 

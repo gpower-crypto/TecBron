@@ -28,6 +28,15 @@ export interface Flow {
     provides: string[];     // What capabilities this flow provides
 }
 
+export type FrameType = 'PAGE' | 'LAYOUT_COMPONENT' | 'SECTION';
+
+export interface FrameClassification {
+    frameId: string;
+    frameName: string;
+    type: FrameType;
+    parentFrameId?: string; // For SECTIONs, reference to parent PAGE
+}
+
 export interface InternalPlan {
     flows: Flow[];
     buildOrder: string[];   // Flow IDs in execution order
@@ -36,6 +45,7 @@ export interface InternalPlan {
         id: string;
         usedInFrames: number;
     }>;
+    frameClassifications: FrameClassification[];
 }
 
 export class FlowMapper {
@@ -111,6 +121,10 @@ export class FlowMapper {
             ? this.filterSkeletonToFrames(skeleton, selectedSet)
             : skeleton;
 
+        // Pre-classify frames based on structure (will be refined by LLM)
+        const structuralClassifications = this.classifyFrames(filteredSkeleton);
+        logger.info(`Pre-classified ${structuralClassifications.length} frames (structural analysis)`);
+
         // Detect component reuse (use filtered skeleton)
         const components = this.detectComponents(filteredSkeleton);
         logger.info(`Detected ${components.length} reusable components`);
@@ -157,18 +171,76 @@ export class FlowMapper {
 
         const response = result.response.text();
 
+        // Log token usage with cache metadata
+        logger.info(`DEBUG: usageMetadata exists? ${!!result.response.usageMetadata}`);
+        if (result.response.usageMetadata) {
+            logger.info(`DEBUG: usageMetadata = ${JSON.stringify(result.response.usageMetadata)}`);
+            const usage = result.response.usageMetadata;
+            logger.tokens({
+                inputTokens: usage.promptTokenCount || 0,
+                outputTokens: usage.candidatesTokenCount || 0,
+                totalTokens: usage.totalTokenCount || 0,
+                cachedTokens: usage.cachedContentTokenCount || 0,
+                model: 'gemini-2.5-pro',
+                operation: 'flow-mapping',
+                timestamp: new Date()
+            });
+        } else {
+            logger.warn('usageMetadata not found in response - token tracking unavailable');
+        }
+
         // Parse JSON response
-        const flows = this.parseFlowResponse(response);
-        logger.success(`Mapped ${flows.length} flows`);
+        const { flows, llmClassifications } = this.parseFlowResponse(response);
+
+        // Validate: Filter out flows that reference frames not in our input
+        const validFrameIds = new Set(frames.map(f => f.id));
+        const validFlows = flows.filter(flow => {
+            // Keep only frame IDs that exist in our input
+            const validFrameIdsForFlow = flow.frameIds.filter(id => validFrameIds.has(id));
+            if (validFrameIdsForFlow.length === 0) {
+                logger.warn(`⚠️  Flow "${flow.name}" references no valid frames - skipping`);
+                return false;
+            }
+            if (validFrameIdsForFlow.length !== flow.frameIds.length) {
+                logger.warn(`⚠️  Flow "${flow.name}" had ${flow.frameIds.length - validFrameIdsForFlow.length} invalid frame IDs - filtered`);
+                flow.frameIds = validFrameIdsForFlow;
+                flow.frames = flow.frames.filter((_, i) => validFrameIds.has(flow.frameIds[i]));
+            }
+            return true;
+        });
+
+        // Filter classifications to only include frames from our input
+        const validClassifications = llmClassifications.filter(c => {
+            const isValid = validFrameIds.has(c.frameId);
+            if (!isValid) {
+                logger.warn(`⚠️  LLM classified frame "${c.frameName}" (${c.frameId}) which wasn't in input - ignoring`);
+            }
+            return isValid;
+        });
+
+        logger.success(`Mapped ${validFlows.length} flows (${flows.length - validFlows.length} invalid flows filtered)`);
+
+        // Merge LLM classifications with structural ones
+        // LLM classifications override structural ones for top-level frames
+        const frameClassifications = this.mergeClassifications(structuralClassifications, validClassifications);
+        logger.info(`Classified ${frameClassifications.length} frames (LLM-refined):`);
+        const classificationSummary = frameClassifications.reduce((acc, fc) => {
+            acc[fc.type] = (acc[fc.type] || 0) + 1;
+            return acc;
+        }, {} as Record<FrameType, number>);
+        logger.info(`  - ${classificationSummary.PAGE || 0} PAGE(s)`);
+        logger.info(`  - ${classificationSummary.LAYOUT_COMPONENT || 0} LAYOUT_COMPONENT(s)`);
+        logger.info(`  - ${classificationSummary.SECTION || 0} SECTION(s)`);
 
         // Determine build order
-        const buildOrder = this.determineBuildOrder(flows);
+        const buildOrder = this.determineBuildOrder(validFlows);
         logger.info(`Build order: ${buildOrder.join(" → ")}`);
 
         const internalPlan: InternalPlan = {
-            flows,
+            flows: validFlows,
             buildOrder,
-            explicitComponents: components
+            explicitComponents: components,
+            frameClassifications
         };
 
         // Save internal plan
@@ -197,6 +269,92 @@ export class FlowMapper {
         }
 
         return frames;
+    }
+
+    /**
+     * Merge LLM classifications with structural ones
+     * LLM classifications override for top-level frames, structural rules handle nested frames
+     */
+    private mergeClassifications(
+        structural: FrameClassification[],
+        llmClassifications: FrameClassification[]
+    ): FrameClassification[] {
+        const llmMap = new Map(llmClassifications.map(c => [c.frameId, c]));
+
+        return structural.map(structuralClass => {
+            // For SECTIONs (nested frames), always use structural classification
+            if (structuralClass.type === 'SECTION') {
+                return structuralClass;
+            }
+
+            // For top-level frames, prefer LLM classification if available
+            const llmClass = llmMap.get(structuralClass.frameId);
+            if (llmClass) {
+                return llmClass;
+            }
+
+            // Fallback to structural classification
+            return structuralClass;
+        });
+    }
+
+    /**
+     * Classify frames based on Figma hierarchy
+     *
+     * Rules:
+     * 1. Top-level frames with nested FRAME children = PAGE (parent), children = SECTION
+     * 2. Top-level frames matching layout patterns = LAYOUT_COMPONENT
+     * 3. Top-level frames without nested FRAMEs = PAGE
+     */
+    private classifyFrames(skeleton: SkeletonData): FrameClassification[] {
+        const classifications: FrameClassification[] = [];
+        const layoutPatterns = /^(header|footer|nav|navigation|sidebar|menu)$/i;
+
+        for (const page of skeleton.nodes) {
+            if (!page.children) continue;
+
+            for (const frame of page.children) {
+                if (frame.type !== "FRAME") continue;
+
+                // Check if this frame has nested FRAME children
+                const nestedFrames = frame.children?.filter(child => child.type === "FRAME") || [];
+
+                if (nestedFrames.length > 0) {
+                    // Parent frame is a PAGE
+                    classifications.push({
+                        frameId: frame.id,
+                        frameName: frame.name,
+                        type: 'PAGE'
+                    });
+
+                    // Nested frames are SECTIONs
+                    for (const nestedFrame of nestedFrames) {
+                        classifications.push({
+                            frameId: nestedFrame.id,
+                            frameName: nestedFrame.name,
+                            type: 'SECTION',
+                            parentFrameId: frame.id
+                        });
+                    }
+                } else if (layoutPatterns.test(frame.name)) {
+                    // Layout component (header, footer, nav, etc.)
+                    classifications.push({
+                        frameId: frame.id,
+                        frameName: frame.name,
+                        type: 'LAYOUT_COMPONENT'
+                    });
+                } else {
+                    // Regular page without nested frames
+                    classifications.push({
+                        frameId: frame.id,
+                        frameName: frame.name,
+                        type: 'PAGE'
+                    });
+                }
+            }
+        }
+
+        return classifications;
     }
 
     /**
@@ -292,7 +450,7 @@ TASK:
 Map these frames into logical "User Flows" for development.
 - Group related frames (e.g. Login + Signup -> "Auth Flow")
 - Determine dependencies (e.g. "Checkout" depends on "Cart" and "Auth")
-- Set build priority (Foundation first, then core features)
+- Set build priority based on dependencies (independent frames first, dependent frames later)
 - IGNORE frames marked as skipped in requirements: ${JSON.stringify(userRequirements.framesToSkip || [])}
 
 OUTPUT FORMAT (strict JSON):
@@ -307,27 +465,52 @@ OUTPUT FORMAT (strict JSON):
       "dependencies": [],
       "provides": ["user session", "authentication state"]
     }
+  ],
+  "frameClassifications": [
+    {
+      "frameId": "6:1",
+      "frameName": "Login",
+      "type": "PAGE"
+    },
+    {
+      "frameId": "6:100",
+      "frameName": "Main Header",
+      "type": "LAYOUT_COMPONENT"
+    }
   ]
 }
 
-RULES:
+CLASSIFICATION RULES:
+Classify each top-level frame as:
+- "PAGE": Main content pages - standalone pages with full layouts
+- "LAYOUT_COMPONENT": Reusable layout elements that appear across multiple pages
+
+CRITICAL RULES:
+- ONLY use frames from the "FIGMA ARCHITECTURE" section above - DO NOT invent or assume additional frames
+- ONLY classify frames that are explicitly listed in the frames array
 - Keep flow IDs short and descriptive
 - List what each flow "provides" for other flows
-- Ensure every visible frame is assigned to a Flow
+- Assign each provided frame to exactly one Flow
 - Respect the User Intent in your grouping logic`;
     }
 
     /**
      * Parse LLM response
      */
-    private parseFlowResponse(response: string): Flow[] {
+    private parseFlowResponse(response: string): {
+        flows: Flow[];
+        llmClassifications: FrameClassification[]
+    } {
         // Extract JSON from markdown code blocks if present
         const jsonMatch = response.match(/```json\n([\s\S]*?)\n```/);
         const jsonStr = jsonMatch ? jsonMatch[1] : response;
 
         try {
             const parsed = JSON.parse(jsonStr);
-            return parsed.flows || [];
+            return {
+                flows: parsed.flows || [],
+                llmClassifications: parsed.frameClassifications || []
+            };
         } catch (error) {
             logger.error("Failed to parse flow response");
             console.error("Response:", response);

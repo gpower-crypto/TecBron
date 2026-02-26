@@ -1,58 +1,70 @@
 {
   "flows": [
     {
-      "id": "foundation",
-      "name": "Foundation & Core Layout",
+      "id": "static_pages",
+      "name": "Static Content Pages",
       "frames": [
-        "Header",
-        "Footer"
+        "About"
       ],
       "frameIds": [
-        "10:3273",
-        "10:3343"
-      ],
-      "buildPriority": 1,
-      "dependencies": [],
-      "provides": [
-        "Project Setup (React, Vite, TS)",
-        "Design System Integration (Tailwind, shadcn/ui)",
-        "Reusable UI Shell",
-        "Global Navigation",
-        "Site Footer"
-      ]
-    },
-    {
-      "id": "product_detail",
-      "name": "Product Detail Page",
-      "frames": [
-        "Product Detail",
-        "Section 01",
-        "Section 02",
-        "Section 03",
-        "Section 04"
-      ],
-      "frameIds": [
-        "10:3394",
-        "10:2939",
-        "10:3083",
-        "10:3249",
-        "10:3272"
+        "6:726"
       ],
       "buildPriority": 2,
       "dependencies": [
-        "foundation"
+        "layout"
       ],
       "provides": [
-        "Product Information Display",
-        "Image Gallery View",
-        "Product Variant Selection (Size, Color)",
-        "Add to Cart Functionality"
+        "Brand information",
+        "Company story"
       ]
     }
   ],
   "buildOrder": [
-    "foundation",
-    "product_detail"
+    "layout",
+    "static_pages"
   ],
-  "explicitComponents": []
+  "explicitComponents": [],
+  "frameClassifications": [
+    {
+      "frameId": "6:726",
+      "frameName": "About",
+      "type": "PAGE"
+    },
+    {
+      "frameId": "6:635",
+      "frameName": "Section 01",
+      "type": "SECTION",
+      "parentFrameId": "6:726"
+    },
+    {
+      "frameId": "6:638",
+      "frameName": "Section 02",
+      "type": "SECTION",
+      "parentFrameId": "6:726"
+    },
+    {
+      "frameId": "6:645",
+      "frameName": "Section 03",
+      "type": "SECTION",
+      "parentFrameId": "6:726"
+    },
+    {
+      "frameId": "6:648",
+      "frameName": "Section 04",
+      "type": "SECTION",
+      "parentFrameId": "6:726"
+    },
+    {
+      "frameId": "6:656",
+      "frameName": "Section 05",
+      "type": "SECTION",
+      "parentFrameId": "6:726"
+    },
+    {
+      "frameId": "6:674",
+      "frameName": "Section 06",
+      "type": "SECTION",
+      "parentFrameId": "6:726"
+    }
+  ]
 }

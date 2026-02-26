@@ -285,6 +285,24 @@ export class Planner {
     const result = await this.llm.generateContent(prompt);
     const response = result.response.text();
 
+    // Log token usage with cache metadata
+    logger.info(`DEBUG: usageMetadata exists? ${!!result.response.usageMetadata}`);
+    if (result.response.usageMetadata) {
+      logger.info(`DEBUG: usageMetadata = ${JSON.stringify(result.response.usageMetadata)}`);
+      const usage = result.response.usageMetadata;
+      logger.tokens({
+        inputTokens: usage.promptTokenCount || 0,
+        outputTokens: usage.candidatesTokenCount || 0,
+        totalTokens: usage.totalTokenCount || 0,
+        cachedTokens: usage.cachedContentTokenCount || 0,
+        model: 'gemini-2.5-pro',
+        operation: 'planning',
+        timestamp: new Date()
+      });
+    } else {
+      logger.warn('usageMetadata not found in response - token tracking unavailable');
+    }
+
     // Extract JSON from response (handle markdown code blocks)
     const jsonMatch = response.match(/```json\n([\s\S]*?)\n```/) ||
       response.match(/```\n([\s\S]*?)\n```/);

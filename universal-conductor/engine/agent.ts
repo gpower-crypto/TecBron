@@ -143,6 +143,11 @@ export class EngineAgent {
                 };
 
                 const allMessages: any[] = [];
+                let turnNumber = 0;
+                let cumulativeInputTokens = 0;
+                let cumulativeOutputTokens = 0;
+                let cumulativeTotalTokens = 0;
+                let cachedTokensTotal = 0;
 
                 for await (const chunk of await agentToUse.stream({ messages: inputMessages }, streamConfig)) {
                     if (context.signal?.aborted) {
@@ -158,6 +163,60 @@ export class EngineAgent {
 
                     const latestMessage = chunkMessages[chunkMessages.length - 1];
                     const messageType = latestMessage._getType ? latestMessage._getType() : latestMessage.constructor.name;
+
+                    // Debug: Log message structure to understand where token data is
+                    if (messageType === 'ai') {
+                        console.log('🔍 DEBUG - AI Message keys:', Object.keys(latestMessage));
+                        console.log('🔍 DEBUG - response_metadata:', latestMessage.response_metadata);
+                        console.log('🔍 DEBUG - usage_metadata:', latestMessage.usage_metadata);
+
+                        // Explicit logging to conductor log file for diagnostics
+                        context.logger?.info(`DEBUG: response_metadata exists? ${!!latestMessage.response_metadata}`);
+                        context.logger?.info(`DEBUG: usage_metadata exists? ${!!latestMessage.response_metadata?.usage_metadata}`);
+                        if (latestMessage.response_metadata?.usage_metadata) {
+                            context.logger?.info(`DEBUG: usage_metadata = ${JSON.stringify(latestMessage.response_metadata.usage_metadata)}`);
+                        } else {
+                            context.logger?.warn('usageMetadata not found in LangChain response - token tracking unavailable');
+                        }
+                    }
+
+                    // Check for token usage in this message (per-turn tracking)
+                    if (latestMessage.response_metadata?.usage_metadata && messageType === 'ai') {
+                        turnNumber++;
+                        const usage = latestMessage.response_metadata.usage_metadata;
+                        const inputTokens = usage.prompt_token_count || usage.promptTokenCount || 0;
+                        const outputTokens = usage.candidates_token_count || usage.candidatesTokenCount || 0;
+                        const totalTokens = usage.total_token_count || usage.totalTokenCount || (inputTokens + outputTokens);
+                        const cachedTokens = usage.cached_content_token_count || usage.cachedContentTokenCount || 0;
+
+                        cumulativeInputTokens += inputTokens;
+                        cumulativeOutputTokens += outputTokens;
+                        cumulativeTotalTokens += totalTokens;
+                        cachedTokensTotal += cachedTokens;
+
+                        // Log per-turn token usage
+                        const tokenBreakdown = cachedTokens > 0
+                            ? `${inputTokens.toLocaleString()} in (${cachedTokens.toLocaleString()} cached) / ${outputTokens.toLocaleString()} out`
+                            : `${inputTokens.toLocaleString()} in / ${outputTokens.toLocaleString()} out`;
+                        const turnLog = `🪙 [Turn ${turnNumber}] ${tokenBreakdown} = ${totalTokens.toLocaleString()} total | Cumulative: ${cumulativeTotalTokens.toLocaleString()}`;
+
+                        context.logger?.info(turnLog);
+                        console.log(`\x1b[33m${turnLog}\x1b[0m`);
+
+                        // Also log to token tracker for analytics
+                        if (context.logger) {
+                            context.logger.tokens({
+                                inputTokens,
+                                outputTokens,
+                                totalTokens,
+                                cachedTokens,
+                                model: 'gemini-2.5-flash',
+                                operation: `Turn ${turnNumber}: ${task.substring(0, 30)}`,
+                                timestamp: new Date(),
+                                turn: turnNumber
+                            });
+                        }
+                    }
 
                     // Log based on message type
                     if (messageType === 'ai') {
@@ -192,6 +251,16 @@ export class EngineAgent {
                     }
                 }
 
+                // Log final cumulative summary
+                if (turnNumber > 0 && context.logger) {
+                    const cachingEfficiency = cumulativeInputTokens > 0
+                        ? ((cachedTokensTotal / cumulativeInputTokens) * 100).toFixed(1)
+                        : '0.0';
+                    const summaryLog = `📊 [Summary] ${turnNumber} turns | Total: ${cumulativeTotalTokens.toLocaleString()} tokens (${cumulativeInputTokens.toLocaleString()} in, ${cumulativeOutputTokens.toLocaleString()} out)${cachedTokensTotal > 0 ? ` | Cached: ${cachedTokensTotal.toLocaleString()} (${cachingEfficiency}% of input)` : ''}`;
+                    context.logger.success(summaryLog);
+                    console.log(`\x1b[32m\x1b[1m${summaryLog}\x1b[0m`);
+                }
+
                 const extractContent = (c: any): string => {
                     if (typeof c === 'string') return c.substring(0, 200);
                     if (Array.isArray(c)) {
@@ -222,17 +291,26 @@ export class EngineAgent {
                     throw new Error("Agent returned no messages — model may have returned an empty response");
                 }
 
-                if (lastMessage.response_metadata && lastMessage.response_metadata.usage_metadata) {
+                // Fallback: If no per-turn token data was captured, log final message usage
+                if (turnNumber === 0 && lastMessage.response_metadata?.usage_metadata) {
                     const usage = lastMessage.response_metadata.usage_metadata;
                     const inputTokens = usage.prompt_token_count || usage.promptTokenCount || 0;
                     const outputTokens = usage.candidates_token_count || usage.candidatesTokenCount || 0;
                     const totalTokens = usage.total_token_count || usage.totalTokenCount || (inputTokens + outputTokens);
+                    const cachedTokens = usage.cached_content_token_count || usage.cachedContentTokenCount || 0;
 
                     if (context.logger && totalTokens > 0) {
+                        const tokenLog = cachedTokens > 0
+                            ? `🪙 Tokens: ${inputTokens.toLocaleString()} in (${cachedTokens.toLocaleString()} cached) / ${outputTokens.toLocaleString()} out = ${totalTokens.toLocaleString()} total`
+                            : `🪙 Tokens: ${inputTokens.toLocaleString()} in / ${outputTokens.toLocaleString()} out = ${totalTokens.toLocaleString()} total`;
+                        context.logger.info(tokenLog);
+                        console.log(`\x1b[33m${tokenLog}\x1b[0m`);
+
                         context.logger.tokens({
                             inputTokens,
                             outputTokens,
                             totalTokens,
+                            cachedTokens,
                             model: 'gemini-2.5-flash',
                             operation: task.substring(0, 50),
                             timestamp: new Date()

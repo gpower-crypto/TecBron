@@ -272,7 +272,7 @@ export class FigmaService {
     Logger.log(`Retrieving raw Figma file: ${fileKey} (depth: ${depth ?? "default"})`);
 
     const response = await this.request<GetFileResponse>(endpoint);
-    writeLogs("figma-raw.json", response);
+    // writeLogs("figma-raw.json", response);  // Disabled - not needed in production
 
     return response;
   }
@@ -291,7 +291,7 @@ export class FigmaService {
     );
 
     const response = await this.request<GetFileNodesResponse>(endpoint);
-    writeLogs("figma-raw.json", response);
+    // writeLogs("figma-raw.json", response);  // Disabled - not needed in production
 
     return response;
   }

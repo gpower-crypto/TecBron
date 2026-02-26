@@ -168,5 +168,47 @@ export function createTools(
         }
     );
 
-    return [writeFile, readFile, listFiles, runCommand, installShadcnComponent, finishTask];
+    const editFile = tool(
+        async ({ filePath, oldText, newText }) => {
+            const fullPath = path.join(absoluteOutputDir, filePath);
+            if (!fs.existsSync(fullPath)) {
+                return `Error: File ${filePath} not found.`;
+            }
+
+            const content = fs.readFileSync(fullPath, "utf-8");
+
+            // Check if oldText exists
+            if (!content.includes(oldText)) {
+                return `Error: Could not find the exact text to replace in ${filePath}. Make sure oldText matches exactly (including whitespace).`;
+            }
+
+            // Check for multiple matches
+            const matches = content.split(oldText).length - 1;
+            if (matches > 1) {
+                return `Error: Found ${matches} matches for oldText in ${filePath}. Please provide more context in oldText to make it unique.`;
+            }
+
+            const updatedContent = content.replace(oldText, newText);
+            fs.writeFileSync(fullPath, updatedContent, "utf-8");
+
+            // Fire real-time callback
+            if (onFileGenerated) {
+                const sandpackPath = filePath.startsWith('/') ? filePath : `/${filePath}`;
+                onFileGenerated({ path: sandpackPath, content: updatedContent });
+            }
+
+            return `Successfully edited ${filePath}`;
+        },
+        {
+            name: "edit_file",
+            description: "Make a surgical edit to an existing file by replacing specific text. Much faster than rewriting the entire file. Use this for small changes like updating a className, changing a color, or modifying a prop.",
+            schema: z.object({
+                filePath: z.string().describe("Relative path to the file to edit"),
+                oldText: z.string().describe("The exact text to replace (must be unique in the file)"),
+                newText: z.string().describe("The new text to insert")
+            })
+        }
+    );
+
+    return [writeFile, editFile, readFile, listFiles, runCommand, installShadcnComponent, finishTask];
 }

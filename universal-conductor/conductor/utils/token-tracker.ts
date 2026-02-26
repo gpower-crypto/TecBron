@@ -9,9 +9,11 @@ export interface TokenUsage {
     inputTokens: number;
     outputTokens: number;
     totalTokens: number;
+    cachedTokens?: number;  // For prompt caching
     model?: string;
     operation?: string;
     timestamp: Date;
+    turn?: number;  // For per-turn tracking in ReAct loops
 }
 
 export class TokenTracker {
@@ -19,6 +21,7 @@ export class TokenTracker {
     private totalInput = 0;
     private totalOutput = 0;
     private totalTokens = 0;
+    private totalCached = 0;
 
     /**
      * Record a single LLM call's token usage
@@ -28,16 +31,18 @@ export class TokenTracker {
         this.totalInput += usage.inputTokens;
         this.totalOutput += usage.outputTokens;
         this.totalTokens += usage.totalTokens;
+        this.totalCached += usage.cachedTokens || 0;
     }
 
     /**
      * Get session totals
      */
-    getSessionTotals(): { input: number; output: number; total: number; calls: number } {
+    getSessionTotals(): { input: number; output: number; total: number; cached: number; calls: number } {
         return {
             input: this.totalInput,
             output: this.totalOutput,
             total: this.totalTokens,
+            cached: this.totalCached,
             calls: this.sessionTokens.length
         };
     }
@@ -82,6 +87,12 @@ export class TokenTracker {
         summary += `   Output Tokens: ${totals.output.toLocaleString()}\n`;
         summary += `   Total Tokens: ${totals.total.toLocaleString()}\n`;
 
+        if (totals.cached > 0) {
+            const cachingEfficiency = ((totals.cached / totals.input) * 100).toFixed(1);
+            summary += `   Cached Tokens: ${totals.cached.toLocaleString()} (${cachingEfficiency}% of input)\n`;
+            summary += `   Effective Input Cost: ${(totals.input - totals.cached).toLocaleString()} tokens (after caching)\n`;
+        }
+
         if (Object.keys(breakdown).length > 1) {
             summary += `\n   Breakdown by Operation:\n`;
             for (const [op, stats] of Object.entries(breakdown)) {
@@ -100,5 +111,6 @@ export class TokenTracker {
         this.totalInput = 0;
         this.totalOutput = 0;
         this.totalTokens = 0;
+        this.totalCached = 0;
     }
 }
