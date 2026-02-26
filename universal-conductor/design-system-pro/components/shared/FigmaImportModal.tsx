@@ -21,13 +21,15 @@ interface FigmaImportModalProps {
   onClose: () => void;
   onFinalize: (selectedFrameIds: string[], fileKey: string) => void;
   initialSelection?: string[];
+  initialFileKey?: string | null;
 }
 
 const FigmaImportModal: React.FC<FigmaImportModalProps> = ({
   isOpen,
   onClose,
   onFinalize,
-  initialSelection = []
+  initialSelection = [],
+  initialFileKey = null
 }) => {
   const { addToast } = useToast();
   const navigate = useNavigate();
@@ -44,17 +46,29 @@ const FigmaImportModal: React.FC<FigmaImportModalProps> = ({
   // Check Figma connection status when modal opens
   useEffect(() => {
     if (isOpen) {
-      checkFigmaConnection();
+      // If reopening with existing selection, restore state and fetch frames
+      if (initialSelection.length > 0 && initialFileKey) {
+        setFileKey(initialFileKey);
+        setUrl(`https://www.figma.com/file/${initialFileKey}`);
+        setSelectedIds(initialSelection);
+        setStep('selection');
+        // Fetch frames for the saved fileKey
+        fetchFramesForFile(initialFileKey);
+      } else {
+        checkFigmaConnection();
+      }
     } else {
-      // Reset modal state when closed
-      setStep('auth-check');
-      setUrl('');
-      setFileKey('');
-      setFrames([]);
+      // Reset modal state when closed (only if starting fresh)
+      if (initialSelection.length === 0) {
+        setStep('auth-check');
+        setUrl('');
+        setFileKey('');
+        setFrames([]);
+      }
       setSearchQuery('');
       setIsCheckingAuth(true);
     }
-  }, [isOpen]);
+  }, [isOpen]); // Only run when modal opens/closes, not when selections change
 
   const checkFigmaConnection = async () => {
     setIsCheckingAuth(true);
@@ -140,6 +154,33 @@ const FigmaImportModal: React.FC<FigmaImportModalProps> = ({
     // or: https://www.figma.com/design/{file_key}/...
     const match = figmaUrl.match(/figma\.com\/(file|design)\/([a-zA-Z0-9]+)/);
     return match ? match[2] : null;
+  };
+
+  const fetchFramesForFile = async (key: string) => {
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) {
+        addToast('error', 'Authentication Required', 'Please log in first.');
+        return;
+      }
+
+      const response = await fetch(`${import.meta.env.VITE_API_URL}/api/figma/frames/${key}`, {
+        headers: {
+          Authorization: `Bearer ${session.access_token}`
+        }
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to fetch Figma file');
+      }
+
+      const data = await response.json();
+      setFrames(data.frames || []);
+    } catch (error: any) {
+      addToast('error', 'Failed to Load File', error.message || 'Unable to fetch frames from Figma.');
+      // If fetch fails, reset to URL step so user can try again
+      setStep('url');
+    }
   };
 
   const handleConnect = async () => {
@@ -397,9 +438,16 @@ const FigmaImportModal: React.FC<FigmaImportModalProps> = ({
             </div>
 
             <div className="flex items-center justify-between pt-4 border-t border-border">
-              <Button variant="ghost" size="sm" onClick={() => setStep('url')} className="text-xs font-bold uppercase tracking-widest">
-                Change File
-              </Button>
+              <div className="flex gap-2">
+                <Button variant="ghost" size="sm" onClick={() => setStep('url')} className="text-xs font-bold uppercase tracking-widest">
+                  Change File
+                </Button>
+                {selectedIds.length > 0 && (
+                  <Button variant="ghost" size="sm" onClick={() => setSelectedIds([])} className="text-xs font-bold uppercase tracking-widest text-destructive hover:text-destructive">
+                    Clear All
+                  </Button>
+                )}
+              </div>
               <div className="flex gap-2">
                 <Button variant="outline" size="sm" onClick={onClose} className="px-6 font-bold">Cancel</Button>
                 <Button size="sm" onClick={handleFinalize} className="px-6 font-bold" disabled={selectedIds.length === 0}>

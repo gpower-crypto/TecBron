@@ -120,7 +120,7 @@ router.get('/:id', requireAuth, async (req, res) => {
 router.patch('/:id', requireAuth, async (req, res) => {
     try {
         const { id } = req.params;
-        const allowedFields = ['name', 'description', 'status', 'output_dir', 'figma_file_key', 'figma_frames'];
+        const allowedFields = ['name', 'description', 'status', 'output_dir', 'figma_file_key', 'figma_frames', 'auto_sync_github'];
         const updates: Record<string, any> = {};
 
         for (const field of allowedFields) {
@@ -179,7 +179,7 @@ router.delete('/:id', requireAuth, async (req, res) => {
 router.post('/:id/generations', requireAuth, async (req, res) => {
     try {
         const { id } = req.params;
-        const { prompt, pipeline, status, files_created, sandpack_files, duration_ms, plan_data, file_actions } = req.body;
+        const { prompt, pipeline, status, files_created, sandpack_files, duration_ms, plan_data, file_actions, build_steps } = req.body;
 
         // Verify ownership
         const { data: project, error: projectError } = await supabase
@@ -211,7 +211,8 @@ router.post('/:id/generations', requireAuth, async (req, res) => {
                 duration_ms: duration_ms ?? 0,
                 version: (count ?? 0) + 1,
                 plan_data: plan_data ?? null,
-                file_actions: file_actions ?? null
+                file_actions: file_actions ?? null,
+                build_steps: build_steps ?? null
             })
             .select()
             .single();
@@ -244,7 +245,7 @@ router.get('/:id/generations', requireAuth, async (req, res) => {
 
         const { data: generations, error } = await supabase
             .from('generations')
-            .select('id, version, prompt, pipeline, status, files_created, file_actions, plan_data, duration_ms, created_at')
+            .select('id, version, prompt, pipeline, status, files_created, file_actions, build_steps, plan_data, duration_ms, created_at')
             .eq('project_id', id)
             .order('version', { ascending: true });
 

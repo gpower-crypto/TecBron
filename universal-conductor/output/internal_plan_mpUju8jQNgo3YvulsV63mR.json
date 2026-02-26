@@ -1,70 +1,43 @@
 {
   "flows": [
     {
-      "id": "static_pages",
-      "name": "Static Content Pages",
+      "id": "cart",
+      "name": "Shopping Cart",
       "frames": [
-        "About"
+        "Cart"
       ],
       "frameIds": [
-        "6:726"
+        "11:2105"
       ],
-      "buildPriority": 2,
-      "dependencies": [
-        "layout"
-      ],
+      "buildPriority": 1,
+      "dependencies": [],
       "provides": [
-        "Brand information",
-        "Company story"
+        "cart state",
+        "order summary"
       ]
     }
   ],
   "buildOrder": [
-    "layout",
-    "static_pages"
+    "cart"
   ],
   "explicitComponents": [],
   "frameClassifications": [
     {
-      "frameId": "6:726",
-      "frameName": "About",
+      "frameId": "11:2105",
+      "frameName": "Cart",
       "type": "PAGE"
     },
     {
-      "frameId": "6:635",
+      "frameId": "12:2029",
       "frameName": "Section 01",
       "type": "SECTION",
-      "parentFrameId": "6:726"
+      "parentFrameId": "11:2105"
     },
     {
-      "frameId": "6:638",
-      "frameName": "Section 02",
+      "frameId": "11:1919",
+      "frameName": "cart",
       "type": "SECTION",
-      "parentFrameId": "6:726"
-    },
-    {
-      "frameId": "6:645",
-      "frameName": "Section 03",
-      "type": "SECTION",
-      "parentFrameId": "6:726"
-    },
-    {
-      "frameId": "6:648",
-      "frameName": "Section 04",
-      "type": "SECTION",
-      "parentFrameId": "6:726"
-    },
-    {
-      "frameId": "6:656",
-      "frameName": "Section 05",
-      "type": "SECTION",
-      "parentFrameId": "6:726"
-    },
-    {
-      "frameId": "6:674",
-      "frameName": "Section 06",
-      "type": "SECTION",
-      "parentFrameId": "6:726"
+      "parentFrameId": "11:2105"
     }
   ]
 }

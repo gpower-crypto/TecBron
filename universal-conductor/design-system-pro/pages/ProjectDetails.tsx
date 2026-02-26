@@ -7,7 +7,7 @@ import {
   Figma, Send, Sparkles, Copy, Layout, X,
   Terminal as TerminalIcon, Square, Clock, GitBranch, Loader2,
   ChevronRight, ChevronDown, Check, Search, ChevronsUpDown,
-  Maximize2, Minimize2
+  Maximize2, Minimize2, AlertCircle
 } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { useToast } from '../context/ToastContext';
@@ -219,6 +219,9 @@ const ProjectDetails: React.FC = () => {
 
   // ── Terminal logs ──
   const [terminalLogs, setTerminalLogs] = useState<LogEntry[]>([]);
+
+  // ── Preview Errors ──
+  const [previewError, setPreviewError] = useState<{ message: string; stack?: string; type: string } | null>(null);
 
   // ── Refs ──
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -757,13 +760,17 @@ const ProjectDetails: React.FC = () => {
           // Finalise the GenerationMessage — stamp real stats, mark all files done.
           // Quick pipeline has no incremental 'file' events so fileActions may be empty;
           // backfill from filesCreated in that case.
+
+          // Compute finalActions FIRST so both UI and DB save can use it
+          const currentGenMsg = messagesRef.current.find(m => m.id === genMsgId);
+          const existingActions = currentGenMsg?.fileActions ?? [];
+          const finalActions: FileAction[] = existingActions.length > 0
+            ? existingActions.map(fa => ({ ...fa, status: 'done' as const }))
+            : filesCreated.map(p => ({ path: p.replace(/^\//, ''), status: 'done' as const }));
+
           setMessages(prev =>
             prev.map(m => {
               if (m.id !== genMsgId) return m;
-              const existingActions = m.fileActions ?? [];
-              const finalActions: FileAction[] = existingActions.length > 0
-                ? existingActions.map(fa => ({ ...fa, status: 'done' as const }))
-                : filesCreated.map(p => ({ path: p.replace(/^\//, ''), status: 'done' as const }));
               return {
                 ...m,
                 progress: 100,
@@ -830,14 +837,22 @@ const ProjectDetails: React.FC = () => {
                     file_actions: finalActions,
                     build_steps: completedSteps
                   })
-                }).catch(console.error);
+                }).catch(err => {
+                  console.error('❌ Failed to save generation to database:', err);
+                  addToast('error', 'Save Failed', 'Generation succeeded but database save failed. Check console for details.');
+                });
 
                 fetch(`${API_URL}/api/projects/${id}`, {
                   method: 'PATCH',
                   headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
                   body: JSON.stringify({ status: 'complete' })
-                }).catch(console.error);
-              } catch { /* non-fatal */ }
+                }).catch(err => {
+                  console.error('❌ Failed to update project status:', err);
+                });
+              } catch (err) {
+                console.error('❌ Error in generation save handler:', err);
+                addToast('error', 'Save Error', 'Failed to save generation. Check console for details.');
+              }
             })();
           }
 
@@ -892,6 +907,9 @@ const ProjectDetails: React.FC = () => {
 
     // Reset auto-sync state for new generation
     setIsAutoSynced(false);
+
+    // Clear any preview errors (starting fresh generation)
+    setPreviewError(null);
 
     // 1. Append user bubble
     setMessages(prev => [
@@ -1045,9 +1063,21 @@ const ProjectDetails: React.FC = () => {
       const pushData = await pushRes.json();
       if (!pushRes.ok) throw new Error(pushData.error ?? 'Push failed');
 
-      // Mark as synced after successful manual push
+      // Mark as synced and enable auto-sync for future generations
       setIsAutoSynced(true);
-      addToast('success', 'Pushed to GitHub!', `Repository: ${pushData.repoUrl}`);
+
+      // Enable auto-sync for this project so future generations automatically push
+      try {
+        await fetch(`${API_URL}/api/projects/${id}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+          body: JSON.stringify({ auto_sync_github: true })
+        });
+      } catch (err) {
+        console.warn('Failed to enable auto-sync flag:', err);
+      }
+
+      addToast('success', 'Pushed to GitHub!', `Repository: ${pushData.repoUrl}. Auto-sync enabled.`);
     } catch (err: any) {
       addToast('error', 'GitHub Push Failed', err.message ?? 'Could not push to GitHub');
     } finally {
@@ -1065,6 +1095,34 @@ const ProjectDetails: React.FC = () => {
     setAttachedFigmaFrames([]);
     setAttachedFigmaFileKey(null);
     await triggerSend(prompt, frames);
+  };
+
+  // ── Fix preview errors ──────────────────────────────────────────────────────
+
+  const handleFixErrors = async () => {
+    if (!previewError) return;
+
+    // Build error-focused prompt
+    const errorPrompt = `Fix this ${previewError.type} error in the preview:
+
+**Error Message:**
+${previewError.message}
+
+${previewError.stack ? `**Stack Trace:**
+${previewError.stack}
+` : ''}
+
+Please:
+1. Read the relevant file(s) mentioned in the error
+2. Identify the root cause of the error
+3. Use edit_file to make the minimal fix needed
+4. Ensure the fix doesn't break other functionality
+
+Focus on fixing ONLY this specific error.`;
+
+    // Clear error state and trigger generation
+    setPreviewError(null);
+    await triggerSend(errorPrompt, []);
   };
 
   // ── File tree renderer ─────────────────────────────────────────────────────
@@ -1272,17 +1330,29 @@ const ProjectDetails: React.FC = () => {
               }}
             />
             <div className="flex items-center justify-between mt-2 px-1">
-              <button
-                onClick={() => setIsFigmaModalOpen(true)}
-                disabled={isGenerating}
-                className={cn(
-                  'flex items-center gap-1.5 text-[10px] font-black uppercase text-foreground-tertiary hover:text-foreground-primary transition-colors bg-background px-2 py-1 rounded border border-border disabled:opacity-40',
-                  attachedFigmaFrames.length > 0 && 'text-primary border-primary/30 bg-primary/5'
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => setIsFigmaModalOpen(true)}
+                  disabled={isGenerating}
+                  className={cn(
+                    'flex items-center gap-1.5 text-[10px] font-black uppercase text-foreground-tertiary hover:text-foreground-primary transition-colors bg-background px-2 py-1 rounded border border-border disabled:opacity-40',
+                    attachedFigmaFrames.length > 0 && 'text-primary border-primary/30 bg-primary/5'
+                  )}
+                >
+                  <Figma className="w-3 h-3" />
+                  {attachedFigmaFrames.length > 0 ? `${attachedFigmaFrames.length} Linked` : 'Figma'}
+                </button>
+
+                {previewError && !isGenerating && (
+                  <button
+                    onClick={handleFixErrors}
+                    className="flex items-center gap-1.5 text-[10px] font-black uppercase text-red-500 hover:text-red-600 transition-colors bg-red-500/5 hover:bg-red-500/10 px-2 py-1 rounded border border-red-500/30"
+                  >
+                    <AlertCircle className="w-3 h-3" />
+                    Fix Error
+                  </button>
                 )}
-              >
-                <Figma className="w-3 h-3" />
-                {attachedFigmaFrames.length > 0 ? `${attachedFigmaFrames.length} Linked` : 'Figma'}
-              </button>
+              </div>
 
               {isGenerating ? (
                 <button
@@ -1477,6 +1547,7 @@ const ProjectDetails: React.FC = () => {
                 viewportSize={viewportSize}
                 showEditor={false}
                 className="flex-1"
+                onError={(error) => setPreviewError(error)}
               />
             ) : (
               <SandpackEmptyState />
@@ -1651,6 +1722,7 @@ const ProjectDetails: React.FC = () => {
         onClose={() => setIsFigmaModalOpen(false)}
         onFinalize={(ids, fileKey) => { setAttachedFigmaFrames(ids); setAttachedFigmaFileKey(fileKey); }}
         initialSelection={attachedFigmaFrames}
+        initialFileKey={attachedFigmaFileKey}
       />
     </div>
   );

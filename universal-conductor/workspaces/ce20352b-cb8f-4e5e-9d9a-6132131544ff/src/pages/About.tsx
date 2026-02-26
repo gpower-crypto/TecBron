@@ -2,6 +2,7 @@ import React from 'react';
 import PageLayout from '@/components/PageLayout';
 import HeroSection from '@/components/HeroSection';
 import { cn } from "@/lib/utils";
+import { ArrowRight } from 'lucide-react';
 
 const About: React.FC = () => {
   return (

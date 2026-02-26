@@ -53,6 +53,7 @@ export class QuickBuilder {
     private outputDir: string;
     private agent: EngineAgent;
     private onFileGenerated?: (file: { path: string; content: string }) => void;
+    private modifiedFiles: Set<string> = new Set(); // Track actually modified files
 
     /**
      * @param projectId - Supabase project UUID (= sessionId). Used as the workspace folder name.
@@ -69,6 +70,9 @@ export class QuickBuilder {
     async build(request: QuickBuildRequest): Promise<QuickBuildResult> {
         const startTime = Date.now();
 
+        // Reset modified files tracker for this build
+        this.modifiedFiles.clear();
+
         // Store callback for emitBaseFiles to use
         this.onFileGenerated = request.onFileGenerated;
 
@@ -79,6 +83,11 @@ export class QuickBuilder {
         try {
             // Step 1: Ensure workspace exists (skipped automatically if already set up)
             await this.ensureBaseProject(request.sessionId);
+
+            // Reset modified files tracker after emitting base files
+            // (emitBaseFiles sends all workspace files to frontend for file explorer,
+            //  but we only want to track files actually modified by the agent)
+            this.modifiedFiles.clear();
 
             // Check for abort after potentially long setup step
             if (request.signal?.aborted) {
@@ -333,19 +342,25 @@ export class QuickBuilder {
         const existingContext = this.readExistingProjectContext();
         const enhancedPrompt = this.buildEnhancedPrompt(request.prompt, existingContext);
 
+        // Wrap callback to track which files were actually modified
+        const trackingCallback = request.onFileGenerated ? (file: { path: string; content: string }) => {
+            this.modifiedFiles.add(file.path);
+            request.onFileGenerated!(file);
+        } : undefined;
+
         await this.agent.run(enhancedPrompt, {
             fileKey: "quick-build",
             sessionId: request.sessionId,
-            onFileGenerated: request.onFileGenerated,  // Files stream live into the code panel as written
+            onFileGenerated: trackingCallback,          // Track + stream files
             onProgress: request.onProgress,             // Retry / status messages stream to chat
             logger: request.logger,                     // Session logger for agent journey
             signal: request.signal                      // AbortSignal for cancellation
         });
 
-        // Scan output directory for the final list (used for metadata / sandpack formatting)
-        const filesCreated = this.scanCreatedFiles();
+        // Return only the files that were actually modified (not all workspace files)
+        const filesCreated = Array.from(this.modifiedFiles);
 
-        logger.info(`📄 Created ${filesCreated.length} files`);
+        logger.info(`📄 Modified ${filesCreated.length} file(s)`);
         filesCreated.forEach(f => logger.info(`   - ${f}`));
 
         return filesCreated;
@@ -413,7 +428,14 @@ ${existingContext}
 **USER REQUEST:**
 ${userPrompt}
 
-${contextSection}**YOUR TASK:**
+${contextSection}**REASONING FIRST (think before acting):**
+Before making any changes, analyze:
+1. What specific issue needs to be fixed or feature needs to be added?
+2. Which file(s) are affected? (Often just 1-2 files need changes)
+3. What type of change is needed? (CSS fix, prop addition, new component, etc.)
+4. Can this be done with edit_file (small surgical change) or needs write_file (major rewrite)?
+
+**YOUR TASK:**
 1. Read the existing files above and understand the current project structure
 2. Determine which existing file(s) need to be modified vs. which new files to create
 3. Make the minimal set of changes needed to fulfil the request
@@ -444,10 +466,19 @@ ${contextSection}**YOUR TASK:**
 - NEVER remove existing routes from App.tsx — only add new ones
 
 **WORKFLOW:**
-1. Identify which existing file(s) to modify and/or which new file(s) to create
-2. Write each file using write_file (including modified existing files with full content)
-3. Update App.tsx to import and route to all new pages
-4. Call finish_task when complete
+1. Read existing files to understand the current implementation
+2. Determine the MINIMAL set of changes needed:
+   - For NEW files: use write_file
+   - For SMALL CHANGES (CSS, imports, single props, etc.): use edit_file with exact text replacement
+   - For LARGE CHANGES (complete rewrites, new sections): use write_file
+3. Make each change incrementally (one file at a time)
+4. Update App.tsx routing if adding new pages
+5. Call finish_task when complete
+
+**CRITICAL - Tool Selection:**
+- edit_file is MUCH faster for small changes (z-index fixes, color changes, adding a className, etc.)
+- Only use write_file when you need to rewrite >30% of a file or create a new file
+- NEVER rewrite files that don't need changes
 
 Build exactly what was requested - no more, no less.
 `;

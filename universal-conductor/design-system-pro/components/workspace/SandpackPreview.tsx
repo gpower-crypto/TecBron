@@ -30,6 +30,7 @@ interface SandpackPreviewProps {
   viewportSize: 'mobile' | 'tablet' | 'desktop';
   showEditor?: boolean;
   className?: string;
+  onError?: (error: { message: string; stack?: string; type: 'runtime' | 'async' | 'bootstrap' }) => void;
 }
 
 // ─── Preprocessor constants ───────────────────────────────────────────────────
@@ -608,6 +609,8 @@ ${SAFE_INDEX_CSS}
     if (root && !root.hasChildNodes()) {
       root.innerHTML = '<div style="color:#dc2626;padding:20px;font:13px/1.6 ui-monospace,monospace;white-space:pre-wrap"><strong>Runtime Error</strong>\\n\\n' + text + '<\/div>';
     }
+    // Report error to parent window
+    window.parent.postMessage({ type: 'preview-error', errorType: 'runtime', message: String(msg), stack: err?.stack }, '*');
   };
   window.onunhandledrejection = (e) => {
     const text = String(e.reason?.stack || e.reason).replace(/&/g, '&amp;').replace(/</g, '&lt;');
@@ -615,6 +618,8 @@ ${SAFE_INDEX_CSS}
     if (root && !root.hasChildNodes()) {
       root.innerHTML = '<div style="color:#dc2626;padding:20px;font:13px/1.6 ui-monospace,monospace;white-space:pre-wrap"><strong>Async Error</strong>\\n\\n' + text + '<\/div>';
     }
+    // Report error to parent window
+    window.parent.postMessage({ type: 'preview-error', errorType: 'async', message: String(e.reason), stack: e.reason?.stack }, '*');
   };
 
   try {
@@ -625,6 +630,8 @@ ${SAFE_INDEX_CSS}
     if (root) {
       root.innerHTML = '<div style="color:#dc2626;padding:20px;font:13px/1.6 ui-monospace,monospace;white-space:pre-wrap"><strong style="font-size:15px">Preview Error</strong>\\n\\n' + msg + '<\/div>';
     }
+    // Report error to parent window
+    window.parent.postMessage({ type: 'preview-error', errorType: 'bootstrap', message: String(err), stack: err?.stack }, '*');
   }
 <\/script>
 </body></html>`;
@@ -637,6 +644,7 @@ const SandpackPreview: React.FC<SandpackPreviewProps> = ({
   viewportSize,
   showEditor: _showEditor = false,
   className,
+  onError,
 }) => {
   const [refreshKey, setRefreshKey]     = useState(0);
   const [selectedRoute, setSelectedRoute] = useState('/');
@@ -652,6 +660,24 @@ const SandpackPreview: React.FC<SandpackPreviewProps> = ({
     setSelectedRoute(clean);
     setUrlInput(clean);
   }, []);
+
+  // Listen for error messages from iframe
+  React.useEffect(() => {
+    if (!onError) return;
+
+    const handleMessage = (event: MessageEvent) => {
+      if (event.data?.type === 'preview-error') {
+        onError({
+          message: event.data.message,
+          stack: event.data.stack,
+          type: event.data.errorType
+        });
+      }
+    };
+
+    window.addEventListener('message', handleMessage);
+    return () => window.removeEventListener('message', handleMessage);
+  }, [onError]);
 
   // Viewport width constraint for mobile/tablet previews
   const viewportStyle =

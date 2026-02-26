@@ -15,6 +15,7 @@ import * as path from "path";
 import { logger } from "../conductor/utils/logger.js";
 import { modelManager } from "../conductor/model-manager.js";
 import { AgentSessionService } from "../conductor/auth/agent-session-service.js";
+import { calculateCost, formatCostLog } from "./pricing.js";
 
 // Session storage for conversation memory
 const sessionStore: Map<string, BaseMessage[]> = new Map();
@@ -148,6 +149,8 @@ export class EngineAgent {
                 let cumulativeOutputTokens = 0;
                 let cumulativeTotalTokens = 0;
                 let cachedTokensTotal = 0;
+                let cumulativeCost = 0;
+                let cumulativeSavings = 0;
 
                 for await (const chunk of await agentToUse.stream({ messages: inputMessages }, streamConfig)) {
                     if (context.signal?.aborted) {
@@ -170,35 +173,45 @@ export class EngineAgent {
                         console.log('🔍 DEBUG - response_metadata:', latestMessage.response_metadata);
                         console.log('🔍 DEBUG - usage_metadata:', latestMessage.usage_metadata);
 
-                        // Explicit logging to conductor log file for diagnostics
-                        context.logger?.info(`DEBUG: response_metadata exists? ${!!latestMessage.response_metadata}`);
-                        context.logger?.info(`DEBUG: usage_metadata exists? ${!!latestMessage.response_metadata?.usage_metadata}`);
-                        if (latestMessage.response_metadata?.usage_metadata) {
-                            context.logger?.info(`DEBUG: usage_metadata = ${JSON.stringify(latestMessage.response_metadata.usage_metadata)}`);
+                        // Token tracking: usage_metadata is a top-level property in LangChain messages
+                        if (latestMessage.usage_metadata) {
+                            context.logger?.info(`✅ usage_metadata found: ${JSON.stringify(latestMessage.usage_metadata)}`);
                         } else {
-                            context.logger?.warn('usageMetadata not found in LangChain response - token tracking unavailable');
+                            context.logger?.warn('⚠️ No usage_metadata on this message');
                         }
                     }
 
                     // Check for token usage in this message (per-turn tracking)
-                    if (latestMessage.response_metadata?.usage_metadata && messageType === 'ai') {
+                    if (latestMessage.usage_metadata && messageType === 'ai') {
                         turnNumber++;
-                        const usage = latestMessage.response_metadata.usage_metadata;
-                        const inputTokens = usage.prompt_token_count || usage.promptTokenCount || 0;
-                        const outputTokens = usage.candidates_token_count || usage.candidatesTokenCount || 0;
-                        const totalTokens = usage.total_token_count || usage.totalTokenCount || (inputTokens + outputTokens);
-                        const cachedTokens = usage.cached_content_token_count || usage.cachedContentTokenCount || 0;
+                        const usage = latestMessage.usage_metadata;
+                        const inputTokens = usage.input_tokens || 0;
+                        const outputTokens = usage.output_tokens || 0;
+                        const totalTokens = usage.total_tokens || (inputTokens + outputTokens);
+                        const cachedTokens = usage.input_token_details?.cache_read || 0;
 
                         cumulativeInputTokens += inputTokens;
                         cumulativeOutputTokens += outputTokens;
                         cumulativeTotalTokens += totalTokens;
                         cachedTokensTotal += cachedTokens;
 
-                        // Log per-turn token usage
+                        // Calculate cost
+                        const costBreakdown = calculateCost('gemini-2.0-flash', {
+                            inputTokens,
+                            outputTokens,
+                            cachedTokens,
+                        });
+
+                        // Accumulate total cost and savings
+                        cumulativeCost += costBreakdown.totalCost;
+                        cumulativeSavings += costBreakdown.savings;
+
+                        // Log per-turn token usage with cost
                         const tokenBreakdown = cachedTokens > 0
                             ? `${inputTokens.toLocaleString()} in (${cachedTokens.toLocaleString()} cached) / ${outputTokens.toLocaleString()} out`
                             : `${inputTokens.toLocaleString()} in / ${outputTokens.toLocaleString()} out`;
-                        const turnLog = `🪙 [Turn ${turnNumber}] ${tokenBreakdown} = ${totalTokens.toLocaleString()} total | Cumulative: ${cumulativeTotalTokens.toLocaleString()}`;
+                        const costDisplay = formatCostLog(costBreakdown, { inputTokens, outputTokens, cachedTokens });
+                        const turnLog = `💰 [Turn ${turnNumber}] ${tokenBreakdown} = ${totalTokens.toLocaleString()} total | ${costDisplay} | Cumulative: ${cumulativeTotalTokens.toLocaleString()}`;
 
                         context.logger?.info(turnLog);
                         console.log(`\x1b[33m${turnLog}\x1b[0m`);
@@ -256,7 +269,12 @@ export class EngineAgent {
                     const cachingEfficiency = cumulativeInputTokens > 0
                         ? ((cachedTokensTotal / cumulativeInputTokens) * 100).toFixed(1)
                         : '0.0';
-                    const summaryLog = `📊 [Summary] ${turnNumber} turns | Total: ${cumulativeTotalTokens.toLocaleString()} tokens (${cumulativeInputTokens.toLocaleString()} in, ${cumulativeOutputTokens.toLocaleString()} out)${cachedTokensTotal > 0 ? ` | Cached: ${cachedTokensTotal.toLocaleString()} (${cachingEfficiency}% of input)` : ''}`;
+                    const costDisplay = cumulativeCost > 0
+                        ? cumulativeSavings > 0
+                            ? ` | Cost: $${cumulativeCost.toFixed(4)} (saved $${cumulativeSavings.toFixed(4)})`
+                            : ` | Cost: $${cumulativeCost.toFixed(4)}`
+                        : '';
+                    const summaryLog = `📊 [Summary] ${turnNumber} turns | Total: ${cumulativeTotalTokens.toLocaleString()} tokens (${cumulativeInputTokens.toLocaleString()} in, ${cumulativeOutputTokens.toLocaleString()} out)${cachedTokensTotal > 0 ? ` | Cached: ${cachedTokensTotal.toLocaleString()} (${cachingEfficiency}% of input)` : ''}${costDisplay}`;
                     context.logger.success(summaryLog);
                     console.log(`\x1b[32m\x1b[1m${summaryLog}\x1b[0m`);
                 }
@@ -292,17 +310,25 @@ export class EngineAgent {
                 }
 
                 // Fallback: If no per-turn token data was captured, log final message usage
-                if (turnNumber === 0 && lastMessage.response_metadata?.usage_metadata) {
-                    const usage = lastMessage.response_metadata.usage_metadata;
-                    const inputTokens = usage.prompt_token_count || usage.promptTokenCount || 0;
-                    const outputTokens = usage.candidates_token_count || usage.candidatesTokenCount || 0;
-                    const totalTokens = usage.total_token_count || usage.totalTokenCount || (inputTokens + outputTokens);
-                    const cachedTokens = usage.cached_content_token_count || usage.cachedContentTokenCount || 0;
+                if (turnNumber === 0 && lastMessage.usage_metadata) {
+                    const usage = lastMessage.usage_metadata;
+                    const inputTokens = usage.input_tokens || 0;
+                    const outputTokens = usage.output_tokens || 0;
+                    const totalTokens = usage.total_tokens || (inputTokens + outputTokens);
+                    const cachedTokens = usage.input_token_details?.cache_read || 0;
 
                     if (context.logger && totalTokens > 0) {
+                        // Calculate cost
+                        const costBreakdown = calculateCost('gemini-2.0-flash', {
+                            inputTokens,
+                            outputTokens,
+                            cachedTokens,
+                        });
+                        const costDisplay = formatCostLog(costBreakdown, { inputTokens, outputTokens, cachedTokens });
+
                         const tokenLog = cachedTokens > 0
-                            ? `🪙 Tokens: ${inputTokens.toLocaleString()} in (${cachedTokens.toLocaleString()} cached) / ${outputTokens.toLocaleString()} out = ${totalTokens.toLocaleString()} total`
-                            : `🪙 Tokens: ${inputTokens.toLocaleString()} in / ${outputTokens.toLocaleString()} out = ${totalTokens.toLocaleString()} total`;
+                            ? `💰 Tokens: ${inputTokens.toLocaleString()} in (${cachedTokens.toLocaleString()} cached) / ${outputTokens.toLocaleString()} out = ${totalTokens.toLocaleString()} total | ${costDisplay}`
+                            : `💰 Tokens: ${inputTokens.toLocaleString()} in / ${outputTokens.toLocaleString()} out = ${totalTokens.toLocaleString()} total | ${costDisplay}`;
                         context.logger.info(tokenLog);
                         console.log(`\x1b[33m${tokenLog}\x1b[0m`);
 
@@ -516,6 +542,14 @@ FILE HANDLING:
 - Do NOT refactor, rename, or restructure unless explicitly requested
 - Make surgical edits, not wholesale rewrites
 - Preserve existing imports, exports, and architecture
+
+TOOL USAGE (CRITICAL):
+- For SMALL changes (1-10 lines): ALWAYS use edit_file
+  Examples: changing a color, updating className, modifying a prop, fixing a typo
+- For COMPLETE rewrites: Use write_file
+  Examples: creating new component, major refactor, restructuring entire file
+- Prefer edit_file whenever possible - it's 5x faster than write_file
+- When using edit_file: provide enough context in oldText to make it unique
 
 CODE QUALITY:
 - Produce complete, production-ready TypeScript code

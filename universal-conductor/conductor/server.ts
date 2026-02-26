@@ -47,7 +47,8 @@ app.use(cors({
 // Raw body for Stripe webhooks (must be before express.json())
 app.use('/api/payment/webhook', express.raw({ type: 'application/json' }));
 
-app.use(express.json());
+// Increase JSON body limit for sandpack_files (can be large)
+app.use(express.json({ limit: '50mb' }));
 app.use(cookieParser());
 
 // Health check

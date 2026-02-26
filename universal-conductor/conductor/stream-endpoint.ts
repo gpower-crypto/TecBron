@@ -308,6 +308,7 @@ export function createStreamRouter(): Router {
                 // 1. The generation succeeded and produced files
                 // 2. The user is logged in (optionalAuth set req.user)
                 // 3. sessionId is a valid UUID (project id)
+                // 4. The project has auto_sync_github enabled (user opted in)
                 const isUUID = /^[0-9a-f-]{36}$/.test(sessionId ?? '');
                 const sandpackFiles = capturedResult.metadata?.sandpackFiles;
 
@@ -318,19 +319,30 @@ export function createStreamRouter(): Router {
                     req.user &&
                     isUUID
                 ) {
-                    try {
-                        if (!res.writableEnded) {
-                            sendEvent(res, { type: "progress", message: "🔄 Auto-syncing to GitHub..." });
+                    // Check if auto-sync is enabled for this project
+                    const { data: project } = await supabase
+                        .from('projects')
+                        .select('auto_sync_github')
+                        .eq('id', sessionId)
+                        .single();
+
+                    if (project?.auto_sync_github) {
+                        try {
+                            if (!res.writableEnded) {
+                                sendEvent(res, { type: "progress", message: "🔄 Auto-syncing to GitHub..." });
+                            }
+                            repoUrl = await autoPushToGitHub({
+                                userId: req.user.id,
+                                projectId: sessionId,
+                                sandpackFiles,
+                                prompt: prompt ?? ''
+                            });
+                        } catch (pushErr: any) {
+                            // Non-fatal — log and continue without blocking the complete event
+                            logger.info(`GitHub auto-push skipped: ${pushErr.message}`);
                         }
-                        repoUrl = await autoPushToGitHub({
-                            userId: req.user.id,
-                            projectId: sessionId,
-                            sandpackFiles,
-                            prompt: prompt ?? ''
-                        });
-                    } catch (pushErr: any) {
-                        // Non-fatal — log and continue without blocking the complete event
-                        logger.info(`GitHub auto-push skipped: ${pushErr.message}`);
+                    } else {
+                        logger.info(`GitHub auto-push skipped: auto_sync_github not enabled for project ${sessionId}`);
                     }
                 }
 
