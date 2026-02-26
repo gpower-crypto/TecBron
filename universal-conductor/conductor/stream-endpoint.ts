@@ -5,10 +5,12 @@
  * Frontend can connect using the EventSource API for live updates during generation.
  *
  * Events emitted:
+ * - start: Generation started (includes pipeline type)
  * - progress: Status messages during generation
  * - plan: Build plan (for full pipeline)
  * - file: File generated notification
  * - complete: Generation finished
+ * - abort: Generation aborted by user
  * - error: Generation failed
  */
 
@@ -21,7 +23,7 @@ import { supabase } from "./auth/supabase.js";
 import { Octokit } from "@octokit/rest";
 
 export interface SSEEvent {
-    type: "progress" | "plan" | "file" | "complete" | "error";
+    type: "start" | "progress" | "plan" | "file" | "complete" | "error" | "abort";
     message?: string;
     data?: any;
 }
@@ -108,6 +110,10 @@ export function createStreamRouter(): Router {
                 signal: backendAbort.signal,
                 logger: sessionLogger, // Pass session logger
 
+                onStart: (data) => {
+                    if (!res.writableEnded) sendEvent(res, { type: "start", data });
+                },
+
                 onProgress: (message) => {
                     if (!res.writableEnded) sendEvent(res, { type: "progress", message });
                 },
@@ -168,13 +174,21 @@ export function createStreamRouter(): Router {
             });
 
         } catch (error: any) {
-            // Silently ignore AbortError — client already closed the connection
-            if (error.name !== "AbortError" && !res.writableEnded) {
+            if (!res.writableEnded) {
                 serverEnded = true;
-                sendEvent(res, {
-                    type: "error",
-                    message: error.message
-                });
+
+                // Send 'abort' event for user cancellation, 'error' for real errors
+                if (error.name === "AbortError") {
+                    sendEvent(res, {
+                        type: "abort",
+                        message: "Generation stopped by user"
+                    });
+                } else {
+                    sendEvent(res, {
+                        type: "error",
+                        message: error.message
+                    });
+                }
                 res.end();
             }
         } finally {
@@ -259,6 +273,10 @@ export function createStreamRouter(): Router {
                 userRequirements,
                 signal: backendAbort.signal,
                 logger: sessionLogger, // Pass session logger
+
+                onStart: (data) => {
+                    if (!res.writableEnded) sendEvent(res, { type: "start", data });
+                },
 
                 onProgress: (message) => {
                     if (!res.writableEnded) sendEvent(res, { type: "progress", message });
@@ -376,13 +394,21 @@ export function createStreamRouter(): Router {
             }
 
         } catch (error: any) {
-            // Silently ignore AbortError — client already closed the connection
-            if (error.name !== "AbortError" && !res.writableEnded) {
+            if (!res.writableEnded) {
                 serverEnded = true;
-                sendEvent(res, {
-                    type: "error",
-                    message: error.message
-                });
+
+                // Send 'abort' event for user cancellation, 'error' for real errors
+                if (error.name === "AbortError") {
+                    sendEvent(res, {
+                        type: "abort",
+                        message: "Generation stopped by user"
+                    });
+                } else {
+                    sendEvent(res, {
+                        type: "error",
+                        message: error.message
+                    });
+                }
                 res.end();
             }
         } finally {

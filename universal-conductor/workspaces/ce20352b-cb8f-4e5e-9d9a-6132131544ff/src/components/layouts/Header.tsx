@@ -1,18 +1,14 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Search, User, ShoppingBag, ArrowRight, Menu, X, ChevronRight } from 'lucide-react';
+import { User, ShoppingBag, ArrowRight, Menu, ChevronRight } from 'lucide-react';
 import { Sheet, SheetContent, SheetTrigger, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
 const Header: React.FC = () => {
-  const [isSearchVisible, setIsSearchVisible] = useState(false);
-  const [searchQuery, setSearchQuery] = useState("");
   const [isVisible, setIsVisible] = useState(true);
   const [isScrolled, setIsScrolled] = useState(false);
   const [lastScrollY, setLastScrollY] = useState(0);
-  const searchInputRef = useRef<HTMLInputElement>(null);
   const location = useLocation();
 
   // Handle scroll behavior (hide/show and transparency)
@@ -45,24 +41,11 @@ const Header: React.FC = () => {
     };
   }, [lastScrollY]);
 
-  useEffect(() => {
-    if (isSearchVisible && searchInputRef.current) {
-      searchInputRef.current.focus();
-    }
-  }, [isSearchVisible]);
-
-  const toggleSearch = () => {
-    setIsSearchVisible(!isSearchVisible);
-    if (isSearchVisible) {
-      setSearchQuery("");
-    }
-  };
-
   const navLinks = [
     { name: 'Women', path: '/women' },
     { name: 'Men', path: '/men' },
     { name: 'About', path: '/about' },
-    { name: 'Everworld Stories', path: '/stories' },
+    { name: 'Everworld Stories', path: '/stories', desktopOnly: true },
   ];
 
   const subNavLinks = [
@@ -100,7 +83,7 @@ const Header: React.FC = () => {
       </div>
 
       {/* Main Navigation Bar */}
-      <div className="w-full border-b border-[#E5E5E5] px-[15px] md:px-[40px] lg:px-[60px] flex justify-between items-center h-[50px] md:h-[64px] relative bg-white">
+      <div className="w-full border-b border-[#E5E5E5] px-[15px] md:px-[20px] lg:px-[60px] flex justify-between items-center h-[50px] md:h-[64px] relative bg-white">
         
         {/* Mobile: Hamburger Menu */}
         <div className="flex md:hidden items-center">
@@ -156,14 +139,17 @@ const Header: React.FC = () => {
         </div>
 
         {/* Desktop: Left Nav */}
-        <nav className="hidden md:flex items-center gap-[20px] lg:gap-[30px] h-full">
+        <nav className="hidden md:flex items-center gap-[15px] lg:gap-[30px] h-full">
           {navLinks.map((link) => {
             const isActive = location.pathname === link.path;
             return (
               <Link 
                 key={link.path}
                 to={link.path} 
-                className="group relative h-full flex items-center text-[#262626] text-[12px] font-bold leading-none tracking-[0.05em] uppercase hover:text-black transition-colors"
+                className={cn(
+                  "group relative h-full flex items-center text-[#262626] text-[11px] lg:text-[12px] font-bold leading-none tracking-[0.05em] uppercase hover:text-black transition-colors",
+                  link.desktopOnly && "hidden lg:flex"
+                )}
               >
                 {link.name}
                 <span className={cn(
@@ -180,20 +166,11 @@ const Header: React.FC = () => {
           to="/" 
           className="absolute left-1/2 -translate-x-1/2 top-1/2 -translate-y-1/2 transition-transform duration-300 hover:scale-105"
         >
-          <span className="text-[16px] md:text-[20px] font-bold tracking-[0.2em] md:tracking-[0.3em] text-[#262626]">EVERLANE</span>
+          <span className="text-[16px] md:text-[18px] lg:text-[20px] font-bold tracking-[0.2em] lg:tracking-[0.3em] text-[#262626]">EVERLANE</span>
         </Link>
 
         {/* Right Icons */}
-        <div className="flex items-center gap-1 md:gap-2">
-          {/* Desktop Search Toggle */}
-          <button 
-            onClick={toggleSearch}
-            className="p-[8px] md:p-[10px] text-[#262626] hover:bg-gray-100 rounded-full transition-all duration-200 active:scale-90"
-            aria-label="Open search"
-          >
-            <Search className="w-[18px] h-[18px] md:w-[20px] md:h-[20px]" />
-          </button>
-          
+        <div className="flex items-center gap-1 md:gap-1.5 lg:gap-2">
           <button className="hidden sm:block p-[8px] md:p-[10px] text-[#262626] hover:bg-gray-100 rounded-full transition-all duration-200 active:scale-90">
             <User className="w-[18px] h-[18px] md:w-[20px] md:h-[20px]" />
           </button>
@@ -203,34 +180,6 @@ const Header: React.FC = () => {
             <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-black rounded-full border-2 border-white" />
           </button>
         </div>
-
-        {/* Search Bar Overlay */}
-        <div 
-          className={cn(
-            "absolute inset-0 bg-white z-20 flex items-center px-[15px] md:px-[40px] lg:px-[60px] transition-all duration-300 ease-in-out",
-            isSearchVisible ? 'translate-y-0 opacity-100' : '-translate-y-full opacity-0 pointer-events-none'
-          )}
-        >
-          <div className="flex w-full items-center gap-4">
-            <Search className="w-[20px] h-[20px] text-[#262626]" />
-            <Input
-              ref={searchInputRef}
-              type="text"
-              placeholder="Search products..."
-              className="flex-grow border-none shadow-none focus-visible:ring-0 text-[16px] placeholder:text-gray-400 bg-transparent h-full"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              onKeyDown={(e) => e.key === 'Escape' && toggleSearch()}
-            />
-            <button 
-              onClick={toggleSearch}
-              className="p-2 hover:bg-gray-100 rounded-full transition-all duration-200"
-              aria-label="Close search"
-            >
-              <X className="w-[20px] h-[20px] text-[#262626]" />
-            </button>
-          </div>
-        </div>
       </div>
 
       {/* Desktop Sub Navigation (only shown when not scrolled) */}
@@ -238,12 +187,12 @@ const Header: React.FC = () => {
         "hidden md:flex w-full justify-center items-center transition-all duration-500 overflow-hidden bg-white border-b border-[#F5F5F5]",
         isScrolled ? "h-0 opacity-0" : "h-[44px] opacity-100"
       )}>
-        <nav className="flex items-center gap-[24px]">
+        <nav className="flex items-center gap-[16px] lg:gap-[24px] px-4 overflow-x-auto no-scrollbar whitespace-nowrap">
           {subNavLinks.map((link) => (
             <Link 
               key={link.path}
               to={link.path} 
-              className="group relative text-[#666666] text-[11px] font-medium leading-none tracking-[0.05em] uppercase hover:text-black transition-colors"
+              className="group relative text-[#666666] text-[10px] lg:text-[11px] font-medium leading-none tracking-[0.05em] uppercase hover:text-black transition-colors"
             >
               {link.name}
               <span className="absolute -bottom-1 left-0 right-0 h-[1px] bg-black scale-x-0 group-hover:scale-x-100 transition-transform duration-300 origin-left" />

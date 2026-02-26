@@ -37,6 +37,7 @@ export interface UnifiedRequest {
     logger?: any; // Optional logger for tracking generation progress
 
     // Callbacks for real-time updates
+    onStart?: (data: { pipeline: "quick" | "full" | "chat"; prompt?: string }) => void;
     onPlanReady?: (plan: any) => void;
     onFileGenerated?: (file: { path: string; content: string }) => void;
 }
@@ -99,27 +100,34 @@ export class UnifiedPipeline {
                 && fs.existsSync(path.join(workspacesRoot, request.sessionId));
             const hasFigmaInput = !!(request.figmaFileKey);
 
-            // Only force QUICK for text-only follow-ups on existing workspaces.
-            // If Figma data is present, let the router decide (FULL pipeline needed).
-            const forceQuickForFollowUp = existingWorkspace && !hasFigmaInput;
-
-            const routeDecision = (request.forcePipeline || forceQuickForFollowUp)
-                ? this.createForcedDecision(forceQuickForFollowUp ? "quick" : request.forcePipeline!)
+            // Always call router to allow chat mode in follow-ups
+            const routeDecision = request.forcePipeline
+                ? this.createForcedDecision(request.forcePipeline)
                 : await this.router.route({
                       prompt: request.prompt || "",
                       figmaFileKey: request.figmaFileKey,
                       figmaNodeId: request.figmaNodeId
                   });
 
-            if (forceQuickForFollowUp) {
-                logger.info("📁 Existing workspace + no Figma → forcing QUICK pipeline (follow-up edit)");
-            } else if (existingWorkspace && hasFigmaInput) {
-                logger.info("📁 Existing workspace + Figma input → re-routing normally (Figma retry)");
+            // For existing workspaces without Figma: downgrade FULL→QUICK (can't do full pipeline without Figma)
+            // But allow CHAT mode to pass through for conversational follow-ups
+            if (existingWorkspace && !hasFigmaInput && routeDecision.pipeline === "full") {
+                logger.info("📁 Existing workspace + no Figma → downgrading FULL to QUICK pipeline");
+                routeDecision.pipeline = "quick";
+                routeDecision.reason = "Follow-up edit on existing workspace (no Figma)";
             }
 
             logger.info(`\n📍 Route Decision: ${routeDecision.pipeline.toUpperCase()} Pipeline`);
             logger.info(`   Reason: ${routeDecision.reason}`);
             logger.info(`   Confidence: ${(routeDecision.confidence * 100).toFixed(0)}%\n`);
+
+            // Emit start event so frontend can create incomplete DB entry
+            if (request.onStart) {
+                request.onStart({
+                    pipeline: routeDecision.pipeline,
+                    prompt: request.prompt
+                });
+            }
 
             // Step 2: Execute appropriate pipeline
             let result: UnifiedResult;

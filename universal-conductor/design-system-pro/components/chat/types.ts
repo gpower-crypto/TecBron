@@ -51,6 +51,7 @@ export interface ChatMessageData {
   progress?: number;
   steps?: BuildStep[];
   isComplete?: boolean;
+  status?: 'incomplete' | 'complete'; // Generation completion status
   filesCreated?: string[];   // populated from SSE complete event
   durationMs?: number;       // populated from SSE complete event
   fileActions?: FileAction[]; // live file writes: grows during generation

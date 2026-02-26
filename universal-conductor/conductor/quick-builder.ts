@@ -148,8 +148,7 @@ export class QuickBuilder {
         // Case 1: Workspace already on disk
         if (fs.existsSync(packageJsonPath)) {
             logger.info("✓ Workspace exists — skipping setup (follow-up generation)");
-            // Still emit base files for follow-up requests (file explorer needs them)
-            this.emitBaseFiles();
+            // Don't emit base files for follow-ups — frontend already has them from previous generation
             return;
         }
 
@@ -157,8 +156,7 @@ export class QuickBuilder {
         if (projectId) {
             const restored = await this.restoreFromSupabase(projectId);
             if (restored) {
-                // Emit restored files to frontend
-                this.emitBaseFiles();
+                // Workspace restored from database — frontend will load files from sandpack_files
                 return;
             }
         }

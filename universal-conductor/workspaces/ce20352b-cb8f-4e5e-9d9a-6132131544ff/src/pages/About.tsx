@@ -30,9 +30,9 @@ const About: React.FC = () => {
           <img 
             src="https://images.unsplash.com/photo-1558444479-c8f010524f06?w=800&auto=format" 
             alt="Our Factories" 
-            className="w-full h-full object-cover transition-transform duration-1000 ease-out group-hover:scale-110"
+            className="w-full h-full object-cover"
           />
-          <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors duration-700" />
+          <div className="absolute inset-0 bg-black/5" />
         </div>
         <div className="w-full md:flex-1 flex flex-col justify-center items-start p-[40px] md:px-[80px] gap-[24px] relative z-10">
           <div className="flex flex-col gap-[12px] animate-in fade-in slide-in-from-right-8 duration-1000">
@@ -46,13 +46,14 @@ const About: React.FC = () => {
         </div>
       </section>
 
-      {/* Big Image 1 with Parallax-like feel */}
-      <section className="w-full h-[400px] md:h-[700px] overflow-hidden relative">
+      {/* Big Image 1 */}
+      <section className="w-full h-[400px] md:h-[700px] overflow-hidden relative cursor-pointer group">
         <img 
           src="https://images.unsplash.com/photo-1556905055-8f358a7a4bb4?w=1400&auto=format" 
           alt="Fabric detail" 
-          className="w-full h-full object-cover hover:scale-105 transition-transform duration-[2000ms]"
+          className="w-full h-full object-cover"
         />
+        <div className="absolute inset-0 bg-black/10" />
       </section>
 
       {/* Section 04: Quality */}
@@ -76,19 +77,20 @@ const About: React.FC = () => {
           <img 
             src="https://images.unsplash.com/photo-1441984904996-e0b6ba687e04?w=800&auto=format" 
             alt="Our Quality" 
-            className="w-full h-full object-cover transition-transform duration-1000 ease-out group-hover:scale-110"
+            className="w-full h-full object-cover"
           />
-          <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors duration-700" />
+          <div className="absolute inset-0 bg-black/0" />
         </div>
       </section>
 
       {/* Big Image 2 */}
-      <section className="w-full h-[400px] md:h-[600px] overflow-hidden relative">
+      <section className="w-full h-[400px] md:h-[600px] overflow-hidden relative cursor-pointer group">
         <img 
           src="https://images.unsplash.com/photo-1489987707025-afc232f7ea0f?w=1400&auto=format" 
           alt="People wearing Everlane" 
-          className="w-full h-full object-cover hover:scale-105 transition-transform duration-[2000ms]"
+          className="w-full h-full object-cover"
         />
+        <div className="absolute inset-0 bg-black/0" />
       </section>
 
       {/* Section 05: Prices */}
@@ -99,9 +101,9 @@ const About: React.FC = () => {
           <img 
             src="https://images.unsplash.com/photo-1556742049-02e49f30b46c?w=800&auto=format" 
             alt="Our Prices" 
-            className="w-full h-full object-cover transition-transform duration-1000 ease-out group-hover:scale-110"
+            className="w-full h-full object-cover transition-transform duration-700 ease-in-out group-hover:scale-110"
           />
-          <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors duration-700" />
+          <div className="absolute inset-0 bg-black/0" />
         </div>
         <div className="w-full md:flex-1 flex flex-col justify-center items-start p-[40px] md:px-[80px] gap-[24px] relative z-10">
           <div className="flex flex-col gap-[12px] animate-in fade-in slide-in-from-right-8 duration-1000">
@@ -125,7 +127,7 @@ const About: React.FC = () => {
               <img 
                 src="https://images.unsplash.com/photo-1434389677669-e08b4cac3105?w=400&auto=format" 
                 alt="Our Products" 
-                className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
+                className="w-full h-full object-cover transition-transform duration-700 ease-in-out group-hover:scale-110"
               />
             </div>
             <div className="flex items-center justify-between px-1">
@@ -139,7 +141,7 @@ const About: React.FC = () => {
               <img 
                 src="https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=400&auto=format" 
                 alt="Our Stores" 
-                className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
+                className="w-full h-full object-cover transition-transform duration-700 ease-in-out group-hover:scale-110"
               />
             </div>
             <div className="flex items-center justify-between px-1">
@@ -153,7 +155,7 @@ const About: React.FC = () => {
               <img 
                 src="https://images.unsplash.com/photo-1556740738-b6a63e27c4df?w=400&auto=format" 
                 alt="Our Mission" 
-                className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
+                className="w-full h-full object-cover transition-transform duration-700 ease-in-out group-hover:scale-110"
               />
             </div>
             <div className="flex items-center justify-between px-1">

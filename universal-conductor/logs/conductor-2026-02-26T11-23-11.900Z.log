@@ -1,0 +1,35 @@
+[2026-02-26T11:23:12.099Z] [SUCCESS] 🚀 Universal Conductor API running on port 3001
+[2026-02-26T11:23:12.101Z] [INFO]    Health: http://localhost:3001/health
+[2026-02-26T11:23:12.101Z] [INFO]    API Info: http://localhost:3001/api
+[2026-02-26T11:23:12.102Z] [INFO]    Generate: POST http://localhost:3001/api/generate
+[2026-02-26T11:23:12.102Z] [INFO]    Stream: GET http://localhost:3001/api/generate/stream?prompt=...
+[2026-02-26T11:31:18.202Z] [INFO] 📡 SSE Stream (POST) started: sessionId=ce20352b-cb8f-4e5e-9d9a-6132131544ff
+[2026-02-26T11:31:18.211Z] [ACTION] 🚀 Universal Conductor: Unified Pipeline
+[2026-02-26T11:31:18.216Z] [ACTION] 🧭 Pipeline Router: Analyzing Request
+[2026-02-26T11:31:20.774Z] [INFO] Complexity: simple | Confidence: 100%
+[2026-02-26T11:31:20.777Z] [INFO] → Using CHAT pipeline
+[2026-02-26T11:31:20.778Z] [INFO] 
+📍 Route Decision: CHAT Pipeline
+[2026-02-26T11:31:20.780Z] [INFO]    Reason: The user is asking a general informational question about the current time, which is conversational and does not involve code generation.
+[2026-02-26T11:31:20.781Z] [INFO]    Confidence: 100%
+
+[2026-02-26T11:31:20.782Z] [ACTION] 💬 Executing Chat Pipeline
+[2026-02-26T11:31:22.515Z] [SUCCESS] ✅ Chat response generated
+[2026-02-26T11:31:22.516Z] [SUCCESS] 
+🎉 Pipeline Complete in 4.3s
+[2026-02-26T11:31:22.518Z] [INFO] 📂 Output: 
+[2026-02-26T11:32:10.350Z] [INFO] 📡 SSE Stream (POST) started: sessionId=ce20352b-cb8f-4e5e-9d9a-6132131544ff
+[2026-02-26T11:32:10.356Z] [ACTION] 🚀 Universal Conductor: Unified Pipeline
+[2026-02-26T11:32:10.360Z] [ACTION] 🧭 Pipeline Router: Analyzing Request
+[2026-02-26T11:32:12.925Z] [INFO] Complexity: simple | Confidence: 100%
+[2026-02-26T11:32:12.927Z] [INFO] → Using CHAT pipeline
+[2026-02-26T11:32:12.928Z] [INFO] 
+📍 Route Decision: CHAT Pipeline
+[2026-02-26T11:32:12.930Z] [INFO]    Reason: The message is a single-word conversational response ('no') and does not contain any request for code generation or technical implementation.
+[2026-02-26T11:32:12.931Z] [INFO]    Confidence: 100%
+
+[2026-02-26T11:32:12.932Z] [ACTION] 💬 Executing Chat Pipeline
+[2026-02-26T11:32:14.685Z] [SUCCESS] ✅ Chat response generated
+[2026-02-26T11:32:14.686Z] [SUCCESS] 
+🎉 Pipeline Complete in 4.3s
+[2026-02-26T11:32:14.687Z] [INFO] 📂 Output: 

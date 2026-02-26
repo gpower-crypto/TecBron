@@ -226,6 +226,43 @@ router.post('/:id/generations', requireAuth, async (req, res) => {
     }
 });
 
+// ── PATCH /api/projects/:id/generations/:genId ────────────────────────────────
+// Update an existing generation (used to change status from 'incomplete' to 'complete')
+router.patch('/:id/generations/:genId', requireAuth, async (req, res) => {
+    try {
+        const { id, genId } = req.params;
+        const updateData = req.body;
+
+        // Verify ownership
+        const { data: project, error: projectError } = await supabase
+            .from('projects')
+            .select('id')
+            .eq('id', id)
+            .eq('user_id', req.user!.id)
+            .single();
+
+        if (projectError || !project) {
+            return res.status(404).json({ error: 'Project not found' });
+        }
+
+        // Update generation
+        const { data: generation, error } = await supabase
+            .from('generations')
+            .update(updateData)
+            .eq('id', genId)
+            .eq('project_id', id)
+            .select()
+            .single();
+
+        if (error) throw error;
+
+        res.json({ generation });
+    } catch (err: any) {
+        console.error('Update generation error:', err);
+        res.status(500).json({ error: err.message ?? 'Failed to update generation' });
+    }
+});
+
 // ── GET /api/projects/:id/generations ─────────────────────────────────────────
 // List all generations for a project (no sandpack_files — too large)
 router.get('/:id/generations', requireAuth, async (req, res) => {

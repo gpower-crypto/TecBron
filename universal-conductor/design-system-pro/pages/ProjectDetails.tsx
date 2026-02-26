@@ -233,6 +233,10 @@ const ProjectDetails: React.FC = () => {
   const autoSentRef = useRef(false);
   // Store ALL build steps (not sliced) for database persistence
   const allStepsRef = useRef<BuildStep[]>([]);
+  // Store current generation ID for incremental updates
+  const currentGenerationIdRef = useRef<string | null>(null);
+  // Store generation start time for duration calculation
+  const generationStartTimeRef = useRef<number | null>(null);
 
   // ── Derived ──
   const hasCode = fileTree.length > 0;
@@ -417,9 +421,6 @@ const ProjectDetails: React.FC = () => {
                 ? rawActions.map((fa: any) => ({ ...fa, status: 'done' as const }))
                 : filesCreated.map((p: string) => ({ path: p.replace(/^\//, ''), status: 'done' as const }));
 
-              // Restore detailed build steps from database (if available)
-              const buildSteps = gen.build_steps ? gen.build_steps.map((s: any) => ({ ...s, status: 'completed' as const })) : undefined;
-
               genMsgs.push({
                 id: `gen-restored-${gen.id}`,
                 role: 'assistant',
@@ -429,9 +430,10 @@ const ProjectDetails: React.FC = () => {
                 filesCreated,
                 fileActions,
                 durationMs: gen.duration_ms ?? 0,
-                isComplete: gen.status === 'complete',
-                progress: gen.status === 'complete' ? 100 : (gen.status === 'generating' ? 50 : 0),
-                steps: buildSteps ?? (gen.status !== 'complete' ? [{ id: 'partial', label: 'Generation was interrupted', status: 'completed' as const }] : undefined)
+                isComplete: true, // Always true for restored generations (either complete or stopped)
+                status: gen.status as 'incomplete' | 'complete', // Pass through the actual status
+                progress: gen.status === 'complete' ? 100 : (gen.status === 'generating' ? 50 : 0)
+                // Don't show build steps on reload - only show file actions
               });
             }
 
@@ -538,6 +540,51 @@ const ProjectDetails: React.FC = () => {
   const handleSSEEvent = useCallback(
     (genMsgId: string, event: SSEEvent) => {
       switch (event.type) {
+        // ── Start ─────────────────────────────────────────────────────────────
+        case 'start': {
+          const { pipeline, prompt } = event.data ?? {};
+
+          // Track generation start time for duration calculation
+          generationStartTimeRef.current = Date.now();
+
+          // Create incomplete DB entry (only for generation tasks, not chat)
+          if (pipeline !== 'chat') {
+            (async () => {
+              try {
+                const { supabase } = await import('../lib/supabase');
+                const { data: { session } } = await supabase.auth.getSession();
+                const token = session?.access_token;
+                const isUUID = /^[0-9a-f-]{36}$/.test(id ?? '');
+
+                if (!isUUID || !token) return;
+
+                const response = await fetch(`${API_URL}/api/projects/${id}/generations`, {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+                  body: JSON.stringify({
+                    prompt: prompt ?? '',
+                    pipeline: pipeline ?? 'quick',
+                    status: 'incomplete',
+                    files_created: [],
+                    sandpack_files: null,
+                    duration_ms: 0
+                  })
+                });
+
+                if (response.ok) {
+                  const { generation } = await response.json();
+                  currentGenerationIdRef.current = generation.id;
+                } else {
+                  console.error('Failed to create generation:', response.status);
+                }
+              } catch (err) {
+                console.error('Failed to create incomplete generation:', err);
+              }
+            })();
+          }
+          break;
+        }
+
         // ── Progress ──────────────────────────────────────────────────────────
         case 'progress': {
           const msg = event.message ?? '';
@@ -791,6 +838,9 @@ const ProjectDetails: React.FC = () => {
           setActiveEditorTab('preview');
           setIsTerminalOpen(false);
 
+          // Clear any preview errors since generation completed successfully
+          setPreviewError(null);
+
           addToast('success', 'Generation Complete', `${filesCreated.length} files created in ${secs}s`);
 
           if (repoUrl) {
@@ -820,11 +870,22 @@ const ProjectDetails: React.FC = () => {
                   estimatedTime: planMsg.plan.estimatedTime
                 } : null;
 
-                // Finalize all steps to 'completed' status
-                const completedSteps = allStepsRef.current.map(s => ({ ...s, status: 'completed' as const }));
+                // Finalize all steps to 'completed' status and deduplicate by label
+                const completedSteps = allStepsRef.current
+                  .map(s => ({ ...s, status: 'completed' as const }))
+                  .filter((step, index, arr) =>
+                    arr.findIndex(s => s.label === step.label) === index
+                  );
 
-                fetch(`${API_URL}/api/projects/${id}/generations`, {
-                  method: 'POST',
+                // Update existing generation (if created on start) or create new one (fallback)
+                const genId = currentGenerationIdRef.current;
+                const method = genId ? 'PATCH' : 'POST';
+                const url = genId
+                  ? `${API_URL}/api/projects/${id}/generations/${genId}`
+                  : `${API_URL}/api/projects/${id}/generations`;
+
+                fetch(url, {
+                  method,
                   headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
                   body: JSON.stringify({
                     prompt,
@@ -837,9 +898,12 @@ const ProjectDetails: React.FC = () => {
                     file_actions: finalActions,
                     build_steps: completedSteps
                   })
+                }).then(() => {
+                  // Clear generation tracking refs after successful save
+                  currentGenerationIdRef.current = null;
+                  generationStartTimeRef.current = null;
                 }).catch(err => {
-                  console.error('❌ Failed to save generation to database:', err);
-                  addToast('error', 'Save Failed', 'Generation succeeded but database save failed. Check console for details.');
+                  console.error('Failed to save generation to database:', err);
                 });
 
                 fetch(`${API_URL}/api/projects/${id}`, {
@@ -847,11 +911,10 @@ const ProjectDetails: React.FC = () => {
                   headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
                   body: JSON.stringify({ status: 'complete' })
                 }).catch(err => {
-                  console.error('❌ Failed to update project status:', err);
+                  console.error('Failed to update project status:', err);
                 });
               } catch (err) {
-                console.error('❌ Error in generation save handler:', err);
-                addToast('error', 'Save Error', 'Failed to save generation. Check console for details.');
+                console.error('Error in generation save handler:', err);
               }
             })();
           }
@@ -891,6 +954,108 @@ const ProjectDetails: React.FC = () => {
             return prev;
           });
           addToast('error', 'Generation Failed', event.message ?? 'Unknown error');
+          break;
+        }
+
+        // ── Abort ─────────────────────────────────────────────────────────────
+        case 'abort': {
+          // Calculate duration
+          const duration = generationStartTimeRef.current
+            ? Date.now() - generationStartTimeRef.current
+            : 0;
+
+          // Get current generation message to extract fileActions
+          const currentGenMsg = messagesRef.current.find(m => m.id === genMsgId);
+          const currentFileActions = currentGenMsg?.fileActions ?? [];
+          const currentSandpackFiles = sandpackFiles;
+
+          // Update UI to show generation was stopped
+          setMessages(prev =>
+            prev.map(m => {
+              if (m.id !== genMsgId) return m;
+              // Mark generation as incomplete
+              return {
+                ...m,
+                isComplete: true,
+                status: 'incomplete' as const,
+                durationMs: duration
+              };
+            })
+          );
+
+          // Save current state to database
+          let genId = currentGenerationIdRef.current;
+          (async () => {
+            try {
+              const { supabase } = await import('../lib/supabase');
+              const { data: { session } } = await supabase.auth.getSession();
+              const token = session?.access_token;
+              const isUUID = /^[0-9a-f-]{36}$/.test(id ?? '');
+              if (!isUUID || !token) return;
+
+              // Deduplicate build steps by label
+              const stoppedSteps = allStepsRef.current
+                .filter((step, index, arr) =>
+                  arr.findIndex(s => s.label === step.label) === index
+                );
+
+              // Use only the files that actually had file events (currentFileActions)
+              // If no file events were received yet, save with empty arrays
+              const filesCreated = currentFileActions.map((fa: any) => fa.path);
+
+              // Get the last user message to use as prompt
+              const lastUser = messagesRef.current.slice().reverse().find(m => m.role === 'user');
+              const prompt = lastUser?.content ?? '';
+
+              // If genId is null, create the generation entry first (race condition - stopped before 'start' handler completed)
+              if (!genId) {
+                const createResponse = await fetch(`${API_URL}/api/projects/${id}/generations`, {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+                  body: JSON.stringify({
+                    prompt,
+                    pipeline: 'quick',
+                    status: 'incomplete',
+                    files_created: filesCreated,
+                    file_actions: currentFileActions,
+                    sandpack_files: currentSandpackFiles,
+                    build_steps: stoppedSteps,
+                    duration_ms: duration
+                  })
+                });
+
+                if (!createResponse.ok) {
+                  throw new Error(`HTTP ${createResponse.status}: ${await createResponse.text()}`);
+                }
+
+                const { generation } = await createResponse.json();
+                genId = generation.id;
+                currentGenerationIdRef.current = genId;
+              } else {
+                // Update existing generation
+                await fetch(`${API_URL}/api/projects/${id}/generations/${genId}`, {
+                  method: 'PATCH',
+                  headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+                  body: JSON.stringify({
+                    status: 'incomplete',
+                    files_created: filesCreated,
+                    file_actions: currentFileActions,
+                    sandpack_files: currentSandpackFiles,
+                    build_steps: stoppedSteps,
+                    duration_ms: duration
+                  })
+                });
+              }
+            } catch (err) {
+              console.error('Failed to save stopped generation:', err);
+            }
+          })();
+
+          // Clear generation tracking refs
+          currentGenerationIdRef.current = null;
+          generationStartTimeRef.current = null;
+
+          addToast('info', 'Generation Stopped', 'Your progress has been saved.');
           break;
         }
       }
@@ -1356,21 +1521,107 @@ Focus on fixing ONLY this specific error.`;
 
               {isGenerating ? (
                 <button
-                  onClick={() => {
+                  onClick={async () => {
+                    // Abort the generation
                     abort();
+
+                    // Calculate duration
+                    const duration = generationStartTimeRef.current
+                      ? Date.now() - generationStartTimeRef.current
+                      : 0;
+
+                    // Get current generation message to extract fileActions
+                    const currentGenMsg = messagesRef.current.find(m => m.type === 'generation' && !m.isComplete);
+                    const currentFileActions = currentGenMsg?.fileActions ?? [];
+                    const currentSandpackFiles = sandpackFiles;
+
+                    // Update UI
                     setMessages(prev => {
-                      // Mark the in-progress generation message as complete to stop its spinner
-                      const updated = prev.map(m =>
-                        m.type === 'generation' && !m.isComplete ? { ...m, isComplete: true } : m
+                      // Mark the in-progress generation message as incomplete (not complete!)
+                      return prev.map(m =>
+                        m.type === 'generation' && !m.isComplete
+                          ? { ...m, isComplete: true, status: 'incomplete' as const, durationMs: duration }
+                          : m
                       );
-                      return [...updated, {
-                        id: `stopped-${Date.now()}`,
-                        role: 'assistant' as const,
-                        type: 'text' as const,
-                        content: '⏹ Generation stopped. You can continue with a new prompt.',
-                        timestamp: new Date()
-                      }];
                     });
+
+                    // Save current state to database
+                    let genId = currentGenerationIdRef.current;
+
+                    try {
+                      const { supabase } = await import('../lib/supabase');
+                      const { data: { session } } = await supabase.auth.getSession();
+                      const token = session?.access_token;
+                      const isUUID = /^[0-9a-f-]{36}$/.test(id ?? '');
+                      if (isUUID && token) {
+                        // Deduplicate build steps by label
+                        const stoppedSteps = allStepsRef.current
+                          .filter((step, index, arr) =>
+                            arr.findIndex(s => s.label === step.label) === index
+                          );
+
+                        // Use only the files that actually had file events (currentFileActions)
+                        // If no file events were received yet, save with empty arrays
+                        const filesCreated = currentFileActions.map((fa: any) => fa.path);
+
+                        // Get the last user message to use as prompt
+                        const lastUser = messagesRef.current.slice().reverse().find(m => m.role === 'user');
+                        const prompt = lastUser?.content ?? '';
+
+                        // If genId is null, create the generation entry first (race condition - stopped before 'start' handler completed)
+                        if (!genId) {
+                          const createResponse = await fetch(`${API_URL}/api/projects/${id}/generations`, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+                            body: JSON.stringify({
+                              prompt,
+                              pipeline: 'quick',
+                              status: 'incomplete',
+                              files_created: filesCreated,
+                              file_actions: currentFileActions,
+                              sandpack_files: currentSandpackFiles,
+                              build_steps: stoppedSteps,
+                              duration_ms: duration
+                            })
+                          });
+
+                          if (!createResponse.ok) {
+                            throw new Error(`HTTP ${createResponse.status}: ${await createResponse.text()}`);
+                          }
+
+                          const { generation } = await createResponse.json();
+                          genId = generation.id;
+                          currentGenerationIdRef.current = genId;
+                        } else {
+                          // Update existing generation
+                          const response = await fetch(`${API_URL}/api/projects/${id}/generations/${genId}`, {
+                            method: 'PATCH',
+                            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+                            body: JSON.stringify({
+                              status: 'incomplete',
+                              files_created: filesCreated,
+                              file_actions: currentFileActions,
+                              sandpack_files: currentSandpackFiles,
+                              build_steps: stoppedSteps,
+                              duration_ms: duration
+                            })
+                          });
+
+                          if (!response.ok) {
+                            throw new Error(`HTTP ${response.status}: ${await response.text()}`);
+                          }
+                        }
+
+                        addToast('info', 'Generation Stopped', 'Your progress has been saved.');
+                      }
+                    } catch (err) {
+                      console.error('Failed to save stopped generation:', err);
+                      addToast('warning', 'Generation Stopped', 'Progress may not have been saved.');
+                    }
+
+                    // Clear generation tracking refs
+                    currentGenerationIdRef.current = null;
+                    generationStartTimeRef.current = null;
                   }}
                   className="flex items-center gap-1 bg-red-500/10 hover:bg-red-500/20 text-red-500 border border-red-500/30 text-[10px] font-black uppercase px-2 py-1.5 rounded-lg transition-all"
                 >

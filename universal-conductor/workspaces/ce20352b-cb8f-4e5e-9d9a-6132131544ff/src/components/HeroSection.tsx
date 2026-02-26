@@ -20,14 +20,14 @@ const HeroSection: React.FC<HeroSectionProps> = ({ title, subtitle, backgroundIm
 
   return (
     <section 
-      className="w-full h-[691px] flex flex-col items-center justify-center relative overflow-hidden"
+      className="w-full h-[691px] flex flex-col items-center justify-center relative overflow-hidden group cursor-default"
     >
-      {/* Background with subtle parallax */}
+      {/* Background with subtle parallax and hover zoom */}
       <div 
-        className="absolute inset-0 bg-cover bg-center bg-no-repeat transition-transform duration-100 ease-out scale-110"
+        className="absolute inset-0 bg-cover bg-center bg-no-repeat transition-all duration-700 ease-out"
         style={{ 
           backgroundImage: `url(${backgroundImage})`,
-          transform: `translateY(${offset * 0.2}px) scale(1.1)` 
+          transform: `translateY(${offset * 0.2}px)` 
         }}
       />
       

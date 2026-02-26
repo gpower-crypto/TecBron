@@ -19,7 +19,7 @@ import { supabase } from '../lib/supabase';
 
 const API_URL = import.meta.env.VITE_API_URL ?? '';
 
-export type SSEEventType = 'progress' | 'plan' | 'file' | 'complete' | 'error';
+export type SSEEventType = 'progress' | 'plan' | 'file' | 'complete' | 'error' | 'abort';
 
 export interface SSEProgressEvent {
   type: 'progress';
@@ -64,12 +64,18 @@ export interface SSEErrorEvent {
   message: string;
 }
 
+export interface SSEAbortEvent {
+  type: 'abort';
+  message: string;
+}
+
 export type SSEEvent =
   | SSEProgressEvent
   | SSEPlanEvent
   | SSEFileEvent
   | SSECompleteEvent
-  | SSEErrorEvent;
+  | SSEErrorEvent
+  | SSEAbortEvent;
 
 export interface GenerateOptions {
   prompt?: string;
@@ -134,8 +140,8 @@ export function useGenerateStream() {
               const event: SSEEvent = JSON.parse(trimmed.slice(6));
               onEvent(event);
 
-              // Stream ends naturally after complete or error
-              if (event.type === 'complete' || event.type === 'error') {
+              // Stream ends naturally after complete, error, or abort
+              if (event.type === 'complete' || event.type === 'error' || event.type === 'abort') {
                 setIsGenerating(false);
                 return;
               }

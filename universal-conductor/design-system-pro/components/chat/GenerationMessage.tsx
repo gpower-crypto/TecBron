@@ -1,6 +1,6 @@
 
 import React, { useState } from 'react';
-import { Loader2, Check, Pencil, Clock, ChevronDown, ChevronRight, FileCode } from 'lucide-react';
+import { Loader2, Check, Pencil, Clock, ChevronDown, ChevronRight, FileCode, Square } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { ChatMessageData } from './types';
 
@@ -95,12 +95,16 @@ const GenerationMessage: React.FC<GenerationMessageProps> = ({ message }) => {
             : <ChevronRight className="w-3.5 h-3.5 shrink-0 text-foreground-tertiary" />
           }
           <span className="text-[10px] font-black uppercase tracking-widest text-foreground-tertiary flex-1">
-            Action history
+            {message.status === 'incomplete' ? 'Generation Stopped' : 'Action history'}
           </span>
           <span className="text-[10px] text-foreground-tertiary font-mono">
             {doneFiles.length} file{doneFiles.length !== 1 ? 's' : ''}{duration ? ` · ${duration}` : ''}
           </span>
-          <Check className="w-3.5 h-3.5 text-success ml-2 shrink-0" />
+          {message.status === 'incomplete' ? (
+            <Square className="w-3.5 h-3.5 text-amber-500 ml-2 shrink-0 fill-amber-500/20" />
+          ) : (
+            <Check className="w-3.5 h-3.5 text-success ml-2 shrink-0" />
+          )}
         </button>
 
         {/* Expanded body */}
@@ -129,6 +133,7 @@ const GenerationMessage: React.FC<GenerationMessageProps> = ({ message }) => {
                 </div>
               </div>
             )}
+
 
             {/* Duration */}
             {duration && (

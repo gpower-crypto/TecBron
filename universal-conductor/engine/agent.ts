@@ -277,6 +277,11 @@ export class EngineAgent {
                     const summaryLog = `📊 [Summary] ${turnNumber} turns | Total: ${cumulativeTotalTokens.toLocaleString()} tokens (${cumulativeInputTokens.toLocaleString()} in, ${cumulativeOutputTokens.toLocaleString()} out)${cachedTokensTotal > 0 ? ` | Cached: ${cachedTokensTotal.toLocaleString()} (${cachingEfficiency}% of input)` : ''}${costDisplay}`;
                     context.logger.success(summaryLog);
                     console.log(`\x1b[32m\x1b[1m${summaryLog}\x1b[0m`);
+
+                    // Send cost summary via SSE progress event
+                    if (context.onProgress) {
+                        context.onProgress(summaryLog);
+                    }
                 }
 
                 const extractContent = (c: any): string => {
