@@ -28,7 +28,7 @@ interface FigmaFrame {
  * Fetch frames from a Figma file using MCP modules
  */
 router.get('/frames/:fileKey', requireAuth, getFigmaToken, async (req: Request, res: Response) => {
-    const { fileKey } = req.params;
+    const fileKey = req.params.fileKey as string;
     const figmaToken = (req as any).figmaToken;
     const userId = (req as any).user?.id;
 
@@ -122,7 +122,7 @@ router.get('/frames/:fileKey', requireAuth, getFigmaToken, async (req: Request, 
  * Fetch complete simplified Figma file data using MCP modules
  */
 router.get('/file/:fileKey', requireAuth, getFigmaToken, async (req: Request, res: Response) => {
-    const { fileKey } = req.params;
+    const fileKey = req.params.fileKey as string;
     const figmaToken = (req as any).figmaToken;
     const userId = (req as any).user?.id;
 
@@ -185,7 +185,8 @@ router.get('/file/:fileKey', requireAuth, getFigmaToken, async (req: Request, re
  * Fetch a specific node with full details using MCP modules
  */
 router.get('/node/:fileKey/:nodeId', requireAuth, getFigmaToken, async (req: Request, res: Response) => {
-    const { fileKey, nodeId } = req.params;
+    const fileKey = req.params.fileKey as string;
+    const nodeId = req.params.nodeId as string;
     const figmaToken = (req as any).figmaToken;
     const userId = (req as any).user?.id;
 
@@ -249,7 +250,7 @@ router.get('/node/:fileKey/:nodeId', requireAuth, getFigmaToken, async (req: Req
  * Clear database cache for a specific file
  */
 router.delete('/cache/:fileKey', requireAuth, async (req: Request, res: Response) => {
-    const { fileKey } = req.params;
+    const fileKey = req.params.fileKey as string;
     const userId = (req as any).user?.id;
 
     if (!userId) {

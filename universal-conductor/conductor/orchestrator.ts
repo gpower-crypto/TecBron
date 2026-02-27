@@ -125,18 +125,13 @@ export class Orchestrator {
         this.registry = this.loadRegistry();
         this.agent = new EngineAgent(this.outputDir, this.projectId);
 
-        if (figmaToken) {
-            this.figmaAuthHeader = { "Authorization": `Bearer ${figmaToken}` };
-        } else {
-            const pat = process.env.FIGMA_API_KEY || "";
-            if (!pat) {
-                throw new Error(
-                    "No Figma credentials available. " +
-                    "Connect Figma OAuth in Settings, or set FIGMA_API_KEY in .env."
-                );
-            }
-            this.figmaAuthHeader = { "X-Figma-Token": pat };
+        if (!figmaToken) {
+            throw new Error(
+                "No Figma OAuth token provided. " +
+                "Please connect your Figma account in Settings to import designs."
+            );
         }
+        this.figmaAuthHeader = { "Authorization": `Bearer ${figmaToken}` };
 
         this.onFileGenerated = onFileGenerated;
         this.signal = signal;

@@ -110,9 +110,9 @@ Return JSON only:
             ]);
 
             // Extract JSON from response
-            const content = typeof response.content === 'string'
+            const content: string = typeof response.content === 'string'
                 ? response.content
-                : response.content[0]?.text || '';
+                : (response.content[0]?.text as string) || '';
 
             // Try to extract JSON from markdown code blocks
             const jsonMatch = content.match(/```json\s*([\s\S]*?)\s*```/)

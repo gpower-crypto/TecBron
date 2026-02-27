@@ -61,6 +61,8 @@ CREATE TABLE public.generations (
   created_at timestamp with time zone DEFAULT now(),
   plan_data jsonb,
   file_actions jsonb,
+  build_steps jsonb,
+  journey jsonb,
   CONSTRAINT generations_pkey PRIMARY KEY (id),
   CONSTRAINT generations_project_id_fkey FOREIGN KEY (project_id) REFERENCES public.projects(id),
   CONSTRAINT generations_parent_generation_id_fkey FOREIGN KEY (parent_generation_id) REFERENCES public.generations(id)

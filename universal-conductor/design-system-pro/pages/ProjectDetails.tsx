@@ -445,7 +445,7 @@ const ProjectDetails: React.FC = () => {
               setMessages(allItems);
             } else {
               // Don't overwrite messages if they already exist (prevents race condition with auto-send)
-              setMessages(prev => prev.length > 0 ? prev : [welcomeMsg]);
+              setMessages(prev => prev.length > 0 ? prev : []);
             }
             setIsPageLoading(false);
             return;
@@ -455,7 +455,7 @@ const ProjectDetails: React.FC = () => {
         console.warn('Could not load project from DB:', err);
       }
 
-      setMessages([welcomeMsg]);
+      setMessages([]);
       setIsPageLoading(false);
     };
 
@@ -709,7 +709,7 @@ const ProjectDetails: React.FC = () => {
 
         // ── File generated ────────────────────────────────────────────────────
         case 'file': {
-          const { path, content, hidden } = event.data;
+          const { path, content, hidden } = event.data as { path: string; content: string; hidden?: boolean };
 
           // Always update file tree and sandpackFiles regardless of visibility
           insertFile(path, content, fileTreeRef.current);
@@ -830,9 +830,7 @@ const ProjectDetails: React.FC = () => {
             })
           );
 
-          // Persist a compact summary (no separate bubble — GenerationMessage IS the record)
-          const doneContent = `Generated ${filesCreated.length} file(s) in ${secs}s [${pipeline}]`;
-          saveMessageToDB('assistant', doneContent);
+          // GenerationMessage IS the record - no separate text bubble needed
 
           // Auto-switch to preview so the user sees the live rendered component
           setActiveEditorTab('preview');
@@ -902,6 +900,17 @@ const ProjectDetails: React.FC = () => {
                   // Clear generation tracking refs after successful save
                   currentGenerationIdRef.current = null;
                   generationStartTimeRef.current = null;
+
+                  // Delete workspace after successful save (immediate cleanup)
+                  fetch(`${API_URL}/api/projects/${id}/workspace`, {
+                    method: 'DELETE',
+                    headers: { Authorization: `Bearer ${token}` }
+                  }).then(() => {
+                    console.log('✅ Workspace cleaned up after successful generation');
+                  }).catch(err => {
+                    console.error('Failed to cleanup workspace:', err);
+                    // Non-fatal - workspace will be cleaned by cron job
+                  });
                 }).catch(err => {
                   console.error('Failed to save generation to database:', err);
                 });

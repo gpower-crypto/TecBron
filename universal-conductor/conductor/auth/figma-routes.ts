@@ -8,6 +8,7 @@ import express from 'express';
 import crypto from 'crypto';
 import { supabase } from './supabase.js';
 import { requireAuth } from './middleware.js';
+import { encrypt, decrypt } from '../utils/encryption.js';
 
 const router = express.Router();
 
@@ -110,12 +111,13 @@ router.get('/figma/callback', async (req, res) => {
 
     const tokenData = await tokenResponse.json();
 
-    // Store Figma token in Supabase profile
+    // Store Figma token in Supabase profile (encrypted)
+    const encryptedToken = encrypt(tokenData.access_token);
     const { error: updateError } = await supabase
       .from('profiles')
       .update({
         figma_connected: true,
-        figma_token: tokenData.access_token, // TODO: Encrypt in production
+        figma_token: encryptedToken,
         updated_at: new Date().toISOString()
       })
       .eq('id', userId);
@@ -213,7 +215,8 @@ export async function getFigmaToken(req: any, res: any, next: any) {
       return res.status(401).json({ error: 'Figma not connected' });
     }
 
-    req.figmaToken = data.figma_token;
+    // Decrypt token before use
+    req.figmaToken = decrypt(data.figma_token);
     next();
   } catch (error) {
     console.error('Error fetching Figma token:', error);

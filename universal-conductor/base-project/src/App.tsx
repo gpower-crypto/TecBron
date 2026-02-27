@@ -7,7 +7,7 @@ function App() {
   return (
     <Routes>
       {/* Routes will be added here by the generator */}
-      <Route path="/" element={<div className="p-8">Welcome! Your app is ready.</div>} />
+      <Route path="/" element={<div className="p-8 text-sm text-gray-400">Building...</div>} />
     </Routes>
   )
 }

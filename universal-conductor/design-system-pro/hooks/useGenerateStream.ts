@@ -19,7 +19,15 @@ import { supabase } from '../lib/supabase';
 
 const API_URL = import.meta.env.VITE_API_URL ?? '';
 
-export type SSEEventType = 'progress' | 'plan' | 'file' | 'complete' | 'error' | 'abort';
+export type SSEEventType = 'start' | 'progress' | 'plan' | 'file' | 'complete' | 'error' | 'abort';
+
+export interface SSEStartEvent {
+  type: 'start';
+  data?: {
+    pipeline?: string;
+    prompt?: string;
+  };
+}
 
 export interface SSEProgressEvent {
   type: 'progress';
@@ -70,6 +78,7 @@ export interface SSEAbortEvent {
 }
 
 export type SSEEvent =
+  | SSEStartEvent
   | SSEProgressEvent
   | SSEPlanEvent
   | SSEFileEvent

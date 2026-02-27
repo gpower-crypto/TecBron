@@ -4,21 +4,38 @@ import Card from '../components/ui/Card';
 import Input from '../components/ui/Input';
 import Button from '../components/ui/Button';
 import Avatar from '../components/ui/Avatar';
+import Modal from '../components/ui/Modal';
 import { Skeleton } from '../components/ui/Skeleton';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
-import { Figma, CheckCircle, XCircle, Github } from 'lucide-react';
+import { Figma, CheckCircle, XCircle, Github, AlertTriangle } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import { useNavigate } from 'react-router-dom';
 
 const Settings: React.FC = () => {
   const { user } = useAuth();
   const { addToast } = useToast();
+  const navigate = useNavigate();
   const [isLoading, setIsLoading] = useState(true);
   const [figmaConnected, setFigmaConnected] = useState(false);
   const [figmaLoading, setFigmaLoading] = useState(false);
   const [githubConnected, setGithubConnected] = useState(false);
   const [githubUsername, setGithubUsername] = useState<string | null>(null);
   const [githubLoading, setGithubLoading] = useState(false);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [deleteConfirmText, setDeleteConfirmText] = useState('');
+  const [deleteLoading, setDeleteLoading] = useState(false);
+
+  // Profile edit state
+  const [displayName, setDisplayName] = useState('');
+  const [saveLoading, setSaveLoading] = useState(false);
+
+  // Initialize displayName from user data
+  useEffect(() => {
+    if (user?.name) {
+      setDisplayName(user.name);
+    }
+  }, [user]);
 
   useEffect(() => {
     const timer = setTimeout(() => setIsLoading(false), 600);
@@ -124,6 +141,39 @@ const Settings: React.FC = () => {
     }
   };
 
+  const handleSaveProfile = async () => {
+    setSaveLoading(true);
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) {
+        addToast('error', 'Authentication Required', 'Please log in first.');
+        return;
+      }
+
+      const response = await fetch(`${import.meta.env.VITE_API_URL}/api/auth/profile`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${session.access_token}`
+        },
+        body: JSON.stringify({
+          name: displayName
+        })
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to save profile');
+      }
+
+      addToast('success', 'Profile Saved', 'Your profile has been updated successfully.');
+    } catch (error) {
+      console.error('Save profile error:', error);
+      addToast('error', 'Save Failed', 'Unable to save your profile. Please try again.');
+    } finally {
+      setSaveLoading(false);
+    }
+  };
+
   const handleFigmaConnect = async () => {
     const { data: { session } } = await supabase.auth.getSession();
     if (!session) {
@@ -209,6 +259,45 @@ const Settings: React.FC = () => {
     }
   };
 
+  const handleDeleteAccount = async () => {
+    if (deleteConfirmText !== 'DELETE') {
+      addToast('error', 'Confirmation Required', 'Please type DELETE to confirm.');
+      return;
+    }
+
+    setDeleteLoading(true);
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) {
+        addToast('error', 'Authentication Required', 'Please log in first.');
+        setDeleteLoading(false);
+        return;
+      }
+
+      const response = await fetch(`${import.meta.env.VITE_API_URL}/api/auth/account`, {
+        method: 'DELETE',
+        headers: {
+          Authorization: `Bearer ${session.access_token}`
+        }
+      });
+
+      if (response.ok) {
+        addToast('success', 'Account Deleted', 'Your account and all data have been permanently deleted.');
+        // Sign out and redirect to home
+        await supabase.auth.signOut();
+        setTimeout(() => {
+          navigate('/');
+        }, 1500);
+      } else {
+        const data = await response.json();
+        throw new Error(data.error || 'Failed to delete account');
+      }
+    } catch (error: any) {
+      addToast('error', 'Deletion Failed', error.message || 'Unable to delete account. Please try again.');
+      setDeleteLoading(false);
+    }
+  };
+
   if (isLoading) {
     return (
       <div className="space-y-8 animate-in fade-in duration-300">
@@ -240,27 +329,36 @@ const Settings: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         <div className="lg:col-span-2 space-y-8">
           <Card title="Public Profile">
-            <div className="flex flex-col sm:items-center sm:flex-row gap-6 mb-8 p-6 bg-background-elevated/50 rounded-xl border border-border/50">
+            <div className="flex items-center gap-4 mb-8 p-4 bg-background-elevated/50 rounded-xl border border-border/50">
               <Avatar name={user?.name || 'User'} src={user?.avatar} size="lg" />
-              <div className="flex-1">
-                <h3 className="font-bold text-lg mb-1">Your Avatar</h3>
-                <p className="text-sm text-foreground-secondary mb-4 font-medium leading-relaxed">This image will be displayed on your profile and project collaboration cards.</p>
-                <div className="flex gap-2">
-                  <Button variant="outline" size="sm" className="font-bold">Change Image</Button>
-                  <Button variant="ghost" size="sm" className="text-error font-bold hover:bg-error/5">Delete</Button>
-                </div>
+              <div className="text-sm text-foreground-tertiary font-medium">
+                Your avatar is generated from your initials
               </div>
             </div>
 
             <div className="grid md:grid-cols-2 gap-6">
-              <Input label="Display Name" defaultValue={user?.name} placeholder="Jane Doe" />
-              <Input label="Email Address" defaultValue={user?.email} placeholder="jane@example.com" />
-              <Input label="Company Name" placeholder="e.g. Acme Studio" />
-              <Input label="Professional Role" placeholder="e.g. Lead Product Architect" />
+              <Input
+                label="Display Name"
+                value={displayName}
+                onChange={(e) => setDisplayName(e.target.value)}
+                placeholder="Jane Doe"
+              />
+              <Input
+                label="Email Address"
+                value={user?.email || ''}
+                disabled
+                placeholder="jane@example.com"
+              />
+              <Input label="Company Name" placeholder="e.g. Acme Studio" disabled />
+              <Input label="Professional Role" placeholder="e.g. Lead Product Architect" disabled />
             </div>
-            
+
             <div className="mt-8 pt-6 border-t border-border flex justify-end">
-              <Button onClick={() => addToast('success', 'Profile Saved', 'Your public information has been updated.')} className="font-bold px-8">
+              <Button
+                onClick={handleSaveProfile}
+                isLoading={saveLoading}
+                className="font-bold px-8"
+              >
                 Save Changes
               </Button>
             </div>
@@ -390,51 +488,103 @@ const Settings: React.FC = () => {
               </div>
             </div>
           </Card>
-
-          <Card title="Security & Authentication">
-            <div className="space-y-8">
-              <div className="space-y-4">
-                <Input label="Current Password" type="password" placeholder="••••••••" />
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <Input label="New Password" type="password" placeholder="••••••••" />
-                  <Input label="Confirm Password" type="password" placeholder="••••••••" />
-                </div>
-              </div>
-              <div className="flex justify-end pt-4 border-t border-border">
-                <Button variant="outline" className="font-bold">Update Password</Button>
-              </div>
-            </div>
-          </Card>
         </div>
 
         <div className="space-y-8">
-          <Card className="p-6" title="Notifications">
-            <div className="space-y-5">
-              {[
-                { label: "Product updates", id: "p1" },
-                { label: "New team comments", id: "p2" },
-                { label: "Build completion", id: "p3", defaultChecked: true },
-                { label: "Security alerts", id: "p4", defaultChecked: true }
-              ].map((pref) => (
-                <div key={pref.id} className="flex items-center justify-between">
-                  <span className="text-sm font-medium">{pref.label}</span>
-                  <label className="relative inline-flex items-center cursor-pointer">
-                    <input type="checkbox" defaultChecked={pref.defaultChecked} className="sr-only peer" />
-                    <div className="w-9 h-5 bg-background-elevated peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-primary"></div>
-                  </label>
-                </div>
-              ))}
-            </div>
-          </Card>
-
           <Card className="p-6 border-error/30 bg-error/5" title="Delete Account">
             <div className="space-y-4">
               <p className="text-xs text-foreground-secondary font-medium leading-relaxed">Permanently delete your Conductor account, all projects, and generation history. This action cannot be undone.</p>
-              <Button variant="danger" className="w-full font-bold h-11">Delete My Account</Button>
+              <Button
+                variant="danger"
+                className="w-full font-bold h-11"
+                onClick={() => setShowDeleteModal(true)}
+              >
+                Delete My Account
+              </Button>
             </div>
           </Card>
         </div>
       </div>
+
+      {/* Delete Account Confirmation Modal */}
+      <Modal
+        isOpen={showDeleteModal}
+        onClose={() => {
+          setShowDeleteModal(false);
+          setDeleteConfirmText('');
+        }}
+        title="Delete Account"
+      >
+        <div className="space-y-6">
+          <div className="flex items-start gap-4 p-4 bg-error/10 border border-error/30 rounded-lg">
+            <AlertTriangle className="w-6 h-6 text-error shrink-0 mt-0.5" />
+            <div className="space-y-2">
+              <h3 className="font-bold text-error">Warning: This action is permanent</h3>
+              <p className="text-sm text-foreground-secondary leading-relaxed">
+                Deleting your account will permanently remove:
+              </p>
+              <ul className="text-sm text-foreground-secondary space-y-1 ml-4">
+                <li className="flex items-start gap-2">
+                  <span className="text-error mt-1">•</span>
+                  <span>Your user profile and settings</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <span className="text-error mt-1">•</span>
+                  <span>All projects and workspaces</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <span className="text-error mt-1">•</span>
+                  <span>Generation history and logs</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <span className="text-error mt-1">•</span>
+                  <span>Connected integrations (Figma, GitHub)</span>
+                </li>
+              </ul>
+              <p className="text-sm text-foreground-secondary font-bold mt-3">
+                This action cannot be undone.
+              </p>
+            </div>
+          </div>
+
+          <div className="space-y-3">
+            <label className="block">
+              <span className="text-sm font-bold mb-2 block">
+                Type <code className="bg-background-elevated px-2 py-0.5 rounded text-error font-mono">DELETE</code> to confirm
+              </span>
+              <Input
+                value={deleteConfirmText}
+                onChange={(e) => setDeleteConfirmText(e.target.value)}
+                placeholder="Type DELETE here"
+                className="font-mono"
+              />
+            </label>
+          </div>
+
+          <div className="flex gap-3 pt-4">
+            <Button
+              variant="outline"
+              onClick={() => {
+                setShowDeleteModal(false);
+                setDeleteConfirmText('');
+              }}
+              className="flex-1 font-bold"
+              disabled={deleteLoading}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="danger"
+              onClick={handleDeleteAccount}
+              isLoading={deleteLoading}
+              disabled={deleteConfirmText !== 'DELETE'}
+              className="flex-1 font-bold"
+            >
+              {deleteLoading ? 'Deleting...' : 'Delete Account'}
+            </Button>
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 };

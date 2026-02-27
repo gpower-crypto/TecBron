@@ -2,7 +2,7 @@ import Stripe from 'stripe';
 import { supabase } from '../auth/supabase.js';
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
-  apiVersion: '2024-12-18.acacia'
+  apiVersion: '2026-01-28.clover'
 });
 
 export async function createCheckoutSession(userId: string) {
@@ -99,16 +99,22 @@ export async function handleWebhook(event: Stripe.Event) {
     }
 
     case 'invoice.payment_succeeded': {
-      const invoice = event.data.object as Stripe.Invoice;
+      const invoice = event.data.object as any;
 
       // Extend subscription period
-      await supabase
-        .from('subscriptions')
-        .update({
-          status: 'active',
-          current_period_end: new Date(invoice.period_end * 1000)
-        })
-        .eq('stripe_subscription_id', invoice.subscription as string);
+      const subscriptionId = typeof invoice.subscription === 'string'
+        ? invoice.subscription
+        : invoice.subscription?.id;
+
+      if (subscriptionId) {
+        await supabase
+          .from('subscriptions')
+          .update({
+            status: 'active',
+            current_period_end: new Date(invoice.period_end * 1000)
+          })
+          .eq('stripe_subscription_id', subscriptionId);
+      }
       break;
     }
   }

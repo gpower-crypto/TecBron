@@ -27,6 +27,7 @@ export interface APIGenerateRequest {
     signal?: AbortSignal; // For cancellation - abort mid-generation
 
     // Callbacks (optional)
+    onStart?: (data: { pipeline: "quick" | "full" | "chat"; prompt?: string }) => void;
     onProgress?: (message: string) => void;
     onComplete?: (result: UnifiedResult) => void;
     onError?: (error: Error) => void;
@@ -107,6 +108,7 @@ export class ConductorAPI {
                 sessionId: request.sessionId,
                 signal: request.signal,
                 logger: request.logger,
+                onStart: request.onStart,
                 onPlanReady: request.onPlanReady,
                 onFileGenerated: request.onFileGenerated
             };

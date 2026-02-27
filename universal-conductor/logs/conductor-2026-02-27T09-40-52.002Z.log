@@ -1,0 +1,5 @@
+[2026-02-27T09:40:52.290Z] [SUCCESS] 🚀 Universal Conductor API running on port 3001
+[2026-02-27T09:40:52.295Z] [INFO]    Health: http://localhost:3001/health
+[2026-02-27T09:40:52.298Z] [INFO]    API Info: http://localhost:3001/api
+[2026-02-27T09:40:52.299Z] [INFO]    Generate: POST http://localhost:3001/api/generate
+[2026-02-27T09:40:52.301Z] [INFO]    Stream: GET http://localhost:3001/api/generate/stream?prompt=...

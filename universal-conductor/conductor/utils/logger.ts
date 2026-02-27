@@ -3,14 +3,14 @@
  * Provides structured logging for the Universal Conductor,
  * allowing visualization of the agent's thought process.
  *
- * Hybrid Approach:
- * - Filesystem: Fast, ephemeral logs for active sessions (logs/ directory)
- * - Database: Persistent logs for debugging and analysis (30-day retention)
+ * Approach:
+ * - Filesystem: Ephemeral logs for active sessions (logs/ directory)
+ * - Deleted after generation completes
+ * - Journey data is saved separately via JourneyTracker to generations.journey column
  */
 
 import * as fs from "fs";
 import * as path from "path";
-import { LogPersistenceService, LogEntry } from "./log-persistence.js";
 import { TokenTracker, TokenUsage } from "./token-tracker.js";
 
 export enum LogLevel {
@@ -23,17 +23,9 @@ export enum LogLevel {
 
 export class Logger {
     private logFile: string;
-    private sessionId?: string;
-    private projectId?: string;
-    private generationId?: string;
-    private persistenceService: LogPersistenceService;
-    private logBuffer: LogEntry[] = [];
-    private flushInterval?: NodeJS.Timeout;
-    private readonly BATCH_SIZE = 50; // Flush after 50 logs
-    private readonly FLUSH_INTERVAL_MS = 5000; // Or flush every 5 seconds
     private tokenTracker: TokenTracker;
 
-    constructor(projectName: string = "conductor", sessionId?: string, projectId?: string, generationId?: string) {
+    constructor(projectName: string = "conductor", sessionId?: string) {
         const logsDir = path.resolve(process.cwd(), "logs");
         if (!fs.existsSync(logsDir)) {
             fs.mkdirSync(logsDir);
@@ -45,18 +37,7 @@ export class Logger {
             : `${projectName}-${new Date().toISOString().replace(/:/g, '-')}.log`;
 
         this.logFile = path.join(logsDir, filename);
-        this.sessionId = sessionId;
-        this.projectId = projectId;
-        this.generationId = generationId;
-        this.persistenceService = new LogPersistenceService();
         this.tokenTracker = new TokenTracker();
-
-        // Set up periodic flush for database persistence
-        if (projectId && sessionId) {
-            this.flushInterval = setInterval(() => {
-                this.flushToDatabaseSync();
-            }, this.FLUSH_INTERVAL_MS);
-        }
     }
 
     log(level: LogLevel, message: string, data?: any) {
@@ -66,28 +47,13 @@ export class Logger {
         // 1. Console output (real-time, color-coded)
         console.log(this.formatConsole(level, logEntry));
 
-        // 2. Filesystem (fast, ephemeral)
+        // 2. Filesystem (fast, ephemeral) - only storage now
         fs.appendFileSync(this.logFile, logEntry + "\n");
         if (data) {
             fs.appendFileSync(this.logFile, JSON.stringify(data, null, 2) + "\n");
         }
 
-        // 3. Database buffer (persistent, queryable) - only if projectId provided
-        if (this.projectId && this.sessionId) {
-            this.logBuffer.push({
-                projectId: this.projectId,
-                sessionId: this.sessionId,
-                generationId: this.generationId,
-                level,
-                message,
-                data
-            });
-
-            // Flush if buffer is full
-            if (this.logBuffer.length >= this.BATCH_SIZE) {
-                this.flushToDatabaseSync();
-            }
-        }
+        // Database logging removed - journey data is now stored in generations.journey column
     }
 
     private formatConsole(level: LogLevel, message: string): string {
@@ -158,7 +124,7 @@ export class Logger {
 
     /**
      * Log agent journey data (LLM calls, tool uses, decisions)
-     * This is structured JSON for later analysis
+     * This is for debug logging only - structured journey is now in JourneyTracker
      */
     journey(data: any) {
         const timestamp = new Date().toISOString();
@@ -167,22 +133,8 @@ export class Logger {
         console.log(`\x1b[35m🧠 Agent Journey:\x1b[0m`);
         console.log(JSON.stringify(data, null, 2));
 
+        // Only log to filesystem for debugging
         fs.appendFileSync(this.logFile, logEntry + "\n");
-
-        if (this.projectId && this.sessionId) {
-            this.logBuffer.push({
-                projectId: this.projectId,
-                sessionId: this.sessionId,
-                generationId: this.generationId,
-                level: LogLevel.THOUGHT,
-                message: "JOURNEY",
-                data
-            });
-
-            if (this.logBuffer.length >= this.BATCH_SIZE) {
-                this.flushToDatabaseSync();
-            }
-        }
     }
 
     /**
@@ -192,32 +144,7 @@ export class Logger {
         return this.logFile;
     }
 
-    /**
-     * Flush buffered logs to database (synchronous wrapper for interval)
-     */
-    private flushToDatabaseSync() {
-        if (this.logBuffer.length === 0) return;
-
-        const logsToFlush = [...this.logBuffer];
-        this.logBuffer = []; // Clear buffer immediately
-
-        // Non-blocking database write
-        this.persistenceService.saveLogs(logsToFlush).catch(err => {
-            console.error('Failed to flush logs to database:', err);
-        });
-    }
-
-    /**
-     * Flush buffered logs to database (async - call before shutdown)
-     */
-    async flushToDatabase(): Promise<void> {
-        if (this.logBuffer.length === 0) return;
-
-        const logsToFlush = [...this.logBuffer];
-        this.logBuffer = [];
-
-        await this.persistenceService.saveLogs(logsToFlush);
-    }
+    // Database flush methods removed - using JourneyTracker instead
 
     /**
      * Log token usage from an LLM call
@@ -257,7 +184,8 @@ export class Logger {
     }
 
     /**
-     * Clean up resources (call before process exit)
+     * Clean up resources (call after generation completes)
+     * Logs final summary and deletes the log file
      */
     async cleanup(): Promise<void> {
         // Log final token summary
@@ -265,13 +193,15 @@ export class Logger {
             this.tokenSummary();
         }
 
-        // Clear interval
-        if (this.flushInterval) {
-            clearInterval(this.flushInterval);
+        // Delete log file (journey data is saved separately via JourneyTracker)
+        if (fs.existsSync(this.logFile)) {
+            try {
+                fs.unlinkSync(this.logFile);
+                console.log(`🗑️  Deleted log file: ${this.logFile}`);
+            } catch (err) {
+                console.error(`Failed to delete log file ${this.logFile}:`, err);
+            }
         }
-
-        // Final flush to database
-        await this.flushToDatabase();
     }
 }
 

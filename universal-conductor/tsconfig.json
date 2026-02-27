@@ -25,6 +25,7 @@
         "workspaces/**",
         "base-project/**",
         "design-system-pro/**",
+        "output-quick-*/**",
         "debug-plan.ts"
     ]
 }

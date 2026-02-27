@@ -69,6 +69,7 @@ app.get("/api", (req, res) => {
             "POST /api/auth/reset-password": "Request password reset email",
             "POST /api/auth/update-password": "Update user password",
             "PUT /api/auth/profile": "Update user profile",
+            "DELETE /api/auth/account": "Delete user account and all data (requires auth)",
             "GET /api/auth/figma/login": "Initiate Figma OAuth connection (requires auth)",
             "GET /api/auth/figma/callback": "Figma OAuth callback handler",
             "GET /api/auth/figma/status": "Check Figma connection status (requires auth)",

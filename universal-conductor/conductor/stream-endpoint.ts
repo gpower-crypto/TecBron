@@ -81,7 +81,7 @@ export function createStreamRouter(): Router {
             projectIdForLogging = project?.id ?? undefined;
         }
 
-        const sessionLogger = new Logger("conductor", sessionId, projectIdForLogging);
+        const sessionLogger = new Logger("conductor", sessionId);
         sessionLogger.info(`📡 Session started: ${prompt?.substring(0, 100) || figmaFileKey}`);
 
         // Abort controller — fires only when the CLIENT closes the SSE connection prematurely.
@@ -226,7 +226,7 @@ export function createStreamRouter(): Router {
 
         // Create session-specific logger to capture full agent journey
         // Pass sessionId as projectId for database persistence (logged-in users only)
-        const sessionLogger = new Logger("conductor", sessionId, sessionId);
+        const sessionLogger = new Logger("conductor", sessionId);
         sessionLogger.info(`📡 Session started (POST): ${prompt || figmaFileKey}`);
 
         // Resolve the user's Figma OAuth token so the full pipeline can ingest
@@ -241,7 +241,7 @@ export function createStreamRouter(): Router {
                     .single();
                 figmaToken = data?.figma_token ?? undefined;
             } catch {
-                // Non-fatal — pipeline falls back to FIGMA_API_KEY env var
+                // Non-fatal — will throw error if no OAuth token during generation
             }
         }
 

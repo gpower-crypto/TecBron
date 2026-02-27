@@ -13,6 +13,8 @@
 import { Router } from 'express';
 import { supabase } from './supabase.js';
 import { requireAuth } from './middleware.js';
+import * as fs from 'fs';
+import * as path from 'path';
 
 const router = Router();
 
@@ -325,6 +327,90 @@ router.put('/profile', requireAuth, async (req, res) => {
         console.error('Update profile error:', error);
         res.status(500).json({
             error: 'Failed to update profile'
+        });
+    }
+});
+
+/**
+ * DELETE /auth/account
+ * Delete user account and all associated data
+ */
+router.delete('/account', requireAuth, async (req, res) => {
+    try {
+        const userId = req.user!.id;
+
+        // Get all user projects to delete their workspaces
+        const { data: projects } = await supabase
+            .from('projects')
+            .select('id')
+            .eq('user_id', userId);
+
+        // Delete workspace directories from filesystem
+        if (projects && projects.length > 0) {
+            const workspacesDir = process.env.WORKSPACES_DIR
+                ? path.resolve(process.env.WORKSPACES_DIR)
+                : path.resolve(process.cwd(), 'workspaces');
+
+            for (const project of projects) {
+                const workspaceDir = path.join(workspacesDir, project.id);
+                if (fs.existsSync(workspaceDir)) {
+                    try {
+                        fs.rmSync(workspaceDir, { recursive: true, force: true });
+                        console.log(`Deleted workspace for project ${project.id}`);
+                    } catch (err) {
+                        console.error(`Failed to delete workspace ${project.id}:`, err);
+                        // Continue with other deletions
+                    }
+                }
+            }
+        }
+
+        // Delete all user data in order (respecting foreign key constraints)
+        // 1. Delete agent sessions
+        await supabase.from('agent_sessions').delete().eq('project_id', userId);
+
+        // 2. Delete figma cache entries
+        await supabase.from('figma_cache').delete().eq('project_id', userId);
+
+        // 3. Delete session logs (if they exist)
+        await supabase.from('session_logs').delete().eq('project_id', userId);
+
+        // 4. Delete generations
+        await supabase.from('generations').delete().eq('user_id', userId);
+
+        // 5. Delete projects
+        await supabase.from('projects').delete().eq('user_id', userId);
+
+        // 6. Delete profile
+        const { error: profileError } = await supabase
+            .from('profiles')
+            .delete()
+            .eq('id', userId);
+
+        if (profileError) {
+            console.error('Error deleting profile:', profileError);
+            return res.status(500).json({
+                error: 'Failed to delete profile data'
+            });
+        }
+
+        // 7. Delete auth user (this should cascade delete any remaining auth-related data)
+        const { error: authError } = await supabase.auth.admin.deleteUser(userId);
+
+        if (authError) {
+            console.error('Error deleting auth user:', authError);
+            return res.status(500).json({
+                error: 'Failed to delete authentication account'
+            });
+        }
+
+        res.json({
+            message: 'Account deleted successfully'
+        });
+    } catch (error: any) {
+        console.error('Delete account error:', error);
+        res.status(500).json({
+            error: 'Failed to delete account'
         });
     }
 });

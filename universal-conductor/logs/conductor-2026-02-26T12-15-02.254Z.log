@@ -328,3 +328,56 @@
 🎉 Pipeline Complete in 44.1s
 [2026-02-26T13:18:52.250Z] [INFO] 📂 Output: c:\Users\Mohan Krishna\.gemini\antigravity\scratch\universal-conductor\workspaces\ce20352b-cb8f-4e5e-9d9a-6132131544ff
 [2026-02-26T13:18:52.346Z] [INFO] GitHub auto-push skipped: auto_sync_github not enabled for project ce20352b-cb8f-4e5e-9d9a-6132131544ff
+[2026-02-26T14:30:09.017Z] [INFO] [Ingester] Phase 0 — fetching mpUju8jQNgo3YvulsV63mR (auth: OAuth)...
+[2026-02-26T14:30:10.124Z] [INFO] [Ingester] File fetched — simplifying...
+[2026-02-26T14:30:10.918Z] [INFO] [Ingester] ✅ Ingested mpUju8jQNgo3YvulsV63mR — skeleton: 10.6 KB
+[2026-02-26T14:30:15.857Z] [INFO] [Ingester] Skeleton cache hit (memory) for mpUju8jQNgo3YvulsV63mR
+[2026-02-26T14:30:31.539Z] [INFO] [Ingester] Skeleton cache hit (memory) for mpUju8jQNgo3YvulsV63mR
+[2026-02-26T14:30:39.494Z] [INFO] [Ingester] Skeleton cache hit (memory) for mpUju8jQNgo3YvulsV63mR
+[2026-02-26T14:32:29.836Z] [INFO] [Ingester] Skeleton cache hit (memory) for mpUju8jQNgo3YvulsV63mR
+[2026-02-26T14:32:40.872Z] [INFO] [Ingester] Skeleton cache hit (memory) for mpUju8jQNgo3YvulsV63mR
+[2026-02-26T14:57:39.202Z] [INFO] 📡 SSE Stream (POST) started: sessionId=1335124e-f55d-41fc-a1d3-a0e2fb82dcab
+[2026-02-26T14:57:39.211Z] [ACTION] 🚀 Universal Conductor: Unified Pipeline
+[2026-02-26T14:57:39.219Z] [ACTION] 🧭 Pipeline Router: Analyzing Request
+[2026-02-26T14:57:43.076Z] [INFO] Complexity: simple | Confidence: 95%
+[2026-02-26T14:57:43.078Z] [INFO] → Using QUICK pipeline
+[2026-02-26T14:57:43.084Z] [INFO] 
+📍 Route Decision: QUICK Pipeline
+[2026-02-26T14:57:43.085Z] [INFO]    Reason: The request is for a single landing page. While it's for an e-commerce context, a landing page itself is a single-shot UI task that doesn't require complex state management or multi-page routing.
+[2026-02-26T14:57:43.086Z] [INFO]    Confidence: 95%
+
+[2026-02-26T14:57:43.088Z] [ACTION] ⚡ Executing Quick Generation Pipeline
+[2026-02-26T14:57:43.090Z] [ACTION] ⚡ Quick Builder: Starting Rapid Generation
+[2026-02-26T14:57:43.091Z] [INFO] 📝 Request: build me a beautiful landing page for a ecommerce application
+[2026-02-26T14:57:43.094Z] [INFO] ☁️  Workspace missing — checking Supabase for previous generation...
+[2026-02-26T14:57:43.305Z] [INFO]   No previous generation in Supabase — fresh setup
+[2026-02-26T14:57:43.307Z] [INFO] 📦 Setting up base project template...
+[2026-02-26T14:57:43.309Z] [INFO]   Copying base project files...
+[2026-02-26T14:57:43.506Z] [INFO]   Linking to shared node_modules...
+[2026-02-26T14:57:43.630Z] [INFO]   Junction created successfully
+[2026-02-26T14:57:43.636Z] [INFO] 📤 Emitting base files to frontend...
+[2026-02-26T14:57:43.661Z] [INFO] 📤 Emitted base files (file explorer now populated)
+[2026-02-26T14:57:43.663Z] [SUCCESS] ✅ Base project ready
+[2026-02-26T14:57:43.669Z] [INFO] 🔨 Generating code...
+[2026-02-26T14:58:48.217Z] [INFO] 📄 Modified 4 file(s)
+[2026-02-26T14:58:48.219Z] [INFO]    - /src/components/layouts/Header.tsx
+[2026-02-26T14:58:48.220Z] [INFO]    - /src/components/layouts/Footer.tsx
+[2026-02-26T14:58:48.221Z] [INFO]    - /src/pages/LandingPage.tsx
+[2026-02-26T14:58:48.222Z] [INFO]    - /src/App.tsx
+[2026-02-26T14:58:48.222Z] [INFO] 🔍 Running TypeScript validation...
+[2026-02-26T14:58:59.479Z] [ERROR] ⚠️ ⚠️ TypeScript validation found issues (non-fatal):
+[2026-02-26T14:58:59.483Z] [ERROR] ⚠️    src/components/layouts/Footer.tsx(2,48): error TS6133: 'Mail' is declared but its value is never read.
+[2026-02-26T14:58:59.485Z] [ERROR] ⚠️    src/components/layouts/Footer.tsx(2,54): error TS6133: 'Phone' is declared but its value is never read.
+[2026-02-26T14:58:59.486Z] [ERROR] ⚠️    src/components/layouts/Footer.tsx(2,61): error TS6133: 'MapPin' is declared but its value is never read.
+[2026-02-26T14:58:59.487Z] [ERROR] ⚠️    src/components/ui/accordion.tsx(2,37): error TS2307: Cannot find module '@radix-ui/react-accordion' or its corresponding type declarations.
+[2026-02-26T14:58:59.488Z] [ERROR] ⚠️    src/components/ui/avatar.tsx(4,34): error TS2307: Cannot find module '@radix-ui/react-avatar' or its corresponding type declarations.
+[2026-02-26T14:58:59.489Z] [ERROR] ⚠️    src/components/ui/button.tsx(2,22): error TS2307: Cannot find module '@radix-ui/react-slot' or its corresponding type declarations.
+[2026-02-26T14:58:59.490Z] [ERROR] ⚠️    src/components/ui/checkbox.tsx(2,36): error TS2307: Cannot find module '@radix-ui/react-checkbox' or its corresponding type declarations.
+[2026-02-26T14:58:59.490Z] [ERROR] ⚠️    src/components/ui/dialog.tsx(2,34): error TS2307: Cannot find module '@radix-ui/react-dialog' or its corresponding type declarations.
+[2026-02-26T14:58:59.491Z] [ERROR] ⚠️    src/components/ui/dropdown-menu.tsx(4,40): error TS2307: Cannot find module '@radix-ui/react-dropdown-menu' or its corresponding type declarations.
+[2026-02-26T14:58:59.493Z] [ERROR] ⚠️    src/components/ui/form.tsx(2,33): error TS2307: Cannot find module '@radix-ui/react-label' or its corresponding type declarations.
+[2026-02-26T14:58:59.516Z] [SUCCESS] ✅ Quick Build Complete in 76.4s
+[2026-02-26T14:58:59.518Z] [SUCCESS] 
+🎉 Pipeline Complete in 80.3s
+[2026-02-26T14:58:59.519Z] [INFO] 📂 Output: c:\Users\Mohan Krishna\.gemini\antigravity\scratch\universal-conductor\workspaces\1335124e-f55d-41fc-a1d3-a0e2fb82dcab
+[2026-02-26T14:58:59.635Z] [INFO] GitHub auto-push skipped: auto_sync_github not enabled for project 1335124e-f55d-41fc-a1d3-a0e2fb82dcab

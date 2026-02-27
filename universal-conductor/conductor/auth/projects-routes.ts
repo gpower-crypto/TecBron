@@ -412,7 +412,7 @@ router.post('/:id/messages', requireAuth, async (req, res) => {
 // the last successfully saved generation.
 router.get('/:id/workspace-files', requireAuth, async (req, res) => {
     try {
-        const { id } = req.params;
+        const id = req.params.id as string;
 
         // Verify ownership before exposing any disk paths
         const { data: project, error: projectError } = await supabase
@@ -475,6 +475,40 @@ router.get('/:id/workspace-files', requireAuth, async (req, res) => {
     } catch (err: any) {
         console.error('Workspace files error:', err);
         res.status(500).json({ error: err.message ?? 'Failed to read workspace files' });
+    }
+});
+
+// ── DELETE /api/projects/:id/workspace ────────────────────────────────────────
+// Delete workspace directory after successful generation save
+router.delete('/:id/workspace', requireAuth, async (req, res) => {
+    try {
+        const id = req.params.id as string;
+
+        // Verify ownership before deleting workspace
+        const { data: project, error: projectError } = await supabase
+            .from('projects')
+            .select('id')
+            .eq('id', id)
+            .eq('user_id', req.user!.id)
+            .single();
+
+        if (projectError || !project) {
+            return res.status(404).json({ error: 'Project not found' });
+        }
+
+        const workspaceDir = path.join(WORKSPACES_DIR, id);
+
+        if (fs.existsSync(workspaceDir)) {
+            fs.rmSync(workspaceDir, { recursive: true, force: true });
+            console.log(`🗑️  Deleted workspace: ${workspaceDir}`);
+            res.json({ success: true, message: 'Workspace deleted' });
+        } else {
+            // Workspace doesn't exist - not an error
+            res.json({ success: true, message: 'Workspace already cleaned up' });
+        }
+    } catch (err: any) {
+        console.error('Delete workspace error:', err);
+        res.status(500).json({ error: err.message ?? 'Failed to delete workspace' });
     }
 });
 

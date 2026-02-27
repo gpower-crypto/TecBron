@@ -16,6 +16,7 @@ import { logger } from "../conductor/utils/logger.js";
 import { modelManager } from "../conductor/model-manager.js";
 import { AgentSessionService } from "../conductor/auth/agent-session-service.js";
 import { calculateCost, formatCostLog } from "./pricing.js";
+import { JourneyTracker } from "../conductor/utils/journey-tracker.js";
 
 // Session storage for conversation memory
 const sessionStore: Map<string, BaseMessage[]> = new Map();
@@ -77,8 +78,11 @@ export class EngineAgent {
         this.initialized = true;
     }
 
-    async run(task: string, context: { registry?: string[]; fileKey?: string; sessionId?: string; disableHistory?: boolean; onFileGenerated?: (file: { path: string; content: string }) => void; onProgress?: (msg: string) => void; logger?: any; signal?: AbortSignal; recursionLimit?: number } = {}) {
+    async run(task: string, context: { registry?: string[]; fileKey?: string; sessionId?: string; disableHistory?: boolean; onFileGenerated?: (file: { path: string; content: string }) => void; onProgress?: (msg: string) => void; logger?: any; signal?: AbortSignal; recursionLimit?: number; journeyTracker?: JourneyTracker } = {}) {
         await this.initialize();
+
+        // Initialize journey tracker if not provided
+        const journeyTracker = context.journeyTracker || new JourneyTracker();
 
         // If a streaming callback is provided, create a fresh agent wired to it.
         // This is per-run so the closure captures the current request's callback.
@@ -134,14 +138,16 @@ export class EngineAgent {
         let retries = 3;
         let attempt = 0;
         let result: any = { messages: [] };  // Declare outside try block for abort handler access
+        let streamConfig: any = {
+            recursionLimit: context.recursionLimit ?? 30,  // Configurable, default 30 (was 150)
+            signal: context.signal  // Pass abort signal to LangGraph
+        };
 
         while (attempt < retries) {
             try {
-                // Stream agent execution for real-time visibility
-                const streamConfig: any = {
-                    recursionLimit: context.recursionLimit ?? 30,  // Configurable, default 30 (was 150)
-                    signal: context.signal  // Pass abort signal to LangGraph
-                };
+                // Update streamConfig for this attempt (may have been modified by previous retry)
+                streamConfig.recursionLimit = context.recursionLimit ?? streamConfig.recursionLimit ?? 30;
+                streamConfig.signal = context.signal;
 
                 const allMessages: any[] = [];
                 let turnNumber = 0;
@@ -229,6 +235,65 @@ export class EngineAgent {
                                 turn: turnNumber
                             });
                         }
+
+                        // Track journey: Extract tool info from current message
+                        let toolName: string | undefined;
+                        let toolArgs: any;
+                        let toolResult: 'success' | 'error' | undefined;
+                        let errorMessage: string | undefined;
+
+                        if (latestMessage.tool_calls && latestMessage.tool_calls.length > 0) {
+                            // This message initiated a tool call
+                            const toolCall = latestMessage.tool_calls[0];
+                            toolName = toolCall.name;
+                            toolArgs = toolCall.args;
+                        }
+
+                        // Check next message for tool result (if exists)
+                        if (allMessages.length > 0) {
+                            // Check if there's a tool message after this AI message in allMessages
+                            const currentIndex = allMessages.length - 1;
+                            const nextMessage = currentIndex + 1 < allMessages.length ? allMessages[currentIndex + 1] : null;
+
+                            if (!nextMessage) {
+                                // No next message yet (streaming context), skip tool result check
+                                toolResult = undefined;
+                            } else {
+                            const nextType = typeof nextMessage.getType === 'function'
+                                ? nextMessage.getType()
+                                : (nextMessage._getType ? nextMessage._getType() : nextMessage.constructor.name);
+
+                            if (nextType === 'tool') {
+                                // Tool execution result
+                                const toolContent = typeof nextMessage.content === 'string'
+                                    ? nextMessage.content
+                                    : '[complex result]';
+
+                                // Detect errors in tool result
+                                if (toolContent.toLowerCase().includes('error:') ||
+                                    toolContent.toLowerCase().includes('failed')) {
+                                    toolResult = 'error';
+                                    errorMessage = toolContent.substring(0, 200);
+                                } else {
+                                    toolResult = 'success';
+                                }
+                            }
+                        }
+                        }
+
+                        // Track this turn in journey
+                        journeyTracker.trackTurn({
+                            turnNumber,
+                            inputTokens,
+                            outputTokens,
+                            cachedTokens: cachedTokens > 0 ? cachedTokens : undefined,
+                            cost: costBreakdown.totalCost,
+                            costSaved: costBreakdown.savings > 0 ? costBreakdown.savings : undefined,
+                            toolName,
+                            toolArgs,
+                            toolResult,
+                            errorMessage
+                        });
                     }
 
                     // Log based on message type
@@ -715,51 +780,10 @@ AVOID:
     }
 
     private async getFigmaTools(): Promise<StructuredTool[]> {
-        const apiKey = process.env.FIGMA_API_KEY;
-        if (!apiKey) {
-            console.warn("⚠️ FIGMA_API_KEY not found. Figma tools will be disabled.");
-            return [];
-        }
-
-        // Bridge Phase 1 MCP tools to LangChain tools
-        const serverPath = path.resolve(process.cwd(), "context-layer/fs-mcp.ts");
-
-        const transport = new StdioClientTransport({
-            command: "npx",
-            args: ["tsx", serverPath]
-        });
-
-        this.figmaClient = new Client(
-            { name: "engine-agent", version: "1.0.0" },
-            { capabilities: {} }
-        );
-
-        try {
-            await this.figmaClient.connect(transport);
-            const mcpTools = await this.figmaClient.listTools();
-
-            return mcpTools.tools.map(toolDef => {
-                return tool(
-                    async (args: any) => {
-                        const result = await this.figmaClient!.callTool({
-                            name: toolDef.name,
-                            arguments: { ...args, authToken: apiKey }
-                        });
-                        // @ts-ignore
-                        return result.content[0].text;
-                    },
-                    {
-                        name: `figma_${toolDef.name}`,
-                        description: toolDef.description,
-                        schema: z.any(),
-                    }
-                );
-            });
-        } catch (error) {
-            console.warn("⚠️ Figma MCP connection failed. Figma tools will be disabled.");
-            console.warn("   The Orchestrator will handle Figma fetching with caching.");
-            return [];
-        }
+        // DEPRECATED: Figma MCP tools are no longer used.
+        // The Orchestrator handles Figma fetching with OAuth + caching.
+        // Keeping this method for backward compatibility, but it always returns empty.
+        return [];
     }
 
     async close() {

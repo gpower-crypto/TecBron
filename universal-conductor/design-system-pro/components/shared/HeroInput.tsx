@@ -140,6 +140,7 @@ const HeroInput: React.FC<HeroInputProps> = ({
         onClose={() => setIsFigmaModalOpen(false)}
         onFinalize={handleFigmaFinalize}
         initialSelection={selectedFrames}
+        initialFileKey={figmaFileKey}
       />
     </div>
   );

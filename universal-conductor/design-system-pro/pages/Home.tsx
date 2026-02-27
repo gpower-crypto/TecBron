@@ -67,7 +67,7 @@ const Home: React.FC = () => {
 
   return (
     <div className="bg-background relative min-h-[calc(100vh-64px)] flex flex-col items-center justify-center overflow-hidden">
-      <div className="absolute inset-0 overflow-hidden pointer-events-none z-0">
+      <div className="fixed inset-0 overflow-hidden pointer-events-none z-0">
         <div className="absolute top-[-10%] left-[-10%] w-[60%] h-[60%] bg-primary/10 blur-[120px] rounded-full animate-mesh opacity-60" />
         <div className="absolute bottom-[-10%] right-[-10%] w-[50%] h-[50%] bg-blue-600/5 blur-[100px] rounded-full animate-mesh-reverse opacity-40" />
         <div className="absolute top-[20%] right-[10%] w-[30%] h-[30%] bg-purple-600/5 blur-[120px] rounded-full animate-mesh opacity-30" />
@@ -75,8 +75,8 @@ const Home: React.FC = () => {
 
       <div className="w-full max-w-4xl px-4 relative z-10 flex flex-col items-center">
         <div className="text-center mb-12">
-          <h1 className="text-4xl md:text-7xl font-black tracking-tight mb-4 bg-clip-text text-transparent bg-gradient-to-b from-foreground-primary to-foreground-primary/40">
-            Build software with AI
+          <h1 className="text-4xl h-full md:text-7xl font-black tracking-tight mb-4 bg-clip-text text-transparent bg-gradient-to-b from-foreground-primary to-foreground-primary/40">
+            Build Something New
           </h1>
         </div>
 

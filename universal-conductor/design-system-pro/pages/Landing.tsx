@@ -57,7 +57,7 @@ const Landing: React.FC = () => {
   return (
     <div className="bg-background relative min-h-screen">
       {/* Animated Mesh Gradient Background */}
-      <div className="absolute inset-0 overflow-hidden pointer-events-none z-0">
+      <div className="fixed inset-0 overflow-hidden pointer-events-none z-0">
         <div className="absolute top-[-10%] left-[-10%] w-[60%] h-[60%] bg-primary/10 blur-[120px] rounded-full animate-mesh opacity-60" />
         <div className="absolute bottom-[-10%] right-[-10%] w-[50%] h-[50%] bg-blue-600/5 blur-[100px] rounded-full animate-mesh-reverse opacity-40" />
         <div className="absolute top-[20%] right-[10%] w-[30%] h-[30%] bg-purple-600/5 blur-[120px] rounded-full animate-mesh opacity-30" />
@@ -65,9 +65,9 @@ const Landing: React.FC = () => {
       
       {/* Hero Section (Prompt View) */}
       <section className="min-h-[calc(100vh-64px)] flex flex-col items-center justify-center px-4 relative z-10 pb-20">
-        <div className="w-full max-w-4xl text-center mb-12">
+        <div className="w-full max-w-3xl text-center mb-12">
           <h1 className="text-4xl md:text-7xl font-black tracking-tight mb-4 bg-clip-text text-transparent bg-gradient-to-b from-foreground-primary to-foreground-primary/40">
-            Build software with AI
+            Build Frontend with AI
           </h1>
         </div>
 

@@ -4,9 +4,9 @@
  * Automatically fetches a Figma file and creates the skeleton cache
  * when it doesn't already exist.  Called by FlowMapper before planning.
  *
- * Auth priority:
- *   1. OAuth token passed from the logged-in user (preferred)
- *   2. FIGMA_API_KEY env var (Personal Access Token — server fallback)
+ * Auth:
+ *   - OAuth token passed from the logged-in user (required)
+ *   - Users must connect their Figma account in Settings
  *
  * Cache Strategy (Zero filesystem bloat):
  *   - In-memory: Map cache for same-request optimization (fast, ephemeral)
@@ -39,7 +39,7 @@ const MEMORY_CACHE_TTL = 5 * 60 * 1000; // 5 minutes
  *
  * @param fileKey   Figma file key (from the URL / user input)
  * @param projectId  Supabase project UUID (for database cache)
- * @param figmaToken  User's OAuth token if available; falls back to FIGMA_API_KEY
+ * @param figmaToken  User's OAuth token (required)
  * @returns Skeleton data object (NOT a file path)
  */
 export async function ingestFigmaFile(
@@ -71,22 +71,19 @@ export async function ingestFigmaFile(
     }
 
     // ── Auth resolution ───────────────────────────────────────────────────────
-    const patKey = process.env.FIGMA_API_KEY || "";
-    const useOAuth = !!figmaToken;
-
-    if (!useOAuth && !patKey) {
+    if (!figmaToken) {
         throw new Error(
-            "No Figma credentials available. " +
-            "Connect Figma OAuth in Settings, or set FIGMA_API_KEY in .env."
+            "No Figma OAuth token provided. " +
+            "Please connect your Figma account in Settings to import designs."
         );
     }
 
-    logger.info(`[Ingester] Phase 0 — fetching ${fileKey} (auth: ${useOAuth ? "OAuth" : "PAT"})...`);
+    logger.info(`[Ingester] Phase 0 — fetching ${fileKey} (auth: OAuth)...`);
 
     const figmaService = new FigmaService({
-        figmaApiKey: patKey,
-        figmaOAuthToken: figmaToken || "",
-        useOAuth
+        figmaApiKey: "",
+        figmaOAuthToken: figmaToken,
+        useOAuth: true
     });
 
     // ── Fetch from Figma API ─────────────────────────────────────────────────

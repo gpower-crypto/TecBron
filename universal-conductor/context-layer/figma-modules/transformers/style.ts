@@ -297,8 +297,8 @@ export function parsePaint(raw: Paint, hasChildren: boolean = false): Simplified
     } else {
       return formatRGBAColor(raw.color!, opacity);
     }
-  } else if (raw.type === "PATTERN") {
-    return parsePatternPaint(raw);
+  } else if ((raw as any).type === "PATTERN") {
+    return parsePatternPaint(raw as any);
   } else if (
     ["GRADIENT_LINEAR", "GRADIENT_RADIAL", "GRADIENT_ANGULAR", "GRADIENT_DIAMOND"].includes(
       raw.type,
@@ -327,7 +327,7 @@ export function parsePaint(raw: Paint, hasChildren: boolean = false): Simplified
  * @returns The converted pattern SimplifiedFill
  */
 function parsePatternPaint(
-  raw: Extract<Paint, { type: "PATTERN" }>,
+  raw: any,
 ): Extract<SimplifiedFill, { type: "PATTERN" }> {
   /**
    * The only CSS-like repeat value supported by Figma is repeat.

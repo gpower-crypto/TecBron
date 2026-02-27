@@ -44,7 +44,7 @@ const TitleHandler: React.FC = () => {
   
   useEffect(() => {
     const path = location.pathname;
-    let title = "CodeForge — Build software with AI";
+    let title = "CodeForge — Build Frontend with AI";
     
     if (path === '/login') title = "Sign In — CodeForge";
     else if (path === '/signup') title = "Create Account — CodeForge";
