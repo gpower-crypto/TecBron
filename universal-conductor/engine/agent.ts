@@ -17,6 +17,7 @@ import { modelManager } from "../conductor/model-manager.js";
 import { AgentSessionService } from "../conductor/auth/agent-session-service.js";
 import { calculateCost, formatCostLog } from "./pricing.js";
 import { JourneyTracker } from "../conductor/utils/journey-tracker.js";
+import { GenerationCostTracker } from "../conductor/utils/cost-tracker.js";
 
 // Session storage for conversation memory
 const sessionStore: Map<string, BaseMessage[]> = new Map();
@@ -78,7 +79,7 @@ export class EngineAgent {
         this.initialized = true;
     }
 
-    async run(task: string, context: { registry?: string[]; fileKey?: string; sessionId?: string; disableHistory?: boolean; onFileGenerated?: (file: { path: string; content: string }) => void; onProgress?: (msg: string) => void; logger?: any; signal?: AbortSignal; recursionLimit?: number; journeyTracker?: JourneyTracker } = {}) {
+    async run(task: string, context: { registry?: string[]; fileKey?: string; sessionId?: string; disableHistory?: boolean; onFileGenerated?: (file: { path: string; content: string }) => void; onProgress?: (msg: string) => void; logger?: any; signal?: AbortSignal; recursionLimit?: number; journeyTracker?: JourneyTracker; costTracker?: GenerationCostTracker } = {}) {
         await this.initialize();
 
         // Initialize journey tracker if not provided
@@ -233,6 +234,17 @@ export class EngineAgent {
                                 operation: `Turn ${turnNumber}: ${task.substring(0, 30)}`,
                                 timestamp: new Date(),
                                 turn: turnNumber
+                            });
+                        }
+
+                        // 💰 Track cost for billing (usage-based deduction)
+                        if (context.costTracker) {
+                            const currentModel = modelManager.activeModel || 'gemini-2.0-flash';
+                            context.costTracker.trackTurn({
+                                model: currentModel,
+                                inputTokens,
+                                outputTokens,
+                                cachedTokens
                             });
                         }
 

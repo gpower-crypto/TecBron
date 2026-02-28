@@ -4,10 +4,12 @@ import { Link, Outlet, useLocation } from 'react-router-dom';
 import { Menu, X } from 'lucide-react';
 import Button from '../ui/Button';
 import Logo from '../shared/Logo';
+import { useAuth } from '../../context/AuthContext';
 
 const PublicLayout: React.FC = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const location = useLocation();
+  const { isAuthenticated } = useAuth();
 
   const isAuthPage = ['/login', '/signup', '/forgot-password'].includes(location.pathname);
 
@@ -26,16 +28,25 @@ const PublicLayout: React.FC = () => {
                 <Link to="/pricing" className="text-sm font-medium text-foreground-secondary hover:text-foreground-primary transition-colors">
                   Pricing
                 </Link>
-                <Link to="/login">
-                  <Button variant="ghost" size="sm" className="text-sm font-medium">Login</Button>
-                </Link>
-                <Link to="/signup">
-                  <Button size="sm" className="h-9 text-sm font-bold">Get Started</Button>
-                </Link>
+                {!isAuthenticated && (
+                  <>
+                    <Link to="/login">
+                      <Button variant="ghost" size="sm" className="text-sm font-medium">Login</Button>
+                    </Link>
+                    <Link to="/signup">
+                      <Button size="sm" className="h-9 text-sm font-bold">Get Started</Button>
+                    </Link>
+                  </>
+                )}
+                {isAuthenticated && (
+                  <Link to="/home">
+                    <Button size="sm" className="h-9 text-sm font-bold">Go to Dashboard</Button>
+                  </Link>
+                )}
               </nav>
 
               {/* Mobile Menu Toggle */}
-              <button 
+              <button
                 className="md:hidden p-2 text-foreground-secondary"
                 onClick={() => setIsMenuOpen(!isMenuOpen)}
               >
@@ -52,12 +63,21 @@ const PublicLayout: React.FC = () => {
               Pricing
             </Link>
             <div className="flex flex-col gap-2 pt-4 border-t border-border">
-              <Link to="/login" className="w-full" onClick={() => setIsMenuOpen(false)}>
-                <Button variant="outline" className="w-full">Login</Button>
-              </Link>
-              <Link to="/signup" className="w-full" onClick={() => setIsMenuOpen(false)}>
-                <Button className="w-full">Get Started</Button>
-              </Link>
+              {!isAuthenticated && (
+                <>
+                  <Link to="/login" className="w-full" onClick={() => setIsMenuOpen(false)}>
+                    <Button variant="outline" className="w-full">Login</Button>
+                  </Link>
+                  <Link to="/signup" className="w-full" onClick={() => setIsMenuOpen(false)}>
+                    <Button className="w-full">Get Started</Button>
+                  </Link>
+                </>
+              )}
+              {isAuthenticated && (
+                <Link to="/home" className="w-full" onClick={() => setIsMenuOpen(false)}>
+                  <Button className="w-full">Go to Dashboard</Button>
+                </Link>
+              )}
             </div>
           </div>
         )}

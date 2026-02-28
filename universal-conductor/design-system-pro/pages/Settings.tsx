@@ -8,14 +8,15 @@ import Modal from '../components/ui/Modal';
 import { Skeleton } from '../components/ui/Skeleton';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
-import { Figma, CheckCircle, XCircle, Github, AlertTriangle } from 'lucide-react';
+import { Figma, CheckCircle, XCircle, Github, AlertTriangle, RefreshCw, Sparkles } from 'lucide-react';
 import { supabase } from '../lib/supabase';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 
 const Settings: React.FC = () => {
   const { user } = useAuth();
   const { addToast } = useToast();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [isLoading, setIsLoading] = useState(true);
   const [figmaConnected, setFigmaConnected] = useState(false);
   const [figmaLoading, setFigmaLoading] = useState(false);
@@ -29,6 +30,10 @@ const Settings: React.FC = () => {
   // Profile edit state
   const [displayName, setDisplayName] = useState('');
   const [saveLoading, setSaveLoading] = useState(false);
+
+  // Credit balance state
+  const [creditStatus, setCreditStatus] = useState<any>(null);
+  const [balanceLoading, setBalanceLoading] = useState(false);
 
   // Initialize displayName from user data
   useEffect(() => {
@@ -88,6 +93,186 @@ const Settings: React.FC = () => {
     };
     if (!isLoading) checkGithubStatus();
   }, [isLoading]);
+
+  // Fetch credit status on mount
+  useEffect(() => {
+    const fetchCreditStatus = async () => {
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (!session) return;
+
+        const response = await fetch(`${import.meta.env.VITE_API_URL}/api/payment/credit-status`, {
+          headers: { Authorization: `Bearer ${session.access_token}` }
+        });
+
+        if (response.ok) {
+          const data = await response.json();
+          setCreditStatus(data);
+        }
+      } catch (error) {
+        console.error('Failed to fetch credit status:', error);
+      }
+    };
+
+    if (!isLoading) fetchCreditStatus();
+  }, [isLoading]);
+
+  // Handle payment success redirect with polling for webhook completion
+  useEffect(() => {
+    const paymentStatus = searchParams.get('payment');
+
+    // Check if we've already processed this payment (prevent duplicate toasts on reload)
+    const processedPaymentKey = `payment_processed_${paymentStatus}`;
+    const alreadyProcessed = sessionStorage.getItem(processedPaymentKey);
+
+    if (paymentStatus === 'success' && !alreadyProcessed) {
+      // Mark as processed immediately to prevent duplicate processing
+      sessionStorage.setItem(processedPaymentKey, 'true');
+      addToast('success', 'Payment Successful', 'Updating your subscription...');
+
+      // Poll for balance update (webhook might take a few seconds)
+      let attempts = 0;
+      const maxAttempts = 10;
+      const pollInterval = 2000; // 2 seconds
+
+      const pollBalance = setInterval(async () => {
+        attempts++;
+
+        try {
+          const { data: { session } } = await supabase.auth.getSession();
+          if (!session) {
+            clearInterval(pollBalance);
+            return;
+          }
+
+          const response = await fetch(`${import.meta.env.VITE_API_URL}/api/payment/credit-status`, {
+            headers: { Authorization: `Bearer ${session.access_token}` }
+          });
+
+          if (response.ok) {
+            const data = await response.json();
+
+            // Check if tier upgraded to builder
+            if (data.tier === 'builder') {
+              setCreditStatus(data);
+              addToast('success', 'Upgrade Complete', 'You now have Builder tier access with $12.00 credits!');
+              clearInterval(pollBalance);
+              // Remove query param and clean up sessionStorage
+              sessionStorage.removeItem(processedPaymentKey);
+              setSearchParams({});
+            } else if (attempts >= maxAttempts) {
+              // Timeout after 20 seconds
+              setCreditStatus(data);
+              addToast('info', 'Processing', 'Your upgrade is still processing. Please refresh in a moment.');
+              clearInterval(pollBalance);
+              sessionStorage.removeItem(processedPaymentKey);
+              setSearchParams({});
+            }
+          }
+        } catch (error) {
+          console.error('Failed to poll credit status:', error);
+          if (attempts >= maxAttempts) {
+            clearInterval(pollBalance);
+            sessionStorage.removeItem(processedPaymentKey);
+            setSearchParams({});
+          }
+        }
+      }, pollInterval);
+
+      // Cleanup on unmount
+      return () => clearInterval(pollBalance);
+    } else if (paymentStatus === 'success' && alreadyProcessed) {
+      // Already processed, just remove the query param silently
+      setSearchParams({});
+    } else if (paymentStatus === 'cancelled') {
+      if (!alreadyProcessed) {
+        sessionStorage.setItem(processedPaymentKey, 'true');
+        addToast('info', 'Payment Cancelled', 'Your upgrade was cancelled. No charges were made.');
+      }
+      setSearchParams({});
+      sessionStorage.removeItem(processedPaymentKey);
+    }
+  }, [searchParams, addToast, setSearchParams]);
+
+  const handleRefreshBalance = async () => {
+    setBalanceLoading(true);
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) {
+        addToast('error', 'Authentication Required', 'Please log in first.');
+        return;
+      }
+
+      const response = await fetch(`${import.meta.env.VITE_API_URL}/api/payment/credit-status`, {
+        headers: { Authorization: `Bearer ${session.access_token}` }
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        setCreditStatus(data);
+      }
+    } catch (error) {
+      addToast('error', 'Refresh Failed', 'Unable to refresh balance. Please try again.');
+    } finally {
+      setBalanceLoading(false);
+    }
+  };
+
+  const handleUpgrade = async () => {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) {
+      navigate('/login');
+      return;
+    }
+
+    try {
+      const response = await fetch(`${import.meta.env.VITE_API_URL}/api/payment/checkout`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${session.access_token}`,
+          'Content-Type': 'application/json'
+        }
+      });
+
+      const data = await response.json();
+      if (data.url) {
+        window.location.href = data.url;
+      } else {
+        addToast('error', 'Checkout Failed', 'Unable to create checkout session. Please try again.');
+      }
+    } catch (err) {
+      console.error('Checkout error:', err);
+      addToast('error', 'Checkout Error', 'Failed to start checkout process. Please try again.');
+    }
+  };
+
+  const handleManageSubscription = async () => {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) {
+      navigate('/login');
+      return;
+    }
+
+    try {
+      const response = await fetch(`${import.meta.env.VITE_API_URL}/api/payment/portal`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${session.access_token}`,
+          'Content-Type': 'application/json'
+        }
+      });
+
+      const data = await response.json();
+      if (data.url) {
+        window.location.href = data.url;
+      } else {
+        addToast('error', 'Portal Failed', 'Unable to open subscription portal. Please try again.');
+      }
+    } catch (err) {
+      console.error('Portal error:', err);
+      addToast('error', 'Portal Error', 'Failed to open subscription management. Please try again.');
+    }
+  };
 
   const handleGithubConnect = async () => {
     const { data: { session } } = await supabase.auth.getSession();
@@ -491,6 +676,149 @@ const Settings: React.FC = () => {
         </div>
 
         <div className="space-y-8">
+          {/* Credit Balance Card */}
+          <Card title="Credit Balance">
+            {!creditStatus ? (
+              <div className="space-y-4">
+                <Skeleton className="h-24 w-full" />
+              </div>
+            ) : (
+              <div className="space-y-6">
+                {creditStatus.tier === 'pro' ? (
+                  // Pro Tier - Unlimited Badge
+                  <div className="p-6 bg-gradient-to-br from-purple-500/10 to-pink-500/10 rounded-xl border border-purple-500/20">
+                    <div className="flex items-center justify-center gap-3">
+                      <Sparkles className="w-6 h-6 text-purple-400" />
+                      <span className="text-2xl font-black bg-clip-text text-transparent bg-gradient-to-r from-purple-400 to-pink-400">
+                        Unlimited
+                      </span>
+                    </div>
+                    <p className="text-center text-xs text-foreground-tertiary mt-3 font-medium">
+                      Pro Plan - Generate without limits
+                    </p>
+                  </div>
+                ) : (
+                  // Free/Builder Tier - Balance Display
+                  <div className="space-y-4">
+                    {/* Progress Bar */}
+                    <div className="relative">
+                      <div className="w-full h-3 bg-background-elevated rounded-full overflow-hidden border border-border/50">
+                        <div
+                          className={`h-full transition-all duration-500 ease-out ${
+                            creditStatus.balance < 2
+                              ? 'bg-gradient-to-r from-amber-500 to-orange-500'
+                              : 'bg-gradient-to-r from-blue-500 to-purple-500'
+                          }`}
+                          style={{
+                            width: `${Math.max(0, Math.min(100, (creditStatus.balance / 12) * 100))}%`
+                          }}
+                        />
+                      </div>
+                    </div>
+
+                    {/* Balance Amount & Actions */}
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-baseline gap-2">
+                        <span className="text-3xl font-black">${creditStatus.balance.toFixed(2)}</span>
+                        <span className="text-sm text-foreground-tertiary font-medium">remaining</span>
+                      </div>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={handleRefreshBalance}
+                        disabled={balanceLoading}
+                        className="px-3"
+                      >
+                        <RefreshCw className={`w-4 h-4 ${balanceLoading ? 'animate-spin' : ''}`} />
+                      </Button>
+                    </div>
+
+                    {/* Monthly Stats */}
+                    <div className="p-4 bg-background-elevated/50 rounded-xl border border-border/50">
+                      <div className="grid grid-cols-2 gap-4 text-sm">
+                        <div>
+                          <p className="text-foreground-tertiary font-medium mb-1">Used This Month</p>
+                          <p className="font-black">${creditStatus.spent_this_month.toFixed(2)}</p>
+                        </div>
+                        <div>
+                          <p className="text-foreground-tertiary font-medium mb-1">Generations</p>
+                          <p className="font-black">{creditStatus.usage_this_month}</p>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Manage Subscription (Builder tier) */}
+                    {creditStatus.tier === 'builder' && (
+                      <div className="flex items-start gap-3 p-4 bg-blue-500/10 border border-blue-500/30 rounded-xl">
+                        <CheckCircle className="w-5 h-5 text-blue-500 shrink-0 mt-0.5" />
+                        <div className="space-y-2 flex-1">
+                          <h4 className="font-bold text-blue-600 dark:text-blue-400 text-sm">Builder Subscription Active</h4>
+                          <p className="text-xs text-foreground-secondary leading-relaxed">
+                            Manage your subscription, update payment method, or cancel anytime from the Stripe portal.
+                          </p>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="mt-2 font-bold"
+                            onClick={handleManageSubscription}
+                          >
+                            Manage Subscription
+                          </Button>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Upgrade CTA (Free tier, balance >= $2) */}
+                    {creditStatus.tier === 'free' && creditStatus.balance >= 2 && (
+                      <div className="flex items-start gap-3 p-4 bg-primary/10 border border-primary/30 rounded-xl">
+                        <Sparkles className="w-5 h-5 text-primary shrink-0 mt-0.5" />
+                        <div className="space-y-2 flex-1">
+                          <h4 className="font-bold text-primary text-sm">Upgrade to Builder</h4>
+                          <p className="text-xs text-foreground-secondary leading-relaxed">
+                            Get $12.00 monthly credits and build without limits. Priority support and private exports included.
+                          </p>
+                          <Button
+                            size="sm"
+                            variant="primary"
+                            className="mt-2 font-bold"
+                            onClick={handleUpgrade}
+                          >
+                            Upgrade Now
+                          </Button>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Low Balance Warning (< $2) */}
+                    {creditStatus.balance < 2 && (
+                      <div className="flex items-start gap-3 p-4 bg-amber-500/10 border border-amber-500/30 rounded-xl">
+                        <AlertTriangle className="w-5 h-5 text-amber-500 shrink-0 mt-0.5" />
+                        <div className="space-y-2">
+                          <h4 className="font-bold text-amber-700 dark:text-amber-400 text-sm">Low Balance</h4>
+                          <p className="text-xs text-foreground-secondary leading-relaxed">
+                            {creditStatus.tier === 'free'
+                              ? 'Your free credits are running low. Upgrade to Builder tier to keep building without interruptions.'
+                              : 'Your monthly credits are running low. Balance refills on your next billing cycle.'}
+                          </p>
+                          {creditStatus.tier === 'free' && (
+                            <Button
+                              size="sm"
+                              variant="primary"
+                              className="mt-2 font-bold"
+                              onClick={handleUpgrade}
+                            >
+                              Upgrade to Builder
+                            </Button>
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+          </Card>
+
           <Card className="p-6 border-error/30 bg-error/5" title="Delete Account">
             <div className="space-y-4">
               <p className="text-xs text-foreground-secondary font-medium leading-relaxed">Permanently delete your Conductor account, all projects, and generation history. This action cannot be undone.</p>

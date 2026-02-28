@@ -1,11 +1,11 @@
 
 import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { 
-  Figma, 
-  Sparkles, 
-  Code2, 
-  Check, 
+import {
+  Figma,
+  Sparkles,
+  Code2,
+  Check,
   ChevronRight,
   Zap,
   Layers,
@@ -22,10 +22,38 @@ import Card from '../components/ui/Card';
 import Badge from '../components/ui/Badge';
 import HeroInput from '../components/shared/HeroInput';
 import Logo from '../components/shared/Logo';
+import { supabase } from '../lib/supabase';
 
 const Landing: React.FC = () => {
   const navigate = useNavigate();
   const [initialValue, setInitialValue] = useState('');
+
+  const handleUpgrade = async () => {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) {
+      navigate('/login');
+      return;
+    }
+
+    try {
+      const response = await fetch(`${import.meta.env.VITE_API_URL}/api/payment/checkout`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${session.access_token}`,
+          'Content-Type': 'application/json'
+        }
+      });
+
+      const data = await response.json();
+      if (data.url) {
+        window.location.href = data.url;
+      } else {
+        console.error('No checkout URL returned');
+      }
+    } catch (err) {
+      console.error('Checkout error:', err);
+    }
+  };
 
   // Scroll reveal logic
   useEffect(() => {
@@ -108,7 +136,7 @@ const Landing: React.FC = () => {
               <div className="p-2 bg-primary/10 rounded-lg text-primary"><Sparkles className="w-5 h-5" /></div>
               <h3 className="font-bold">2. AI Plans Your Build</h3>
             </div>
-            <p className="text-sm text-foreground-secondary leading-relaxed font-medium">Multi-agent architecture creates a detailed atomic build plan for approval.</p>
+            <p className="text-sm text-foreground-secondary leading-relaxed font-medium">Multi-agent architecture analyzes your design and creates an atomic build plan automatically.</p>
           </div>
           <div className="reveal opacity-0 translate-y-10 transition-all duration-700 delay-200">
             <div className="flex items-center gap-4 mb-4">
@@ -156,8 +184,8 @@ const Landing: React.FC = () => {
               },
               {
                 icon: ShieldCheck,
-                title: "Plan Before You Build",
-                desc: "Review and approve the build plan before any tokens are consumed."
+                title: "Intelligent Build Planning",
+                desc: "AI analyzes your design structure and generates optimized component architecture."
               }
             ].map((feature, idx) => (
               <div key={idx} className="p-8 rounded-2xl bg-background-card border border-border/50 hover:border-primary/30 transition-all group reveal opacity-0 translate-y-10 duration-700" style={{ transitionDelay: `${idx * 50}ms` }}>
@@ -185,36 +213,36 @@ const Landing: React.FC = () => {
                 <span className="text-4xl font-black">$0</span>
                 <span className="text-foreground-tertiary">/month</span>
               </div>
-              <p className="text-sm text-foreground-secondary mt-4 font-medium">Ideal for individuals and hobbyists.</p>
+              <p className="text-sm text-foreground-secondary mt-4 font-medium">Try it out with 2-3 free generations.</p>
             </div>
             <ul className="space-y-4 mb-10 flex-1">
-              {["2 generations / month", "Basic support", "Community access", "Public exports"].map((f) => (
+              {["2-3 free generations", "Pay-as-you-go pricing", "Quick or Figma imports", "Community support", "Public exports"].map((f) => (
                 <li key={f} className="flex items-center gap-3 text-sm font-medium text-foreground-secondary">
                   <Check className="w-4 h-4 text-success" /> {f}
                 </li>
               ))}
             </ul>
-            <Button variant="outline" className="w-full py-6 font-bold" onClick={() => navigate('/signup')}>Get Started</Button>
+            <Button variant="outline" className="w-full py-6 font-bold" onClick={() => navigate('/signup')}>Start for Free</Button>
           </Card>
 
-          <Card className="p-8 reveal opacity-0 translate-y-10 transition-all duration-700 flex flex-col relative border-primary shadow-xl shadow-primary/5 backdrop-blur-md bg-background-card/80">
+          <Card className="p-8 reveal opacity-0 translate-y-10 transition-all duration-700 delay-100 flex flex-col relative border-primary shadow-xl shadow-primary/5 backdrop-blur-md bg-background-card/80">
             <div className="absolute top-4 right-4"><Badge variant="info">MOST POPULAR</Badge></div>
             <div className="mb-8">
-              <h3 className="text-xl font-bold mb-2">Pro</h3>
+              <h3 className="text-xl font-bold mb-2">Builder</h3>
               <div className="flex items-baseline gap-1">
-                <span className="text-4xl font-black">$29</span>
+                <span className="text-4xl font-black">$12</span>
                 <span className="text-foreground-tertiary">/month</span>
               </div>
-              <p className="text-sm text-foreground-secondary mt-4 font-medium">For professionals and fast-moving teams.</p>
+              <p className="text-sm text-foreground-secondary mt-4 font-medium">Prepaid monthly credits for consistent building.</p>
             </div>
             <ul className="space-y-4 mb-10 flex-1">
-              {["Unlimited generations", "Priority support", "Private exports", "Advanced AI models", "Team collaboration"].map((f) => (
+              {["$12.00 monthly credits", "Usage-based deduction", "~15-30 generations/month", "Priority support", "Private exports", "GitHub integration"].map((f) => (
                 <li key={f} className="flex items-center gap-3 text-sm font-medium">
                   <Check className="w-4 h-4 text-primary" /> {f}
                 </li>
               ))}
             </ul>
-            <Button className="w-full py-6 font-bold" onClick={() => navigate('/signup')}>Upgrade to Pro</Button>
+            <Button className="w-full py-6 font-bold" onClick={handleUpgrade}>Upgrade to Builder</Button>
           </Card>
         </div>
       </section>

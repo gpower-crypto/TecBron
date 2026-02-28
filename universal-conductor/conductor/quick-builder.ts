@@ -26,6 +26,7 @@ export interface QuickBuildRequest {
     onFileGenerated?: (file: { path: string; content: string }) => void;
     onProgress?: (msg: string) => void; // Stream status/retry messages to the chat panel
     logger?: any; // Session-specific logger for capturing agent journey
+    costTracker?: any; // Cost tracker for usage-based billing
 }
 
 export interface SandpackFiles {
@@ -352,7 +353,8 @@ export class QuickBuilder {
             onFileGenerated: trackingCallback,          // Track + stream files
             onProgress: request.onProgress,             // Retry / status messages stream to chat
             logger: request.logger,                     // Session logger for agent journey
-            signal: request.signal                      // AbortSignal for cancellation
+            signal: request.signal,                     // AbortSignal for cancellation
+            costTracker: request.costTracker            // Cost tracker for usage-based billing
         });
 
         // Return only the files that were actually modified (not all workspace files)

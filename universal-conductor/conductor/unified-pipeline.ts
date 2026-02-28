@@ -35,6 +35,7 @@ export interface UnifiedRequest {
     sessionId?: string; // Project UUID — doubles as workspace folder name
     signal?: AbortSignal; // For cancellation - abort mid-generation
     logger?: any; // Optional logger for tracking generation progress
+    costTracker?: any; // Cost tracker for usage-based billing
 
     // Callbacks for real-time updates
     onStart?: (data: { pipeline: "quick" | "full" | "chat"; prompt?: string }) => void;
@@ -258,7 +259,8 @@ Keep responses concise and natural. No bullet-point dumps unless asked. Be warm,
             sessionId: request.sessionId,
             signal: request.signal,
             onFileGenerated: request.onFileGenerated,
-            logger: request.logger
+            logger: request.logger,
+            costTracker: request.costTracker
         };
 
         const buildResult = await builder.build(buildRequest);
@@ -299,7 +301,7 @@ Keep responses concise and natural. No bullet-point dumps unless asked. Be warm,
             // Load or create user requirements
             const userRequirements = request.userRequirements || this.getDefaultRequirements(request.prompt);
 
-            const mapper = new FlowMapper();
+            const mapper = new FlowMapper(request.costTracker);
             const internalPlan = await mapper.analyze(
                 fileKey,
                 userRequirements,
@@ -338,7 +340,7 @@ Keep responses concise and natural. No bullet-point dumps unless asked. Be warm,
             // Phase 2: Orchestration (Build Execution)
             logger.info("\n🔨 Phase 2: Build Orchestration");
 
-            const orchestrator = new Orchestrator(fileKey, request.sessionId, request.figmaToken, request.onFileGenerated, request.signal, request.logger);
+            const orchestrator = new Orchestrator(fileKey, request.sessionId, request.figmaToken, request.onFileGenerated, request.signal, request.logger, request.costTracker);
             await orchestrator.execute();
 
             // Read all generated files back into Sandpack format — same as QuickBuilder does.

@@ -10,6 +10,7 @@ import crypto from 'crypto';
 import { Octokit } from '@octokit/rest';
 import { supabase } from './supabase.js';
 import { requireAuth } from './middleware.js';
+import { encrypt, decrypt } from '../utils/encryption.js';
 
 const router = express.Router();
 
@@ -150,11 +151,14 @@ router.get('/github/callback', async (req, res) => {
     const octokit = new Octokit({ auth: accessToken });
     const { data: ghUser } = await octokit.users.getAuthenticated();
 
+    // Encrypt token before storing
+    const encryptedToken = encrypt(accessToken);
+
     // Store in Supabase profile
     const { error: updateError } = await supabase
       .from('profiles')
       .update({
-        github_token: accessToken,
+        github_token: encryptedToken,
         github_username: ghUser.login,
         updated_at: new Date().toISOString()
       })
@@ -220,6 +224,9 @@ router.post('/:id/github/push', requireAuth, async (req, res) => {
       return res.status(403).json({ error: 'GitHub not connected. Connect in Settings first.' });
     }
 
+    // Decrypt token
+    const githubToken = decrypt(profile.github_token);
+
     // 2. Get project + latest generation
     const { data: project, error: projectError } = await supabase
       .from('projects')
@@ -246,7 +253,7 @@ router.post('/:id/github/push', requireAuth, async (req, res) => {
     }
 
     // 3. Build Octokit client
-    const octokit = new Octokit({ auth: profile.github_token });
+    const octokit = new Octokit({ auth: githubToken });
     const owner = profile.github_username!;
     const repo = project.name.toLowerCase().replace(/[^a-z0-9-]/g, '-').replace(/-+/g, '-').slice(0, 100);
     const branch = 'main';

@@ -12,10 +12,11 @@ export class PlanWriter {
     constructor() {
         const apiKey = process.env.GOOGLE_API_KEY;
         if (apiKey) {
-            // Using Gemini 2.5 Pro for architectural planning
-            // Best for creating structured implementation plans
+            // Using Gemini 2.5 Flash for structured planning
+            // Great for creating implementation plans, roadmaps, and technical docs
+            // Much cheaper than Pro ($0.30/$2.50 vs $1.25/$10.00), same quality for this task
             this.llm = genAI.getGenerativeModel({
-                model: "gemini-2.5-pro",
+                model: "gemini-2.5-flash",
             });
         }
     }

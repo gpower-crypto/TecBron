@@ -1,12 +1,11 @@
 /**
  * Logger Utility
- * Provides structured logging for the Universal Conductor,
- * allowing visualization of the agent's thought process.
+ * Provides structured logging for the Universal Conductor.
  *
- * Approach:
- * - Filesystem: Ephemeral logs for active sessions (logs/ directory)
- * - Deleted after generation completes
- * - Journey data is saved separately via JourneyTracker to generations.journey column
+ * - Server logs: Console only (no files)
+ * - Session logs: Console + file (deleted after generation via cleanup())
+ * - Railway/Vercel capture stdout/stderr automatically in production
+ * - Journey data saved to generations.journey column via JourneyTracker
  */
 
 import * as fs from "fs";
@@ -22,21 +21,20 @@ export enum LogLevel {
 }
 
 export class Logger {
-    private logFile: string;
+    private logFile?: string;
     private tokenTracker: TokenTracker;
 
-    constructor(projectName: string = "conductor", sessionId?: string) {
-        const logsDir = path.resolve(process.cwd(), "logs");
-        if (!fs.existsSync(logsDir)) {
-            fs.mkdirSync(logsDir);
+    constructor(projectName?: string, sessionId?: string) {
+        // Only create log files for session-specific loggers (generation)
+        // Server startup logger (no sessionId) = console only, no files
+        if (sessionId) {
+            const logsDir = path.resolve(process.cwd(), "logs");
+            if (!fs.existsSync(logsDir)) {
+                fs.mkdirSync(logsDir);
+            }
+            this.logFile = path.join(logsDir, `session-${sessionId}.log`);
         }
 
-        // If sessionId provided, create session-specific log
-        const filename = sessionId
-            ? `session-${sessionId}.log`
-            : `${projectName}-${new Date().toISOString().replace(/:/g, '-')}.log`;
-
-        this.logFile = path.join(logsDir, filename);
         this.tokenTracker = new TokenTracker();
     }
 
@@ -44,16 +42,16 @@ export class Logger {
         const timestamp = new Date().toISOString();
         const logEntry = `[${timestamp}] [${level}] ${message}`;
 
-        // 1. Console output (real-time, color-coded)
+        // Console output (always)
         console.log(this.formatConsole(level, logEntry));
 
-        // 2. Filesystem (fast, ephemeral) - only storage now
-        fs.appendFileSync(this.logFile, logEntry + "\n");
-        if (data) {
-            fs.appendFileSync(this.logFile, JSON.stringify(data, null, 2) + "\n");
+        // File logging (only for session-specific loggers with sessionId)
+        if (this.logFile && process.env.NODE_ENV !== 'production') {
+            fs.appendFileSync(this.logFile, logEntry + "\n");
+            if (data) {
+                fs.appendFileSync(this.logFile, JSON.stringify(data, null, 2) + "\n");
+            }
         }
-
-        // Database logging removed - journey data is now stored in generations.journey column
     }
 
     private formatConsole(level: LogLevel, message: string): string {
@@ -133,14 +131,17 @@ export class Logger {
         console.log(`\x1b[35m🧠 Agent Journey:\x1b[0m`);
         console.log(JSON.stringify(data, null, 2));
 
-        // Only log to filesystem for debugging
-        fs.appendFileSync(this.logFile, logEntry + "\n");
+        // File logging (only for session-specific loggers)
+        if (this.logFile && process.env.NODE_ENV !== 'production') {
+            fs.appendFileSync(this.logFile, logEntry + "\n");
+        }
     }
 
     /**
      * Get the log file path (useful for returning to frontend/DB)
+     * Returns undefined for server logger (no file created)
      */
-    getLogPath(): string {
+    getLogPath(): string | undefined {
         return this.logFile;
     }
 
@@ -185,7 +186,7 @@ export class Logger {
 
     /**
      * Clean up resources (call after generation completes)
-     * Logs final summary and deletes the log file
+     * Logs final summary and deletes the session log file
      */
     async cleanup(): Promise<void> {
         // Log final token summary
@@ -193,11 +194,11 @@ export class Logger {
             this.tokenSummary();
         }
 
-        // Delete log file (journey data is saved separately via JourneyTracker)
-        if (fs.existsSync(this.logFile)) {
+        // Delete session log file (journey data is saved separately via JourneyTracker)
+        if (this.logFile && fs.existsSync(this.logFile)) {
             try {
                 fs.unlinkSync(this.logFile);
-                console.log(`🗑️  Deleted log file: ${this.logFile}`);
+                console.log(`🗑️  Deleted session log: ${this.logFile}`);
             } catch (err) {
                 console.error(`Failed to delete log file ${this.logFile}:`, err);
             }

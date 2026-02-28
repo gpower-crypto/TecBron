@@ -1,59 +1,46 @@
 import { Request, Response, NextFunction } from 'express';
-import { supabase } from '../auth/supabase.js';
+import { checkSufficientBalance } from './usage-billing.js';
 
+/**
+ * Middleware: Check if user has sufficient balance for generation
+ *
+ * Usage-based billing - checks $0.40 minimum balance before allowing generation.
+ * Actual cost deduction happens AFTER generation completes in stream-endpoint.ts.
+ */
 export async function requireCredits(req: Request, res: Response, next: NextFunction) {
   if (!req.user) {
     return res.status(401).json({ error: 'Authentication required' });
   }
 
-  // Get user's subscription tier
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('subscription_tier, credits_remaining')
-    .eq('id', req.user.id)
-    .single();
+  // Check if user has minimum balance ($0.40) to start generation
+  const balanceCheck = await checkSufficientBalance(req.user.id);
 
-  if (!profile) {
-    return res.status(404).json({ error: 'Profile not found' });
-  }
-
-  // Pro users have unlimited generations
-  if (profile.subscription_tier === 'pro') {
-    return next();
-  }
-
-  // Free users check credits
-  if (profile.credits_remaining === null || profile.credits_remaining <= 0) {
+  if (!balanceCheck.sufficient) {
     return res.status(402).json({
-      error: 'No credits remaining',
-      message: 'Upgrade to Pro for unlimited generations'
+      error: 'Insufficient balance',
+      balance: balanceCheck.balance,
+      required: balanceCheck.required,
+      message: 'Add credits to continue building'
     });
   }
 
   next();
 }
 
-export async function deductCredit(userId: string, action: string) {
-  // Check if user is pro (skip deduction)
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('subscription_tier')
-    .eq('id', userId)
-    .single();
+/**
+ * Legacy function - kept for backwards compatibility
+ *
+ * NOTE: Actual usage-based deduction now happens in stream-endpoint.ts
+ * after generation completes. This function is deprecated.
+ *
+ * @deprecated Use deductUsageCost from usage-billing.ts instead
+ */
+export async function deductCredit(userId: string, action: string = 'generation') {
+  console.warn('deductCredit is deprecated - use deductUsageCost from usage-billing.ts');
 
-  if (profile?.subscription_tier === 'pro') {
-    return; // Pro users unlimited
-  }
-
-  // Deduct 1 credit for free users
-  await supabase.rpc('deduct_credit', { user_id: userId });
-
-  // Log usage
-  await supabase
-    .from('usage')
-    .insert({
-      user_id: userId,
-      action_type: action,
-      credits_used: 1
-    });
+  // Return mock success for backwards compatibility
+  return {
+    success: true,
+    message: 'Deduction handled by usage-based billing system'
+  };
 }

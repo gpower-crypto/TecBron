@@ -21,6 +21,9 @@ import { optionalAuth } from "./auth/middleware.js";
 import { requireCredits, deductCredit } from "./payment/middleware.js";
 import { supabase } from "./auth/supabase.js";
 import { Octokit } from "@octokit/rest";
+import { decrypt } from "./utils/encryption.js";
+import { GenerationCostTracker } from "./utils/cost-tracker.js";
+import { deductUsageCost, checkSufficientBalance } from "./payment/usage-billing.js";
 
 export interface SSEEvent {
     type: "start" | "progress" | "plan" | "file" | "complete" | "error" | "abort";
@@ -257,6 +260,9 @@ export function createStreamRouter(): Router {
 
         const api = new ConductorAPI();
 
+        // 💰 Initialize cost tracker for usage-based billing
+        const costTracker = new GenerationCostTracker();
+
         // Capture the completion result so we can auto-push to GitHub after the pipeline finishes.
         // onComplete is called synchronously inside api.generate(), so capturedResult is set
         // before the await resolves.
@@ -273,6 +279,7 @@ export function createStreamRouter(): Router {
                 userRequirements,
                 signal: backendAbort.signal,
                 logger: sessionLogger, // Pass session logger
+                costTracker, // Pass cost tracker for billing
 
                 onStart: (data) => {
                     if (!res.writableEnded) sendEvent(res, { type: "start", data });
@@ -369,6 +376,34 @@ export function createStreamRouter(): Router {
                     // Flush logs to database before completing
                     await sessionLogger.cleanup();
 
+                    // 💰 Deduct usage cost from user balance (new usage-based billing)
+                    let billingInfo: any = null;
+                    if (req.user && capturedResult.success) {
+                        try {
+                            const generationType = figmaFileKey ? 'figma' : 'quick';
+                            const frameCount = figmaFrameIds?.length || 1;
+                            const apiCost = costTracker.getTotalApiCost();
+
+                            const billing = await deductUsageCost(req.user.id, apiCost, {
+                                generationType,
+                                framesProcessed: frameCount,
+                                projectId: sessionId,
+                                costBreakdown: costTracker.getBreakdown()
+                            });
+
+                            billingInfo = {
+                                charged: billing.chargedAmount,
+                                balance: billing.remainingBalance,
+                                unlimited: billing.unlimited
+                            };
+
+                            logger.info(`💰 Billed $${billing.chargedAmount.toFixed(2)} | Balance: $${billing.remainingBalance.toFixed(2)}`);
+                        } catch (billingError: any) {
+                            logger.error(`Billing error (non-fatal): ${billingError.message}`);
+                            // Non-fatal - generation succeeded, just log billing failure
+                        }
+                    }
+
                     sendEvent(res, {
                         type: "complete",
                         data: {
@@ -380,14 +415,10 @@ export function createStreamRouter(): Router {
                             flows: capturedResult.metadata.flows,
                             sandpackFiles: capturedResult.metadata.sandpackFiles,
                             chatResponse: capturedResult.metadata.chatResponse,
-                            repoUrl
+                            repoUrl,
+                            billing: billingInfo
                         }
                     });
-
-                    // Deduct credit for successful generation (free tier only)
-                    if (req.user && capturedResult.success) {
-                        await deductCredit(req.user.id, 'generation');
-                    }
 
                     res.end();
                 }
@@ -479,6 +510,9 @@ async function autoPushToGitHub({
         throw new Error('GitHub not connected');
     }
 
+    // Decrypt token
+    const githubToken = decrypt(profile.github_token);
+
     // 2. Get project name
     const { data: project } = await supabase
         .from('projects')
@@ -490,7 +524,7 @@ async function autoPushToGitHub({
         throw new Error('Project not found');
     }
 
-    const octokit = new Octokit({ auth: profile.github_token });
+    const octokit = new Octokit({ auth: githubToken });
     const owner = profile.github_username;
     const repo = project.name.toLowerCase().replace(/[^a-z0-9-]/g, '-').replace(/-+/g, '-').slice(0, 100);
     const branch = 'main';

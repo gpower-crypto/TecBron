@@ -36,6 +36,9 @@ export interface APIGenerateRequest {
 
     // Session-specific logger
     logger?: any; // Logger instance for this session
+
+    // Cost tracking (for usage-based billing)
+    costTracker?: any; // GenerationCostTracker instance
 }
 
 export interface BuildPlan {
@@ -108,6 +111,7 @@ export class ConductorAPI {
                 sessionId: request.sessionId,
                 signal: request.signal,
                 logger: request.logger,
+                costTracker: request.costTracker,
                 onStart: request.onStart,
                 onPlanReady: request.onPlanReady,
                 onFileGenerated: request.onFileGenerated

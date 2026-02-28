@@ -111,9 +111,10 @@ export class Planner {
 
     this.figmaApiKey = figmaApiKey;
     const genAI = new GoogleGenerativeAI(googleApiKey);
-    // Using Gemini 2.5 Pro for complex planning and reasoning
-    // Best for analyzing design hierarchy and generating detailed plans
-    this.llm = genAI.getGenerativeModel({ model: "gemini-2.5-pro" });
+    // Using Gemini 2.5 Flash for structured reasoning
+    // Great for pattern-based planning: design hierarchy, component breakdown, route planning
+    // Much cheaper than Pro ($0.30/$2.50 vs $1.25/$10.00), same quality for this task
+    this.llm = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
   }
 
 
@@ -295,7 +296,7 @@ export class Planner {
         outputTokens: usage.candidatesTokenCount || 0,
         totalTokens: usage.totalTokenCount || 0,
         cachedTokens: usage.cachedContentTokenCount || 0,
-        model: 'gemini-2.5-pro',
+        model: 'gemini-2.5-flash',
         operation: 'planning',
         timestamp: new Date()
       });

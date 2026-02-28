@@ -90,6 +90,7 @@ export class Orchestrator {
     private onFileGenerated?: (file: { path: string; content: string }) => void;
     private signal?: AbortSignal;
     private logger?: Logger;
+    private costTracker?: any; // Cost tracker for usage-based billing
 
     private registryLock: Promise<void> = Promise.resolve();
 
@@ -99,11 +100,13 @@ export class Orchestrator {
         figmaToken?: string,
         onFileGenerated?: (file: { path: string; content: string }) => void,
         signal?: AbortSignal,
-        logger?: Logger
+        logger?: Logger,
+        costTracker?: any
     ) {
         this.fileKey = fileKey;
         this.projectId = sessionId;
         this.logger = logger;
+        this.costTracker = costTracker;
 
         // Load Internal Plan
         const planDir = path.resolve(process.cwd(), "output");
@@ -542,6 +545,7 @@ CRITICAL RULES:
                 onFileGenerated: this.onFileGenerated,
                 signal: this.signal,
                 logger: this.logger,
+                costTracker: this.costTracker,
                 recursionLimit: 50
             });
 

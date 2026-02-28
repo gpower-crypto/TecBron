@@ -39,28 +39,35 @@ const Pricing: React.FC = () => {
   };
   const plans = [
     {
-      name: 'Starter',
+      name: 'Free',
       price: '$0',
-      description: 'Perfect for side projects and small experiments.',
-      features: ['Up to 3 projects', 'Basic analytics', 'Community support', 'Public projects'],
+      description: 'Try it out with 2-3 free generations.',
+      features: [
+        '2-3 free generations',
+        'Pay-as-you-go pricing',
+        'Quick or Figma imports',
+        'Community support',
+        'Public exports'
+      ],
       cta: 'Start for Free',
-      popular: false
+      popular: false,
+      badge: null
     },
     {
-      name: 'Pro',
-      price: '$19',
-      description: 'Ideal for professionals and growing teams.',
-      features: ['Unlimited projects', 'Advanced analytics', 'Priority support', 'Private teams', 'Custom domains'],
-      cta: 'Go Pro',
-      popular: true
-    },
-    {
-      name: 'Enterprise',
-      price: 'Custom',
-      description: 'Advanced features for large scale organizations.',
-      features: ['Everything in Pro', 'Custom contracts', 'Dedicated manager', 'SSO & Audit logs', '24/7 Support'],
-      cta: 'Contact Sales',
-      popular: false
+      name: 'Builder',
+      price: '$12',
+      description: 'Prepaid monthly credits for consistent building.',
+      features: [
+        '$12.00 monthly credits',
+        'Usage-based deduction',
+        '~15-30 generations/month',
+        'Priority support',
+        'Private exports',
+        'GitHub integration'
+      ],
+      cta: 'Upgrade to Builder',
+      popular: true,
+      badge: 'MOST POPULAR'
     }
   ];
 
@@ -73,22 +80,22 @@ const Pricing: React.FC = () => {
         </p>
       </div>
 
-      <div className="grid md:grid-cols-3 gap-8 max-w-6xl mx-auto">
+      <div className="grid md:grid-cols-2 gap-8 max-w-4xl mx-auto">
         {plans.map((plan) => (
-          <Card 
-            key={plan.name} 
+          <Card
+            key={plan.name}
             className={`p-8 relative ${plan.popular ? 'border-primary ring-1 ring-primary' : ''}`}
           >
-            {plan.popular && (
+            {plan.badge && (
               <span className="absolute top-0 right-0 transform translate-x-[-1.5rem] translate-y-[-50%] bg-primary text-white text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider">
-                Most Popular
+                {plan.badge}
               </span>
             )}
             <div className="mb-8">
               <h3 className="text-2xl font-bold">{plan.name}</h3>
               <div className="mt-4 flex items-baseline gap-1">
                 <span className="text-4xl font-bold">{plan.price}</span>
-                {plan.price !== 'Custom' && <span className="text-foreground-secondary">/mo</span>}
+                <span className="text-foreground-secondary">/mo</span>
               </div>
               <p className="mt-4 text-foreground-secondary text-sm">
                 {plan.description}
@@ -106,8 +113,8 @@ const Pricing: React.FC = () => {
             </ul>
             <Button
               variant={plan.popular ? 'primary' : 'outline'}
-              className="w-full h-12"
-              onClick={plan.name === 'Pro' ? handleUpgrade : undefined}
+              className="w-full h-12 font-bold"
+              onClick={plan.name === 'Builder' ? handleUpgrade : () => navigate('/signup')}
             >
               {plan.cta}
             </Button>

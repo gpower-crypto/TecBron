@@ -50,8 +50,9 @@ export interface InternalPlan {
 
 export class FlowMapper {
     private llm: any;
+    private costTracker?: any; // Cost tracker for pipeline billing
 
-    constructor() {
+    constructor(costTracker?: any) {
         const apiKey = process.env.GOOGLE_API_KEY;
 
         if (!apiKey) {
@@ -61,12 +62,15 @@ export class FlowMapper {
             );
         }
 
+        this.costTracker = costTracker;
+
         if (apiKey) {
             console.log(`Debug: Using API Key starting with ${apiKey.substring(0, 4)}...`);
-            // Using Gemini 2.5 Pro for complex architectural reasoning
-            // Best for analyzing design patterns and planning build order
+            // Using Gemini 2.5 Flash for structured reasoning
+            // Great for pattern-based tasks: component breakdown, layout mapping, build order
+            // Much cheaper than Pro ($0.30/$2.50 vs $1.25/$10.00), same quality for this task
             this.llm = genAI.getGenerativeModel({
-                model: "gemini-2.5-pro",
+                model: "gemini-2.5-flash",
                 generationConfig: {
                     temperature: 0.3,
                 }
@@ -176,15 +180,29 @@ export class FlowMapper {
         if (result.response.usageMetadata) {
             logger.info(`DEBUG: usageMetadata = ${JSON.stringify(result.response.usageMetadata)}`);
             const usage = result.response.usageMetadata;
+            const inputTokens = usage.promptTokenCount || 0;
+            const outputTokens = usage.candidatesTokenCount || 0;
+            const cachedTokens = usage.cachedContentTokenCount || 0;
+
             logger.tokens({
-                inputTokens: usage.promptTokenCount || 0,
-                outputTokens: usage.candidatesTokenCount || 0,
+                inputTokens,
+                outputTokens,
                 totalTokens: usage.totalTokenCount || 0,
-                cachedTokens: usage.cachedContentTokenCount || 0,
-                model: 'gemini-2.5-pro',
+                cachedTokens,
+                model: 'gemini-2.5-flash',
                 operation: 'flow-mapping',
                 timestamp: new Date()
             });
+
+            // 💰 Track cost for pipeline billing
+            if (this.costTracker) {
+                this.costTracker.trackTurn({
+                    model: 'gemini-2.5-flash',
+                    inputTokens,
+                    outputTokens,
+                    cachedTokens
+                });
+            }
         } else {
             logger.warn('usageMetadata not found in response - token tracking unavailable');
         }
