@@ -56,12 +56,17 @@ const HeroInput: React.FC<HeroInputProps> = ({
       navigate('/login', { state: { initialPrompt: prompt } });
       return;
     }
-    if (prompt.trim() || selectedFrames.length > 0) {
-      const figmaData = selectedFrames.length > 0 && figmaFileKey
-        ? { frames: selectedFrames, fileKey: figmaFileKey }
-        : undefined;
-      onGenerate(prompt, figmaData);
+
+    // Text prompt is ALWAYS required (even with Figma)
+    if (!prompt.trim()) {
+      addToast('error', 'Text Required', 'Please describe what you want to build. Figma imports require a text description.');
+      return;
     }
+
+    const figmaData = selectedFrames.length > 0 && figmaFileKey
+      ? { frames: selectedFrames, fileKey: figmaFileKey }
+      : undefined;
+    onGenerate(prompt, figmaData);
   };
 
   const removeFrame = (id: string) => {
@@ -83,9 +88,11 @@ const HeroInput: React.FC<HeroInputProps> = ({
           value={prompt}
           onChange={(e) => setPrompt(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === 'Enter' && e.metaKey) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+              e.preventDefault(); // Prevent default newline
               handleGenerate();
             }
+            // Shift+Enter creates a new line (default textarea behavior)
           }}
         />
 
@@ -124,10 +131,10 @@ const HeroInput: React.FC<HeroInputProps> = ({
             {selectedFrames.length > 0 ? `${selectedFrames.length} Frames Linked` : 'Import Figma'}
           </button>
           
-          <Button 
-            size="sm" 
-            className="font-bold px-5" 
-            disabled={!prompt.trim() && selectedFrames.length === 0}
+          <Button
+            size="sm"
+            className="font-bold px-5"
+            disabled={!prompt.trim()}
             onClick={handleGenerate}
           >
             Generate <ChevronRight className="w-4 h-4 ml-1" />

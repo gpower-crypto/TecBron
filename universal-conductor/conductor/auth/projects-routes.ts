@@ -179,7 +179,7 @@ router.delete('/:id', requireAuth, async (req, res) => {
 router.post('/:id/generations', requireAuth, async (req, res) => {
     try {
         const { id } = req.params;
-        const { prompt, pipeline, status, files_created, sandpack_files, duration_ms, plan_data, file_actions, build_steps } = req.body;
+        const { prompt, pipeline, status, files_created, sandpack_files, duration_ms, plan_data, file_actions, build_steps, journey } = req.body;
 
         // Verify ownership
         const { data: project, error: projectError } = await supabase
@@ -212,7 +212,8 @@ router.post('/:id/generations', requireAuth, async (req, res) => {
                 version: (count ?? 0) + 1,
                 plan_data: plan_data ?? null,
                 file_actions: file_actions ?? null,
-                build_steps: build_steps ?? null
+                build_steps: build_steps ?? null,
+                journey: journey ?? null
             })
             .select()
             .single();

@@ -16,6 +16,7 @@ export interface AuthContextType {
   signInWithOAuth: (provider: 'google' | 'github') => Promise<void>;
   resetPassword: (email: string) => Promise<void>;
   updatePassword: (newPassword: string) => Promise<void>;
+  updateUser: (updates: Partial<User>) => void;
 }
 
 export type ToastType = 'success' | 'error' | 'info' | 'warning';

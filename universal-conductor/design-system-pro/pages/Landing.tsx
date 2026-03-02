@@ -2,20 +2,14 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import {
-  Figma,
   Sparkles,
   Code2,
   Check,
-  ChevronRight,
-  Zap,
   Layers,
   Layout,
   Globe,
   ShieldCheck,
-  Cpu,
-  Github,
-  Twitter,
-  Linkedin
+  Cpu
 } from 'lucide-react';
 import Button from '../components/ui/Button';
 import Card from '../components/ui/Card';
@@ -126,24 +120,24 @@ const Landing: React.FC = () => {
         <div className="grid md:grid-cols-3 gap-12 max-w-4xl mx-auto">
           <div className="reveal opacity-0 translate-y-10 transition-all duration-700">
             <div className="flex items-center gap-4 mb-4">
-              <div className="p-2 bg-primary/10 rounded-lg text-primary"><Figma className="w-5 h-5" /></div>
-              <h3 className="font-bold">1. Connect Figma</h3>
+              <div className="p-2 bg-primary/10 rounded-lg text-primary"><Sparkles className="w-5 h-5" /></div>
+              <h3 className="font-bold">1. Describe Your UI</h3>
             </div>
-            <p className="text-sm text-foreground-secondary leading-relaxed font-medium">Paste your file URL to let our agents extract styles, tokens, and layouts.</p>
+            <p className="text-sm text-foreground-secondary leading-relaxed font-medium">Type a quick prompt or paste a Figma URL. Our AI understands both.</p>
           </div>
           <div className="reveal opacity-0 translate-y-10 transition-all duration-700 delay-100">
             <div className="flex items-center gap-4 mb-4">
-              <div className="p-2 bg-primary/10 rounded-lg text-primary"><Sparkles className="w-5 h-5" /></div>
-              <h3 className="font-bold">2. AI Plans Your Build</h3>
+              <div className="p-2 bg-primary/10 rounded-lg text-primary"><Cpu className="w-5 h-5" /></div>
+              <h3 className="font-bold">2. AI Agents Build It</h3>
             </div>
-            <p className="text-sm text-foreground-secondary leading-relaxed font-medium">Multi-agent architecture analyzes your design and creates an atomic build plan automatically.</p>
+            <p className="text-sm text-foreground-secondary leading-relaxed font-medium">Multiple specialized agents collaborate to plan and generate your components.</p>
           </div>
           <div className="reveal opacity-0 translate-y-10 transition-all duration-700 delay-200">
             <div className="flex items-center gap-4 mb-4">
               <div className="p-2 bg-primary/10 rounded-lg text-primary"><Code2 className="w-5 h-5" /></div>
-              <h3 className="font-bold">3. Get Production Code</h3>
+              <h3 className="font-bold">3. Get UI Code</h3>
             </div>
-            <p className="text-sm text-foreground-secondary leading-relaxed font-medium">Download clean React + TypeScript components following atomic patterns.</p>
+            <p className="text-sm text-foreground-secondary leading-relaxed font-medium">Download clean React + TypeScript components ready for your project.</p>
           </div>
         </div>
       </section>
@@ -159,18 +153,18 @@ const Landing: React.FC = () => {
             {[
               {
                 icon: Cpu,
-                title: "Multi-Agent Architecture",
-                desc: "Three specialized agents: Architect plans, Conductor orchestrates, Executor builds."
+                title: "Multi-Agent Collaboration",
+                desc: "Multiple AI agents work together to plan, build, and refine your components automatically."
+              },
+              {
+                icon: Sparkles,
+                title: "Text or Figma Input",
+                desc: "Generate from quick text prompts or import complete designs from Figma URLs."
               },
               {
                 icon: Layers,
-                title: "Atomic Design Patterns",
-                desc: "Code follows atoms → molecules → organisms structure for maximum maintainability."
-              },
-              {
-                icon: Zap,
-                title: "Design Token Extraction",
-                desc: "Colors, spacing, and typography pulled directly from your styles and variables."
+                title: "Clean Architecture",
+                desc: "Components built with industry best practices for scalability and maintainability."
               },
               {
                 icon: Layout,
@@ -185,7 +179,7 @@ const Landing: React.FC = () => {
               {
                 icon: ShieldCheck,
                 title: "Intelligent Build Planning",
-                desc: "AI analyzes your design structure and generates optimized component architecture."
+                desc: "Agent analyzes your requirements and generates optimized component architecture."
               }
             ].map((feature, idx) => (
               <div key={idx} className="p-8 rounded-2xl bg-background-card border border-border/50 hover:border-primary/30 transition-all group reveal opacity-0 translate-y-10 duration-700" style={{ transitionDelay: `${idx * 50}ms` }}>
@@ -201,8 +195,8 @@ const Landing: React.FC = () => {
       {/* Pricing Section */}
       <section className="container mx-auto px-4 py-32 relative z-10">
         <div className="text-center mb-16 reveal opacity-0 translate-y-10 transition-all duration-700">
-          <h2 className="text-3xl md:text-5xl font-bold mb-4 tracking-tight">Simple Pricing</h2>
-          <p className="text-foreground-secondary max-w-xl mx-auto font-medium">Choose the plan that fits your production needs.</p>
+          <h2 className="text-3xl md:text-5xl font-bold mb-4 tracking-tight">Pricing Plan</h2>
+          {/* <p className="text-foreground-secondary max-w-xl mx-auto font-medium">Choose the plan that fits your production needs.</p> */}
         </div>
         
         <div className="grid md:grid-cols-2 gap-8 max-w-4xl mx-auto">
@@ -216,7 +210,7 @@ const Landing: React.FC = () => {
               <p className="text-sm text-foreground-secondary mt-4 font-medium">Try it out with 2-3 free generations.</p>
             </div>
             <ul className="space-y-4 mb-10 flex-1">
-              {["2-3 free generations", "Pay-as-you-go pricing", "Quick or Figma imports", "Community support", "Public exports"].map((f) => (
+              {["2-3 free generations", "Pay-as-you-go pricing", "Quick or Figma imports"].map((f) => (
                 <li key={f} className="flex items-center gap-3 text-sm font-medium text-foreground-secondary">
                   <Check className="w-4 h-4 text-success" /> {f}
                 </li>
@@ -236,7 +230,7 @@ const Landing: React.FC = () => {
               <p className="text-sm text-foreground-secondary mt-4 font-medium">Prepaid monthly credits for consistent building.</p>
             </div>
             <ul className="space-y-4 mb-10 flex-1">
-              {["$12.00 monthly credits", "Usage-based deduction", "~15-30 generations/month", "Priority support", "Private exports", "GitHub integration"].map((f) => (
+              {["$12.00 monthly credits", "Usage-based deduction", "~15-30 generations/month", "GitHub integration"].map((f) => (
                 <li key={f} className="flex items-center gap-3 text-sm font-medium">
                   <Check className="w-4 h-4 text-primary" /> {f}
                 </li>
@@ -250,25 +244,18 @@ const Landing: React.FC = () => {
       {/* Full Footer */}
       <footer className="bg-background-card border-t border-border py-16 relative z-10">
         <div className="container mx-auto px-4">
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-12 mb-12">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-12 mb-12">
             <div className="space-y-4">
               <Logo />
               <p className="text-sm text-foreground-secondary leading-relaxed font-medium">
                 The next generation of design-to-code automation. Built for modern engineers.
               </p>
-              <div className="flex gap-4">
-                <Twitter className="w-5 h-5 text-foreground-tertiary hover:text-primary cursor-pointer transition-colors" />
-                <Github className="w-5 h-5 text-foreground-tertiary hover:text-primary cursor-pointer transition-colors" />
-                <Linkedin className="w-5 h-5 text-foreground-tertiary hover:text-primary cursor-pointer transition-colors" />
-              </div>
             </div>
             <div>
               <h3 className="font-bold text-foreground-primary mb-6">Product</h3>
               <ul className="space-y-3 text-sm text-foreground-secondary font-medium">
                 <li><a href="#how-it-works" className="hover:text-primary">How it Works</a></li>
-                <li><a href="#features" className="hover:text-primary">Features</a></li>
                 <li><a href="#pricing" className="hover:text-primary">Pricing</a></li>
-                <li><a href="#" className="hover:text-primary">Documentation</a></li>
               </ul>
             </div>
             <div>
@@ -276,20 +263,11 @@ const Landing: React.FC = () => {
               <ul className="space-y-3 text-sm text-foreground-secondary font-medium">
                 <li><Link to="/privacy" className="hover:text-primary">Privacy Policy</Link></li>
                 <li><Link to="/terms" className="hover:text-primary">Terms of Service</Link></li>
-                <li><a href="#" className="hover:text-primary">Cookie Policy</a></li>
               </ul>
-            </div>
-            <div className="bg-background-elevated p-6 rounded-2xl border border-border/50">
-              <h3 className="font-bold text-foreground-primary mb-3">Newsletter</h3>
-              <p className="text-xs text-foreground-secondary mb-4 leading-relaxed font-medium">Get product updates and technical articles about AI-driven development.</p>
-              <div className="flex gap-2">
-                <input type="email" placeholder="Email" className="flex-1 bg-background border border-border px-3 py-1.5 rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-primary" />
-                <Button size="sm" className="px-3 font-bold">Join</Button>
-              </div>
             </div>
           </div>
           <div className="pt-8 border-t border-border text-center text-xs font-medium text-foreground-tertiary">
-            © {new Date().getFullYear()} CodeForge AI. All rights reserved.
+            © {new Date().getFullYear()} tecbron AI. All rights reserved.
           </div>
         </div>
       </footer>

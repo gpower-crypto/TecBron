@@ -13,7 +13,7 @@ import { supabase } from '../lib/supabase';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 
 const Settings: React.FC = () => {
-  const { user } = useAuth();
+  const { user, updateUser } = useAuth();
   const { addToast } = useToast();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -188,9 +188,16 @@ const Settings: React.FC = () => {
       if (!alreadyProcessed) {
         sessionStorage.setItem(processedPaymentKey, 'true');
         addToast('info', 'Payment Cancelled', 'Your upgrade was cancelled. No charges were made.');
+
+        // Clear URL params and cleanup sessionStorage after a delay to prevent duplicate toasts
+        setSearchParams({});
+        setTimeout(() => {
+          sessionStorage.removeItem(processedPaymentKey);
+        }, 1000);
+      } else {
+        // Already processed, just clear the params silently
+        setSearchParams({});
       }
-      setSearchParams({});
-      sessionStorage.removeItem(processedPaymentKey);
     }
   }, [searchParams, addToast, setSearchParams]);
 
@@ -243,6 +250,38 @@ const Settings: React.FC = () => {
     } catch (err) {
       console.error('Checkout error:', err);
       addToast('error', 'Checkout Error', 'Failed to start checkout process. Please try again.');
+    }
+  };
+
+  const handleAddCredits = async () => {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) {
+      navigate('/login');
+      return;
+    }
+
+    try {
+      const response = await fetch(`${import.meta.env.VITE_API_URL}/api/payment/checkout/credits`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${session.access_token}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          amount: 5,
+          returnUrl: '/settings'
+        })
+      });
+
+      const data = await response.json();
+      if (data.url) {
+        window.location.href = data.url;
+      } else {
+        addToast('error', 'Checkout Failed', 'Unable to create credit checkout session. Please try again.');
+      }
+    } catch (err) {
+      console.error('Credit checkout error:', err);
+      addToast('error', 'Checkout Error', 'Failed to start credit purchase. Please try again.');
     }
   };
 
@@ -335,6 +374,30 @@ const Settings: React.FC = () => {
         return;
       }
 
+      // Validate display name
+      const trimmedName = displayName.trim();
+
+      if (!trimmedName) {
+        addToast('error', 'Name Required', 'Display name cannot be empty.');
+        return;
+      }
+
+      if (trimmedName.length < 2) {
+        addToast('error', 'Name Too Short', 'Display name must be at least 2 characters.');
+        return;
+      }
+
+      if (trimmedName.length > 50) {
+        addToast('error', 'Name Too Long', 'Display name must be less than 50 characters.');
+        return;
+      }
+
+      // Must contain at least one letter or number (not just special characters)
+      if (!/[a-zA-Z0-9]/.test(trimmedName)) {
+        addToast('error', 'Invalid Name', 'Display name must contain at least one letter or number.');
+        return;
+      }
+
       const response = await fetch(`${import.meta.env.VITE_API_URL}/api/auth/profile`, {
         method: 'PUT',
         headers: {
@@ -349,6 +412,12 @@ const Settings: React.FC = () => {
       if (!response.ok) {
         throw new Error('Failed to save profile');
       }
+
+      // Update user in AuthContext to reflect changes immediately
+      updateUser({ name: displayName });
+
+      // Refresh the session to get updated metadata from Supabase
+      await supabase.auth.refreshSession();
 
       addToast('success', 'Profile Saved', 'Your profile has been updated successfully.');
     } catch (error) {
@@ -371,8 +440,12 @@ const Settings: React.FC = () => {
       const response = await fetch(`${import.meta.env.VITE_API_URL}/api/auth/figma/init-oauth`, {
         method: 'POST',
         headers: {
-          Authorization: `Bearer ${session.access_token}`
-        }
+          'Authorization': `Bearer ${session.access_token}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          returnUrl: '/settings' // Settings always returns to /settings
+        })
       });
 
       if (!response.ok) {
@@ -534,14 +607,13 @@ const Settings: React.FC = () => {
                 disabled
                 placeholder="jane@example.com"
               />
-              <Input label="Company Name" placeholder="e.g. Acme Studio" disabled />
-              <Input label="Professional Role" placeholder="e.g. Lead Product Architect" disabled />
             </div>
 
             <div className="mt-8 pt-6 border-t border-border flex justify-end">
               <Button
                 onClick={handleSaveProfile}
                 isLoading={saveLoading}
+                disabled={!displayName.trim()}
                 className="font-bold px-8"
               >
                 Save Changes
@@ -599,7 +671,7 @@ const Settings: React.FC = () => {
               <div className="space-y-3 text-xs text-foreground-tertiary font-medium">
                 <p className="flex items-start gap-2">
                   <span className="text-primary mt-0.5">•</span>
-                  <span>Requires Figma file access permissions (file_content:read scope)</span>
+                  <span>Requires Figma file access permissions (file_content:read, file_metadata:read scopes)</span>
                 </p>
                 <p className="flex items-start gap-2">
                   <span className="text-primary mt-0.5">•</span>
@@ -707,7 +779,7 @@ const Settings: React.FC = () => {
                           className={`h-full transition-all duration-500 ease-out ${
                             creditStatus.balance < 2
                               ? 'bg-gradient-to-r from-amber-500 to-orange-500'
-                              : 'bg-gradient-to-r from-blue-500 to-purple-500'
+                              : 'bg-gradient-to-r from-primary/90 to-primary'
                           }`}
                           style={{
                             width: `${Math.max(0, Math.min(100, (creditStatus.balance / 12) * 100))}%`
@@ -719,7 +791,7 @@ const Settings: React.FC = () => {
                     {/* Balance Amount & Actions */}
                     <div className="flex items-center justify-between">
                       <div className="flex items-baseline gap-2">
-                        <span className="text-3xl font-black">${creditStatus.balance.toFixed(2)}</span>
+                        <span className="text-3xl font-black">${Math.max(0, creditStatus.balance).toFixed(2)}</span>
                         <span className="text-sm text-foreground-tertiary font-medium">remaining</span>
                       </div>
                       <Button
@@ -759,7 +831,7 @@ const Settings: React.FC = () => {
                           <Button
                             size="sm"
                             variant="outline"
-                            className="mt-2 font-bold"
+                            className="mt-2 font-bold border-border hover:border-foreground-secondary hover:bg-background-elevated text-foreground-primary hover:text-foreground-primary transition-all"
                             onClick={handleManageSubscription}
                           >
                             Manage Subscription
@@ -800,7 +872,7 @@ const Settings: React.FC = () => {
                               ? 'Your free credits are running low. Upgrade to Builder tier to keep building without interruptions.'
                               : 'Your monthly credits are running low. Balance refills on your next billing cycle.'}
                           </p>
-                          {creditStatus.tier === 'free' && (
+                          {creditStatus.tier === 'free' ? (
                             <Button
                               size="sm"
                               variant="primary"
@@ -808,6 +880,15 @@ const Settings: React.FC = () => {
                               onClick={handleUpgrade}
                             >
                               Upgrade to Builder
+                            </Button>
+                          ) : (
+                            <Button
+                              size="sm"
+                              variant="primary"
+                              className="mt-2 font-bold"
+                              onClick={handleAddCredits}
+                            >
+                              Add $5 Credits
                             </Button>
                           )}
                         </div>
@@ -867,6 +948,10 @@ const Settings: React.FC = () => {
                 <li className="flex items-start gap-2">
                   <span className="text-error mt-1">•</span>
                   <span>Connected integrations (Figma, GitHub)</span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <span className="text-error mt-1">•</span>
+                  <span>Your subscription (automatically canceled)</span>
                 </li>
               </ul>
               <p className="text-sm text-foreground-secondary font-bold mt-3">

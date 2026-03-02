@@ -11,6 +11,7 @@
 import * as fs from "fs";
 import * as path from "path";
 import { TokenTracker, TokenUsage } from "./token-tracker.js";
+import { LogPersistenceService, LogEntry } from "./log-persistence.js";
 
 export enum LogLevel {
     INFO = "INFO",
@@ -23,8 +24,16 @@ export enum LogLevel {
 export class Logger {
     private logFile?: string;
     private tokenTracker: TokenTracker;
+    private sessionId?: string;
+    private projectId?: string;
+    private logBuffer: LogEntry[] = [];
+    private persistenceService: LogPersistenceService;
 
-    constructor(projectName?: string, sessionId?: string) {
+    constructor(projectName?: string, sessionId?: string, projectId?: string) {
+        this.sessionId = sessionId;
+        this.projectId = projectId;
+        this.persistenceService = new LogPersistenceService();
+
         // Only create log files for session-specific loggers (generation)
         // Server startup logger (no sessionId) = console only, no files
         if (sessionId) {
@@ -51,6 +60,17 @@ export class Logger {
             if (data) {
                 fs.appendFileSync(this.logFile, JSON.stringify(data, null, 2) + "\n");
             }
+        }
+
+        // Buffer for database persistence (only if we have projectId and sessionId)
+        if (this.projectId && this.sessionId) {
+            this.logBuffer.push({
+                projectId: this.projectId,
+                sessionId: this.sessionId,
+                level,
+                message,
+                data
+            });
         }
     }
 
@@ -186,7 +206,7 @@ export class Logger {
 
     /**
      * Clean up resources (call after generation completes)
-     * Logs final summary and deletes the session log file
+     * Saves buffered logs to database, logs final summary, and deletes the session log file
      */
     async cleanup(): Promise<void> {
         // Log final token summary
@@ -194,7 +214,17 @@ export class Logger {
             this.tokenSummary();
         }
 
-        // Delete session log file (journey data is saved separately via JourneyTracker)
+        // Save buffered logs to database BEFORE deleting local file
+        if (this.logBuffer.length > 0) {
+            try {
+                await this.persistenceService.saveLogs(this.logBuffer);
+                console.log(`💾 Saved ${this.logBuffer.length} logs to database`);
+            } catch (err) {
+                console.error(`Failed to save logs to database:`, err);
+            }
+        }
+
+        // Delete session log file (data is now in database)
         if (this.logFile && fs.existsSync(this.logFile)) {
             try {
                 fs.unlinkSync(this.logFile);

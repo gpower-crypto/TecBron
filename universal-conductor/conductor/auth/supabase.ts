@@ -41,7 +41,7 @@ export interface Database {
                     avatar_url: string | null;
                     figma_connected: boolean;
                     figma_token: string | null;
-                    subscription_tier: 'free' | 'pro';
+                    subscription_tier: 'free' | 'builder' | 'pro';
                     credits_remaining: number;
                     created_at: string;
                     updated_at: string;
@@ -53,7 +53,7 @@ export interface Database {
                     avatar_url?: string | null;
                     figma_connected?: boolean;
                     figma_token?: string | null;
-                    subscription_tier?: 'free' | 'pro';
+                    subscription_tier?: 'free' | 'builder' | 'pro';
                     credits_remaining?: number;
                     created_at?: string;
                     updated_at?: string;
@@ -65,7 +65,7 @@ export interface Database {
                     avatar_url?: string | null;
                     figma_connected?: boolean;
                     figma_token?: string | null;
-                    subscription_tier?: 'free' | 'pro';
+                    subscription_tier?: 'free' | 'builder' | 'pro';
                     credits_remaining?: number;
                     created_at?: string;
                     updated_at?: string;

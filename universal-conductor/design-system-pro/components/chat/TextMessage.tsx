@@ -54,15 +54,16 @@ const TextMessage: React.FC<TextMessageProps> = ({ message }) => {
 
   return (
     <div className={cn(
-      "flex flex-col gap-1 max-w-[90%]",
+      "flex flex-col gap-1 max-w-[80%] sm:max-w-[75%] md:max-w-[70%] lg:max-w-[65%]",
       isUser ? "ml-auto items-end" : "mr-auto items-start"
     )}>
       <div className={cn(
-        "p-4 rounded-2xl text-sm leading-relaxed shadow-sm",
-        isUser 
-          ? "bg-primary text-white rounded-tr-none" 
+        "p-4 rounded-2xl text-sm leading-relaxed shadow-sm break-words overflow-wrap-anywhere",
+        isUser
+          ? "bg-primary text-white rounded-tr-none"
           : "bg-background-elevated text-foreground-secondary border border-border rounded-tl-none"
-      )}>
+      )}
+      style={{ wordBreak: 'break-word', overflowWrap: 'anywhere' }}>
         {message.isStreaming && !message.content ? (
           <div className="flex gap-1 py-1 px-2">
              <div className="w-1.5 h-1.5 bg-foreground-tertiary rounded-full animate-bounce [animation-delay:-0.3s]" />

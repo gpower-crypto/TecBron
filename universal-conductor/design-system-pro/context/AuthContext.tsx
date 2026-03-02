@@ -132,6 +132,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (error) throw error;
   }, []);
 
+  /**
+   * Update user data in context (for profile updates)
+   */
+  const updateUser = useCallback((updates: Partial<User>) => {
+    setUser(prev => prev ? { ...prev, ...updates } : null);
+  }, []);
+
   return (
     <AuthContext.Provider value={{
       isAuthenticated,
@@ -142,7 +149,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       signup,
       signInWithOAuth,
       resetPassword,
-      updatePassword
+      updatePassword,
+      updateUser
     }}>
       {children}
     </AuthContext.Provider>

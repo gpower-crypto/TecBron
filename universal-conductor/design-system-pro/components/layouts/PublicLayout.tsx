@@ -16,7 +16,7 @@ const PublicLayout: React.FC = () => {
   return (
     <div className="min-h-screen flex flex-col bg-background selection:bg-primary/30">
       <header className="sticky top-0 z-50 bg-background/80 backdrop-blur-md border-b border-border">
-        <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
+        <div className="px-6 h-16 flex items-center justify-between">
           <Link to="/">
             <Logo />
           </Link>
@@ -25,9 +25,11 @@ const PublicLayout: React.FC = () => {
             <>
               {/* Desktop Nav */}
               <nav className="hidden md:flex items-center gap-6">
-                <Link to="/pricing" className="text-sm font-medium text-foreground-secondary hover:text-foreground-primary transition-colors">
-                  Pricing
-                </Link>
+                {location.pathname !== '/pricing' && (
+                  <Link to="/pricing" className="text-sm font-medium text-foreground-secondary hover:text-foreground-primary transition-colors">
+                    Pricing
+                  </Link>
+                )}
                 {!isAuthenticated && (
                   <>
                     <Link to="/login">
@@ -59,9 +61,11 @@ const PublicLayout: React.FC = () => {
         {/* Mobile Nav */}
         {!isAuthPage && isMenuOpen && (
           <div className="md:hidden absolute top-16 left-0 w-full bg-background border-b border-border p-4 space-y-4 animate-in fade-in slide-in-from-top-2">
-            <Link to="/pricing" className="block text-lg font-medium text-foreground-secondary py-2" onClick={() => setIsMenuOpen(false)}>
-              Pricing
-            </Link>
+            {location.pathname !== '/pricing' && (
+              <Link to="/pricing" className="block text-lg font-medium text-foreground-secondary py-2" onClick={() => setIsMenuOpen(false)}>
+                Pricing
+              </Link>
+            )}
             <div className="flex flex-col gap-2 pt-4 border-t border-border">
               {!isAuthenticated && (
                 <>

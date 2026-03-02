@@ -13,15 +13,15 @@ import { encrypt, decrypt } from '../utils/encryption.js';
 const router = express.Router();
 
 // In-memory OAuth state store (for CSRF protection)
-const oauthStates = new Map<string, { createdAt: number; expiresAt: number; userId: string }>();
+const oauthStates = new Map<string, { createdAt: number; expiresAt: number; userId: string; returnUrl?: string }>();
 
 // Figma OAuth configuration
 function getConfig() {
   return {
     clientId: process.env.FIGMA_CLIENT_ID,
     clientSecret: process.env.FIGMA_CLIENT_SECRET,
-    redirectUri: process.env.FIGMA_REDIRECT_URI || 'http://localhost:3001/api/auth/figma/callback',
-    frontendUrl: process.env.FRONTEND_URL || 'http://localhost:3000'
+    redirectUri: process.env.FIGMA_REDIRECT_URI,
+    frontendUrl: process.env.FRONTEND_URL
   };
 }
 
@@ -35,18 +35,22 @@ router.post('/figma/init-oauth', requireAuth, (req, res) => {
   // Generate random state for CSRF protection
   const state = crypto.randomBytes(32).toString('hex');
 
-  // Store state with user ID and expiration (5 minutes)
+  // Get return URL from request (where to redirect after OAuth completes)
+  const returnUrl = req.body.returnUrl || '/settings';
+
+  // Store state with user ID, return URL, and expiration (5 minutes)
   oauthStates.set(state, {
     createdAt: Date.now(),
     expiresAt: Date.now() + 5 * 60 * 1000,
-    userId: req.user!.id
+    userId: req.user!.id,
+    returnUrl
   });
 
   // Clean up expired states
   cleanupExpiredStates();
 
-  // Required scopes for reading Figma files
-  const scopes = 'file_content:read';
+  // Required scopes for reading Figma files (modern granular scopes)
+  const scopes = 'file_content:read file_metadata:read';
 
   // Build Figma OAuth URL
   const authUrl = new URL('https://www.figma.com/oauth');
@@ -80,6 +84,7 @@ router.get('/figma/callback', async (req, res) => {
   }
 
   const userId = stateData.userId;
+  const returnUrl = stateData.returnUrl || '/settings';
 
   // Delete used state
   oauthStates.delete(state);
@@ -124,11 +129,11 @@ router.get('/figma/callback', async (req, res) => {
 
     if (updateError) {
       console.error('Failed to update profile:', updateError);
-      return res.redirect(`${config.frontendUrl}/settings?figma_error=db_update_failed`);
+      return res.redirect(`${config.frontendUrl}${returnUrl}?figma_error=db_update_failed`);
     }
 
-    // Redirect back to frontend settings page
-    res.redirect(`${config.frontendUrl}/settings?figma_connected=success`);
+    // Redirect back to where user initiated OAuth (home page or settings)
+    res.redirect(`${config.frontendUrl}${returnUrl}?figma_connected=success`);
   } catch (error) {
     console.error('OAuth callback error:', error);
     res.redirect(`${config.frontendUrl}/settings?figma_error=server_error`);

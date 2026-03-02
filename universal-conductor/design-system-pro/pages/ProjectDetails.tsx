@@ -1,8 +1,8 @@
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { useParams, Link, useLocation, useNavigate } from 'react-router-dom';
+import { useParams, Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import {
-  ArrowLeft, MoreHorizontal, Eye, Code2, Monitor, Smartphone, Tablet,
+  ArrowLeft, Eye, Code2, Monitor, Smartphone, Tablet,
   Download, ExternalLink, FileCode, Folder, FolderOpen,
   Figma, Send, Sparkles, Copy, Layout, X,
   Terminal as TerminalIcon, Square, Clock, GitBranch, Loader2,
@@ -21,6 +21,9 @@ import FigmaImportModal from '../components/shared/FigmaImportModal';
 import Badge from '../components/ui/Badge';
 import Terminal from '../components/workspace/Terminal';
 import { useGenerateStream, SSEEvent, SandpackFileMap } from '../hooks/useGenerateStream';
+import { useUserBalance } from '../hooks/useUserBalance';
+import InsufficientCreditsMessage from '../components/chat/InsufficientCreditsMessage';
+import LowBalanceWarning from '../components/shared/LowBalanceWarning';
 import JSZip from 'jszip';
 import SandpackPreview, { SandpackEmptyState } from '../components/workspace/SandpackPreview';
 import VersionHistoryPanel from '../components/workspace/VersionHistoryPanel';
@@ -178,8 +181,10 @@ const ProjectDetails: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const location = useLocation();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { addToast } = useToast();
   const { start, abort, isGenerating } = useGenerateStream();
+  const { balance, tier, sufficient, isLoading: isBalanceLoading, refresh: refreshBalance } = useUserBalance();
 
   // ── UI layout ──
   const [splitWidth, setSplitWidth] = useState(40);
@@ -196,6 +201,7 @@ const ProjectDetails: React.FC = () => {
 
   // ── Project metadata ──
   const [projectName, setProjectName] = useState('Project Workspace');
+  const [projectStatus, setProjectStatus] = useState<'idle' | 'generating' | 'complete' | 'failed' | 'partial'>('idle');
 
   // ── Chat ──
   const [messages, setMessages] = useState<ChatMessageData[]>([]);
@@ -216,6 +222,8 @@ const ProjectDetails: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   // Copy button state
   const [codeCopied, setCodeCopied] = useState(false);
+  // Low balance warning dismissal
+  const [showLowBalanceWarning, setShowLowBalanceWarning] = useState(true);
 
   // ── Terminal logs ──
   const [terminalLogs, setTerminalLogs] = useState<LogEntry[]>([]);
@@ -237,6 +245,8 @@ const ProjectDetails: React.FC = () => {
   const currentGenerationIdRef = useRef<string | null>(null);
   // Store generation start time for duration calculation
   const generationStartTimeRef = useRef<number | null>(null);
+  // Chat input textarea ref for auto-grow
+  const chatInputRef = useRef<HTMLTextAreaElement>(null);
 
   // ── Derived ──
   const hasCode = fileTree.length > 0;
@@ -259,6 +269,51 @@ const ProjectDetails: React.FC = () => {
       });
     } catch { /* non-fatal */ }
   }, [id]);
+
+  // ── Add Credits / Checkout ────────────────────────────────────────────────────
+  const handleAddCredits = useCallback(async () => {
+    try {
+      const { supabase } = await import('../lib/supabase');
+      const { data: { session } } = await supabase.auth.getSession();
+
+      if (!session) {
+        navigate('/login');
+        return;
+      }
+
+      // Route to correct checkout based on subscription tier
+      // Builder tier: One-time credit top-up ($5)
+      // Free tier: Subscription upgrade ($12/month)
+      const endpoint = tier === 'builder'
+        ? '/api/payment/checkout/credits'
+        : '/api/payment/checkout';
+
+      // Return to current project page after checkout cancel
+      const returnUrl = window.location.pathname; // e.g., /project/abc123
+
+      const response = await fetch(`${API_URL}${endpoint}`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${session.access_token}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          amount: 5, // $5 credit pack
+          returnUrl // Pass current page URL for cancel_url
+        })
+      });
+
+      const data = await response.json();
+      if (data.url) {
+        window.location.href = data.url;
+      } else {
+        addToast('error', 'Checkout Failed', 'Unable to create checkout session. Please try again.');
+      }
+    } catch (err) {
+      console.error('Checkout error:', err);
+      addToast('error', 'Checkout Error', 'Failed to start checkout process. Please try again.');
+    }
+  }, [navigate, addToast, tier]);
 
   // ── Tab/file management ──────────────────────────────────────────────────────
 
@@ -301,6 +356,14 @@ const ProjectDetails: React.FC = () => {
     setFileTree([...fileTreeRef.current]);
   }, []);
 
+  // ── Auto-grow chat input textarea ──────────────────────────────────────────
+  useEffect(() => {
+    if (chatInputRef.current) {
+      chatInputRef.current.style.height = 'auto';
+      chatInputRef.current.style.height = `${Math.min(chatInputRef.current.scrollHeight, 160)}px`;
+    }
+  }, [inputValue]);
+
   // ── Load project + optional initial prompt ──────────────────────────────────
   useEffect(() => {
     const load = async () => {
@@ -334,6 +397,7 @@ const ProjectDetails: React.FC = () => {
           if (res.ok) {
             const { project, latestGeneration } = await res.json();
             setProjectName(project.name ?? 'Project Workspace');
+            setProjectStatus(project.status ?? 'idle');
 
             // Check if project is already synced to GitHub
             if (project.github_repo) {
@@ -502,6 +566,29 @@ const ProjectDetails: React.FC = () => {
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
+
+  // ── Handle payment cancelled (when returning from checkout) ──
+  useEffect(() => {
+    const paymentStatus = searchParams.get('payment');
+    const processedPaymentKey = `payment_cancelled_${id}`;
+    const alreadyProcessed = sessionStorage.getItem(processedPaymentKey) === 'true';
+
+    if (paymentStatus === 'cancelled') {
+      if (!alreadyProcessed) {
+        sessionStorage.setItem(processedPaymentKey, 'true');
+        addToast('info', 'Payment Cancelled', 'Your upgrade was cancelled. No charges were made.');
+
+        // Clear URL params and cleanup sessionStorage after a delay to prevent duplicate toasts
+        setSearchParams({});
+        setTimeout(() => {
+          sessionStorage.removeItem(processedPaymentKey);
+        }, 1000);
+      } else {
+        // Already processed, just clear the params silently
+        setSearchParams({});
+      }
+    }
+  }, [searchParams, setSearchParams, addToast, id]);
 
   // ── Resize handle ──
   const handleMouseDown = (e: React.MouseEvent) => {
@@ -754,7 +841,7 @@ const ProjectDetails: React.FC = () => {
 
         // ── Complete ──────────────────────────────────────────────────────────
         case 'complete': {
-          const { filesCreated = [], duration = 0, pipeline = 'quick', sandpackFiles: sp, chatResponse, repoUrl } = event.data ?? {};
+          const { filesCreated = [], duration = 0, pipeline = 'quick', sandpackFiles: sp, chatResponse, repoUrl, journey } = event.data ?? {};
 
           // ── Chat response (conversational mode) — no generation card needed ──
           if (pipeline === 'chat' && chatResponse) {
@@ -894,7 +981,8 @@ const ProjectDetails: React.FC = () => {
                     duration_ms: duration,
                     plan_data: planData,
                     file_actions: finalActions,
-                    build_steps: completedSteps
+                    build_steps: completedSteps,
+                    journey: journey ?? null
                   })
                 }).then(() => {
                   // Clear generation tracking refs after successful save
@@ -919,6 +1007,8 @@ const ProjectDetails: React.FC = () => {
                   method: 'PATCH',
                   headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
                   body: JSON.stringify({ status: 'complete' })
+                }).then(() => {
+                  setProjectStatus('complete');
                 }).catch(err => {
                   console.error('Failed to update project status:', err);
                 });
@@ -933,36 +1023,66 @@ const ProjectDetails: React.FC = () => {
 
         // ── Error ─────────────────────────────────────────────────────────────
         case 'error': {
-          const errMsg = `❌ Generation failed: ${event.message ?? 'Unknown error'}`;
-          setMessages(prev =>
-            prev.map(m => {
-              if (m.id !== genMsgId) return m;
-              // If it's still the loading text bubble, convert it to an error message directly
-              if (m.type === 'text' && m.isLoading) {
-                return { ...m, content: errMsg, isStreaming: false, isLoading: false };
+          // Handle insufficient credits specially with upgrade CTA
+          if (event.errorType === 'insufficient_credits') {
+            setMessages(prev =>
+              prev.map(m => {
+                if (m.id !== genMsgId) return m;
+                // Remove the loading placeholder
+                return m;
+              }).filter(m => m.id !== genMsgId)
+            );
+
+            // Add InsufficientCreditsMessage component
+            setMessages(prev => [
+              ...prev,
+              {
+                id: `credit-${Date.now()}`,
+                role: 'assistant' as const,
+                type: 'credit_error' as const,
+                content: '', // Will render InsufficientCreditsMessage
+                balance: event.balance ?? 0,
+                required: event.required ?? 0.40,
+                timestamp: new Date()
               }
-              // Otherwise it's a GenerationMessage — mark as failed
-              return { ...m, isComplete: true, progress: 0 };
-            })
-          );
-          // Only append a separate error bubble if the placeholder was already a generation card
-          setMessages(prev => {
-            const placeholder = prev.find(m => m.id === genMsgId);
-            if (placeholder?.type === 'generation') {
-              return [
-                ...prev,
-                {
-                  id: `err-${Date.now()}`,
-                  role: 'assistant' as const,
-                  type: 'text' as const,
-                  content: errMsg,
-                  timestamp: new Date()
+            ]);
+
+            // Refresh balance so warning shows up if dismissed
+            refreshBalance();
+            setShowLowBalanceWarning(true);
+          } else {
+            // Generic error handling
+            const errMsg = `❌ Generation failed: ${event.message ?? 'Unknown error'}`;
+            setMessages(prev =>
+              prev.map(m => {
+                if (m.id !== genMsgId) return m;
+                // If it's still the loading text bubble, convert it to an error message directly
+                if (m.type === 'text' && m.isLoading) {
+                  return { ...m, content: errMsg, isStreaming: false, isLoading: false };
                 }
-              ];
-            }
-            return prev;
-          });
-          addToast('error', 'Generation Failed', event.message ?? 'Unknown error');
+                // Otherwise it's a GenerationMessage — mark as failed
+                return { ...m, isComplete: true, progress: 0 };
+              })
+            );
+            // Only append a separate error bubble if the placeholder was already a generation card
+            setMessages(prev => {
+              const placeholder = prev.find(m => m.id === genMsgId);
+              if (placeholder?.type === 'generation') {
+                return [
+                  ...prev,
+                  {
+                    id: `err-${Date.now()}`,
+                    role: 'assistant' as const,
+                    type: 'text' as const,
+                    content: errMsg,
+                    timestamp: new Date()
+                  }
+                ];
+              }
+              return prev;
+            });
+            addToast('error', 'Generation Failed', event.message ?? 'Unknown error');
+          }
           break;
         }
 
@@ -1074,7 +1194,7 @@ const ProjectDetails: React.FC = () => {
 
   // ── Core send logic (shared by manual send + auto-send) ───────────────────
 
-  const triggerSend = useCallback(async (prompt: string, frames: string[], overrideFigmaFileKey?: string) => {
+  const triggerSend = useCallback(async (prompt: string, frames: string[], overrideFigmaFileKey?: string, forcePipeline?: 'quick' | 'full', silent?: boolean) => {
     if (!prompt && frames.length === 0) return;
 
     const userContent = frames.length > 0 ? `${prompt}\n[Figma: ${frames.length} frame(s) attached]` : prompt;
@@ -1085,20 +1205,22 @@ const ProjectDetails: React.FC = () => {
     // Clear any preview errors (starting fresh generation)
     setPreviewError(null);
 
-    // 1. Append user bubble
-    setMessages(prev => [
-      ...prev,
-      {
-        id: `u-${Date.now()}`,
-        role: 'user',
-        type: 'text',
-        content: userContent,
-        timestamp: new Date()
-      }
-    ]);
+    // 1. Append user bubble (skip for silent/programmatic actions like Fix Error button)
+    if (!silent) {
+      setMessages(prev => [
+        ...prev,
+        {
+          id: `u-${Date.now()}`,
+          role: 'user',
+          type: 'text',
+          content: userContent,
+          timestamp: new Date()
+        }
+      ]);
 
-    // Save user message to DB
-    saveMessageToDB('user', userContent);
+      // Save user message to DB
+      saveMessageToDB('user', userContent);
+    }
 
     // 2. Loading text bubble — stays as dots until we know if it's chat or generation.
     //    This avoids flashing a GenerationMessage card for chat (conversational) replies.
@@ -1135,6 +1257,7 @@ const ProjectDetails: React.FC = () => {
           headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
           body: JSON.stringify({ status: 'generating' })
         });
+        setProjectStatus('generating');
       }
     } catch { /* non-fatal */ }
 
@@ -1144,7 +1267,8 @@ const ProjectDetails: React.FC = () => {
         prompt,
         sessionId: id,
         ...((overrideFigmaFileKey || attachedFigmaFileKey) ? { figmaFileKey: overrideFigmaFileKey ?? attachedFigmaFileKey } : {}),
-        ...(frames.length > 0 ? { figmaFrameIds: frames } : {})
+        ...(frames.length > 0 ? { figmaFrameIds: frames } : {}),
+        ...(forcePipeline ? { forcePipeline } : {})
       },
       (event) => handleSSEEvent(genMsgId, event)
     );
@@ -1211,6 +1335,12 @@ const ProjectDetails: React.FC = () => {
     const isUUID = /^[0-9a-f-]{36}$/.test(id ?? '');
     if (!isUUID) { addToast('error', 'Not saved', 'Save the project first.'); return; }
 
+    // Check subscription tier - GitHub sync is only available for Builder tier
+    if (tier === 'free') {
+      addToast('error', 'Builder Tier Required', 'GitHub integration is only available for Builder subscribers. Upgrade to sync your projects.');
+      return;
+    }
+
     setIsGithubPushing(true);
     try {
       const { supabase: sb } = await import('../lib/supabase');
@@ -1257,7 +1387,7 @@ const ProjectDetails: React.FC = () => {
     } finally {
       setIsGithubPushing(false);
     }
-  }, [id, addToast, isGithubPushing]);
+  }, [id, addToast, isGithubPushing, tier]);
 
   // ── Manual send message ─────────────────────────────────────────────────────
 
@@ -1265,6 +1395,31 @@ const ProjectDetails: React.FC = () => {
     const prompt = inputValue.trim();
     const frames = [...attachedFigmaFrames];
     if (!prompt && frames.length === 0) return;
+
+    // Check balance before sending (Pro users always have sufficient balance)
+    if (!sufficient && tier !== 'pro') {
+      // Show insufficient credits message in chat (not a toast)
+      setMessages(prev => [
+        ...prev,
+        {
+          id: `credit-${Date.now()}`,
+          role: 'assistant' as const,
+          type: 'credit_error' as const,
+          content: '',
+          balance: balance,
+          required: 0.40,
+          timestamp: new Date()
+        }
+      ]);
+
+      // DON'T clear input - preserve user's typed message (better UX)
+      // User can see the error and then add credits without retyping
+
+      // Hide banner when chat message appears (Option A - no duplicate warnings)
+      setShowLowBalanceWarning(false);
+      return;
+    }
+
     setInputValue('');
     setAttachedFigmaFrames([]);
     setAttachedFigmaFileKey(null);
@@ -1294,9 +1449,10 @@ Please:
 
 Focus on fixing ONLY this specific error.`;
 
-    // Clear error state and trigger generation
+    // Clear error state and trigger generation with FORCED quick pipeline (bypass routing)
+    // Use silent mode so error message doesn't appear as user input in chat
     setPreviewError(null);
-    await triggerSend(errorPrompt, []);
+    await triggerSend(errorPrompt, [], undefined, 'quick', true);
   };
 
   // ── File tree renderer ─────────────────────────────────────────────────────
@@ -1422,22 +1578,31 @@ Focus on fixing ONLY this specific error.`;
       >
         {/* Header */}
         <div className="h-14 flex items-center justify-between px-4 border-b border-border bg-background shrink-0">
-          <div className="flex items-center gap-3">
-            <Link to="/dashboard" className="p-1.5 hover:bg-background-elevated rounded-lg text-foreground-tertiary">
+          <div className="flex items-center gap-3 min-w-0 flex-1">
+            <Link to="/dashboard" className="p-1.5 hover:bg-background-elevated rounded-lg text-foreground-tertiary shrink-0">
               <ArrowLeft className="w-4 h-4" />
             </Link>
-            <div className="flex flex-col">
-              <span className="text-sm font-bold truncate max-w-[160px]">{projectName}</span>
+            <div className="flex flex-col min-w-0 flex-1">
+              <span className="text-sm font-bold truncate">{projectName}</span>
               <div className="flex items-center gap-1.5">
-                <Badge variant={isGenerating ? 'pulse' : hasCode ? 'success' : 'info'} className="scale-75 origin-left">
-                  {isGenerating ? 'Generating…' : hasCode ? 'Ready' : 'Idle'}
+                <Badge
+                  variant={
+                    isGenerating || projectStatus === 'generating' ? 'pulse' :
+                    projectStatus === 'complete' ? 'success' :
+                    projectStatus === 'failed' ? 'error' :
+                    'info'
+                  }
+                  className="scale-75 origin-left"
+                >
+                  {isGenerating || projectStatus === 'generating' ? 'Generating' :
+                   projectStatus === 'complete' ? 'Ready' :
+                   projectStatus === 'failed' ? 'Failed' :
+                   projectStatus === 'partial' ? 'Partial' :
+                   'Idle'}
                 </Badge>
               </div>
             </div>
           </div>
-          <button className="p-2 hover:bg-background-elevated rounded-lg text-foreground-tertiary">
-            <MoreHorizontal className="w-4 h-4" />
-          </button>
         </div>
 
         {/* Messages */}
@@ -1461,6 +1626,17 @@ Focus on fixing ONLY this specific error.`;
                 if (msg.type === 'question')   return <QuestionMessage   key={msg.id} message={msg} onAnswer={() => {}} />;
                 if (msg.type === 'plan')       return <PlanMessage       key={msg.id} message={msg} onApprove={() => {}} />;
                 if (msg.type === 'generation') return <GenerationMessage key={msg.id} message={msg} />;
+                if (msg.type === 'credit_error') {
+                  return (
+                    <InsufficientCreditsMessage
+                      key={msg.id}
+                      balance={msg.balance ?? 0}
+                      required={msg.required ?? 0.40}
+                      tier={tier}
+                      onAddCredits={handleAddCredits}
+                    />
+                  );
+                }
                 return null;
               })}
               <div ref={messagesEndRef} />
@@ -1470,6 +1646,17 @@ Focus on fixing ONLY this specific error.`;
 
         {/* Input */}
         <div className="p-4 bg-background border-t border-border">
+          {/* Low Balance Warning */}
+          {!isBalanceLoading && !sufficient && showLowBalanceWarning && (
+            <LowBalanceWarning
+              balance={balance}
+              required={0.40}
+              tier={tier}
+              onAddCredits={handleAddCredits}
+              onDismiss={() => setShowLowBalanceWarning(false)}
+            />
+          )}
+
           <div className="relative bg-background-card border border-border rounded-xl focus-within:border-primary/50 transition-all p-2 shadow-sm">
             {attachedFigmaFrames.length > 0 && (
               <div className="px-2 pt-1 pb-2 flex flex-wrap gap-2 animate-in fade-in slide-in-from-top-1">
@@ -1490,9 +1677,9 @@ Focus on fixing ONLY this specific error.`;
               </div>
             )}
             <textarea
-              className="w-full bg-transparent border-none outline-none focus:outline-none focus:ring-0 text-sm p-2 resize-none max-h-40 min-h-[44px]"
+              ref={chatInputRef}
+              className="w-full bg-transparent border-none outline-none focus:outline-none focus:ring-0 text-sm p-2 resize-none max-h-40 min-h-[44px] overflow-y-auto"
               placeholder={isGenerating ? 'Generating…' : 'What would you like to build?'}
-              rows={1}
               value={inputValue}
               disabled={isGenerating}
               onChange={e => setInputValue(e.target.value)}

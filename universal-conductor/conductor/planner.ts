@@ -167,7 +167,7 @@ export class Planner {
     const planPath = await this.saveMasterPlan(masterPlan);
 
     logger.success("Master Plan generated successfully.");
-    logger.info(`📄 Review at: ${planPath}`);
+    logger.info(` Review at: ${planPath}`);
 
     return masterPlan;
   }

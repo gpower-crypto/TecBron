@@ -30,6 +30,7 @@ import githubRoutes from "./auth/github-routes.js";
 import cronRoutes from "./auth/cron-routes.js";
 import paymentRoutes from "./payment/routes.js";
 import { logger } from "./utils/logger.js";
+import { generalLimiter, authLimiter, generateLimiter } from "./middleware/rate-limit.js";
 
 const PORT = process.env.PORT || 3001;
 
@@ -38,7 +39,7 @@ const app = express();
 // Middleware
 app.use(cors({
     origin: [
-        ...(typeof process.env.CORS_ORIGIN === 'string' ? [process.env.CORS_ORIGIN] : process.env.CORS_ORIGIN || ['http://localhost:3000', 'http://localhost:5173']),
+        ...(typeof process.env.CORS_ORIGIN === 'string' ? [process.env.CORS_ORIGIN] : process.env.CORS_ORIGIN || []),
         'https://checkout.stripe.com' // Allow Stripe checkout
     ],
     credentials: true
@@ -51,7 +52,11 @@ app.use('/api/payment/webhook', express.raw({ type: 'application/json' }));
 app.use(express.json({ limit: '50mb' }));
 app.use(cookieParser());
 
-// Health check
+// Apply general rate limiter to all API routes
+// 100 requests per 15 minutes per IP
+app.use('/api', generalLimiter);
+
+// Health check (no rate limit)
 app.get("/health", (req, res) => {
     res.json({ status: "ok", timestamp: new Date().toISOString() });
 });
@@ -103,8 +108,9 @@ app.get("/api", (req, res) => {
     });
 });
 
-// Authentication routes
-app.use("/api/auth", authRoutes);
+// Authentication routes (with stricter rate limiting)
+// 10 requests per 15 minutes per IP for auth endpoints
+app.use("/api/auth", authLimiter, authRoutes);
 
 // Figma OAuth routes
 app.use("/api/auth", figmaRoutes);
@@ -125,10 +131,12 @@ app.use("/api/cron", cronRoutes);
 // Payment routes (Stripe)
 app.use("/api/payment", paymentRoutes);
 
-// Standard generation endpoint
-app.post("/api/generate", createExpressEndpoint());
+// Standard generation endpoint (with generation rate limiting)
+// 100 generations per hour per user
+app.post("/api/generate", generateLimiter, createExpressEndpoint());
 
-// SSE streaming endpoints and session management
+// SSE streaming endpoints and session management (with generation rate limiting)
+app.use("/api/generate", generateLimiter);
 app.use("/api", createStreamRouter());
 
 // Error handler
@@ -141,11 +149,9 @@ app.use((err: any, req: express.Request, res: express.Response, next: express.Ne
 
 // Start server
 app.listen(PORT, () => {
-    logger.success(`🚀 Universal Conductor API running on port ${PORT}`);
-    logger.info(`   Health: http://localhost:${PORT}/health`);
-    logger.info(`   API Info: http://localhost:${PORT}/api`);
-    logger.info(`   Generate: POST http://localhost:${PORT}/api/generate`);
-    logger.info(`   Stream: GET http://localhost:${PORT}/api/generate/stream?prompt=...`);
+    logger.success(`Universal Conductor API running on port ${PORT}`);
+    logger.info(`   Environment: ${process.env.NODE_ENV || 'development'}`);
+    logger.info(`   Endpoints: /health, /api, /api/generate, /api/generate/stream`);
 });
 
 export { app };

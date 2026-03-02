@@ -216,11 +216,11 @@ export class FlowMapper {
             // Keep only frame IDs that exist in our input
             const validFrameIdsForFlow = flow.frameIds.filter(id => validFrameIds.has(id));
             if (validFrameIdsForFlow.length === 0) {
-                logger.warn(`⚠️  Flow "${flow.name}" references no valid frames - skipping`);
+                logger.warn(`Flow "${flow.name}" references no valid frames - skipping`);
                 return false;
             }
             if (validFrameIdsForFlow.length !== flow.frameIds.length) {
-                logger.warn(`⚠️  Flow "${flow.name}" had ${flow.frameIds.length - validFrameIdsForFlow.length} invalid frame IDs - filtered`);
+                logger.warn(`Flow "${flow.name}" had ${flow.frameIds.length - validFrameIdsForFlow.length} invalid frame IDs - filtered`);
                 flow.frameIds = validFrameIdsForFlow;
                 flow.frames = flow.frames.filter((_, i) => validFrameIds.has(flow.frameIds[i]));
             }
@@ -231,7 +231,7 @@ export class FlowMapper {
         const validClassifications = llmClassifications.filter(c => {
             const isValid = validFrameIds.has(c.frameId);
             if (!isValid) {
-                logger.warn(`⚠️  LLM classified frame "${c.frameName}" (${c.frameId}) which wasn't in input - ignoring`);
+                logger.warn(`LLM classified frame "${c.frameName}" (${c.frameId}) which wasn't in input - ignoring`);
             }
             return isValid;
         });

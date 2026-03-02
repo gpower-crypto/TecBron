@@ -5,7 +5,7 @@
  * - Credits = Dollars (1:1)
  * - Subscription = Prepaid monthly wallet
  * - Internal metering with 1.7x markup
- * - Guardrails: $0.40 minimum, $5.00 maximum per generation
+ * - Guardrails: $0.40 minimum (waived for error fixes), $5.00 maximum per generation
  */
 
 import { supabase } from '../auth/supabase.js';
@@ -38,6 +38,7 @@ export interface DeductionMetadata {
     framesProcessed?: number;
     projectId?: string;
     costBreakdown: CostBreakdown;
+    prompt?: string; // For detecting error fix attempts
 }
 
 export interface DeductionResult {
@@ -83,11 +84,22 @@ export async function deductUsageCost(
     // Apply markup
     let chargedAmount = (apiCost + overhead) * BILLING_CONFIG.MARKUP;
 
+    // Detect error fix attempts (no minimum floor for fixes)
+    const isErrorFix = metadata.prompt?.includes('Fix this runtime error')
+                    || metadata.prompt?.includes('runtime error in the preview')
+                    || metadata.prompt?.includes('**Error Message:**');
+
     // Apply guardrails
-    chargedAmount = Math.max(
-        BILLING_CONFIG.MINIMUM_CHARGE,
-        Math.min(chargedAmount, BILLING_CONFIG.MAXIMUM_CHARGE)
-    );
+    if (isErrorFix) {
+        // Error fixes: markup only, no minimum floor (still respect maximum)
+        chargedAmount = Math.min(chargedAmount, BILLING_CONFIG.MAXIMUM_CHARGE);
+    } else {
+        // Regular generations: apply minimum floor
+        chargedAmount = Math.max(
+            BILLING_CONFIG.MINIMUM_CHARGE,
+            Math.min(chargedAmount, BILLING_CONFIG.MAXIMUM_CHARGE)
+        );
+    }
 
     // Round to 4 decimal places (cent precision)
     chargedAmount = Math.round(chargedAmount * 10000) / 10000;
@@ -134,9 +146,14 @@ async function logUsage(
     chargedAmount: number,
     metadata: DeductionMetadata
 ): Promise<void> {
+    // Detect error fix for logging
+    const isErrorFix = metadata.prompt?.includes('Fix this runtime error')
+                    || metadata.prompt?.includes('runtime error in the preview')
+                    || metadata.prompt?.includes('**Error Message:**');
+
     const { error } = await supabase.from('usage').insert({
         user_id: userId,
-        action: metadata.generationType,
+        action: 'generation',  // ✅ FIX: Must be 'generation' (constraint allows only this value)
         generation_type: metadata.generationType,
         frames_processed: metadata.framesProcessed || 1,
         api_cost_usd: apiCost,
@@ -145,7 +162,9 @@ async function logUsage(
         cost_breakdown: metadata.costBreakdown,
         metadata: {
             project_id: metadata.projectId,
-            figma_overhead: metadata.generationType === 'figma' ? BILLING_CONFIG.FIGMA_OVERHEAD : 0
+            figma_overhead: metadata.generationType === 'figma' ? BILLING_CONFIG.FIGMA_OVERHEAD : 0,
+            is_error_fix: isErrorFix,
+            minimum_charge_waived: isErrorFix && chargedAmount < BILLING_CONFIG.MINIMUM_CHARGE
         }
     });
 

@@ -97,7 +97,7 @@ export function createTools(
     const runCommand = tool(
         async ({ command }) => {
             try {
-                logger.info(`⚙️  Running: ${command}`);
+                logger.info(`  Running: ${command}`);
                 const output = execSync(command, {
                     cwd: absoluteOutputDir,
                     encoding: "utf-8",
@@ -121,7 +121,7 @@ export function createTools(
         async ({ componentName }) => {
             try {
                 const cmd = `npx shadcn-ui@latest add ${componentName} -y`;
-                logger.info(`📦 Installing ${componentName} component...`);
+                logger.info(` Installing ${componentName} component...`);
                 execSync(cmd, {
                     cwd: absoluteOutputDir,
                     encoding: "utf-8",

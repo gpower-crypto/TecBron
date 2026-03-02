@@ -621,7 +621,7 @@ async function deployToVercel(projectId: string, files: SandpackFiles) {
 
   // Create deployment
   const deployment = await vercel.deployments.create({
-    name: `codeforge-${projectId}`,
+    name: `tecbron-${projectId}`,
     files: Object.entries(files).map(([path, file]) => ({
       file: path,
       data: file.code
@@ -631,7 +631,7 @@ async function deployToVercel(projectId: string, files: SandpackFiles) {
     }
   });
 
-  return deployment.url; // e.g., codeforge-abc123.vercel.app
+  return deployment.url; // e.g., tecbron-abc123.vercel.app
 }
 ```
 
@@ -671,7 +671,7 @@ The orchestrator already has resume capability via `.build-registry-{fileKey}.js
 ```typescript
 // conductor/orchestrator.ts (existing)
 if (this.registry.completedFlows.includes(flowId)) {
-    logger.info(`✨ Flow '${flow.name}' already complete.`);
+    logger.info(`Flow '${flow.name}' already complete.`);
     continue; // Skip already completed flows
 }
 

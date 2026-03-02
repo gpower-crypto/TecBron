@@ -3,7 +3,7 @@
  *
  * Renders generated TypeScript/JSX code as a live preview by:
  *  1. Preprocessing files (strip Vite configs, rewrite @/ imports, inject stubs)
- *  2. Transpiling every file (TypeScript + JSX → CommonJS) via sucrase in the parent app
+ *  2. Transpiling every file (TypeScript + JSX → CommonJS) via Babel standalone in the browser
  *  3. Embedding all transpiled modules in an <iframe srcdoc> document
  *  4. Loading external packages (react, react-dom, etc.) from esm.sh inside the iframe
  *  5. Running a custom CommonJS require() runtime to bootstrap the app
@@ -12,10 +12,15 @@
  * Why not Sandpack: Sandpack's CRA bundler is fundamentally incompatible with
  * Vite-style generated projects (template mismatch, Tailwind build tools crash browser,
  * and persistent TIME_OUT errors).
+ *
+ * Why Babel not Sucrase/esbuild:
+ * - Sucrase: doesn't properly support React 19's automatic JSX runtime (emits helper calls)
+ * - esbuild: Node.js-only, cannot run in browser
+ * - Babel standalone: runs in browser, full React 19 support
  */
 
 import React, { useMemo, useState, useCallback } from 'react';
-import { transform } from 'sucrase';
+import * as Babel from '@babel/standalone';
 import { MonitorPlay, RefreshCw } from 'lucide-react';
 import { cn } from '../../lib/utils';
 
@@ -446,6 +451,7 @@ export default ${name};`,
 const ESM_PKGS: Record<string, string> = {
   'react':                    'https://esm.sh/react@19',
   'react/jsx-runtime':        'https://esm.sh/react@19/jsx-runtime',
+  'react/jsx-dev-runtime':    'https://esm.sh/react@19/jsx-dev-runtime',
   'react-dom':                'https://esm.sh/react-dom@19',
   'react-dom/client':         'https://esm.sh/react-dom@19/client',
   'react-router-dom':         'https://esm.sh/react-router-dom@7',
@@ -457,6 +463,25 @@ const ESM_PKGS: Record<string, string> = {
   'react-hook-form':          'https://esm.sh/react-hook-form',
   '@hookform/resolvers':      'https://esm.sh/@hookform/resolvers@3',
   '@hookform/resolvers/zod':  'https://esm.sh/@hookform/resolvers@3/zod',
+  // Radix UI primitives (for shadcn/ui components)
+  '@radix-ui/react-accordion':     'https://esm.sh/@radix-ui/react-accordion',
+  '@radix-ui/react-alert-dialog':  'https://esm.sh/@radix-ui/react-alert-dialog',
+  '@radix-ui/react-avatar':        'https://esm.sh/@radix-ui/react-avatar',
+  '@radix-ui/react-checkbox':      'https://esm.sh/@radix-ui/react-checkbox',
+  '@radix-ui/react-dialog':        'https://esm.sh/@radix-ui/react-dialog',
+  '@radix-ui/react-dropdown-menu': 'https://esm.sh/@radix-ui/react-dropdown-menu',
+  '@radix-ui/react-label':         'https://esm.sh/@radix-ui/react-label',
+  '@radix-ui/react-popover':       'https://esm.sh/@radix-ui/react-popover',
+  '@radix-ui/react-progress':      'https://esm.sh/@radix-ui/react-progress',
+  '@radix-ui/react-scroll-area':   'https://esm.sh/@radix-ui/react-scroll-area',
+  '@radix-ui/react-select':        'https://esm.sh/@radix-ui/react-select',
+  '@radix-ui/react-separator':     'https://esm.sh/@radix-ui/react-separator',
+  '@radix-ui/react-slider':        'https://esm.sh/@radix-ui/react-slider',
+  '@radix-ui/react-slot':          'https://esm.sh/@radix-ui/react-slot',
+  '@radix-ui/react-switch':        'https://esm.sh/@radix-ui/react-switch',
+  '@radix-ui/react-tabs':          'https://esm.sh/@radix-ui/react-tabs',
+  '@radix-ui/react-toast':         'https://esm.sh/@radix-ui/react-toast',
+  '@radix-ui/react-tooltip':       'https://esm.sh/@radix-ui/react-tooltip',
 };
 
 // ─── Transpiler ───────────────────────────────────────────────────────────────
@@ -467,11 +492,24 @@ function safeTranspile(code: string, filePath: string): string {
     return '"use strict"; Object.defineProperty(exports,"__esModule",{value:true});';
   }
   try {
-    return transform(code, {
-      transforms: ['typescript', 'jsx', 'imports'],
-      jsxRuntime: 'classic',
-      filePath,
-    }).code;
+    // ✅ FIX: Use Babel standalone for React 19 automatic JSX runtime support
+    // Babel runs in the browser (unlike esbuild which is Node.js-only)
+    const result = Babel.transform(code, {
+      filename: filePath,
+      presets: [
+        ['typescript', { allExtensions: true, isTSX: true }],
+        ['react', {
+          runtime: 'automatic',      // ✅ React 19 automatic JSX runtime
+          development: true,          // ✅ Use dev runtime (jsxDEV)
+          importSource: 'react'       // ✅ Import from react/jsx-dev-runtime
+        }]
+      ],
+      // Output CommonJS for our custom __req runtime
+      plugins: [
+        ['transform-modules-commonjs', { strict: false }]
+      ]
+    });
+    return result?.code || '';
   } catch (e: any) {
     const msg = String(e?.message ?? e).slice(0, 200);
     console.warn(`[Preview] transpile error in ${filePath}:`, msg);
@@ -574,14 +612,40 @@ ${SAFE_INDEX_CSS}
   }
 
   // ── 4. CommonJS require() implementation ─────────────────────────────────
-  function __req(id, fromDir) {
-    // External package
+
+  // Normalize external ESM modules for CommonJS consumption
+  function normalizeExternal(mod) {
+    if (!mod) return { __esModule: true, default: null };
+    if (mod.__esModule) return mod;
+    // Wrap non-ESM module (shouldn't happen with esm.sh, but defensive)
+    return { __esModule: true, default: mod, ...mod };
+  }
+
+  // Match external package by exact or prefix match (for deep imports)
+  function matchExternal(id) {
+    // Exact match
     if (__ext[id]) return __ext[id];
 
+    // Prefix match for deep imports (e.g. @radix-ui/react-tabs/dist/index.mjs)
+    const pkg = Object.keys(__ext).find(pkgName =>
+      id === pkgName || id.startsWith(pkgName + "/")
+    );
+    if (pkg) return __ext[pkg];
+
+    return null;
+  }
+
+  function __req(id, fromDir) {
+    // Try to match external package (before resolution)
+    let ext = matchExternal(id);
+    if (ext) return normalizeExternal(ext);
+
+    // Resolve path
     const resolved = __resolve(id, fromDir);
 
-    // External after path resolution (shouldn't happen, but guard)
-    if (__ext[resolved]) return __ext[resolved];
+    // Try to match external package (after resolution - handles unusual paths)
+    ext = matchExternal(resolved);
+    if (ext) return normalizeExternal(ext);
 
     // Return from cache (handles circular dependencies)
     if (__cache.has(resolved)) return __cache.get(resolved);

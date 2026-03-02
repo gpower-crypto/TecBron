@@ -18,6 +18,8 @@ import { FlowMapper } from "./flow-mapper.js";
 // import { PlanWriter } from "./plan-writer.js"; // Commented out - plan approval flow removed
 import { logger } from "./utils/logger.js";
 import { ChatGoogleGenerativeAI } from "@langchain/google-genai";
+import { HumanMessage, AIMessage } from "@langchain/core/messages";
+import { AgentSessionService } from "./auth/agent-session-service.js";
 import fs from "fs";
 import path from "path";
 
@@ -62,14 +64,17 @@ export interface UnifiedResult {
         error?: string;
         sandpackFiles?: SandpackFiles;
         chatResponse?: string; // Text reply for conversational messages
+        journey?: any; // Structured agent execution timeline from JourneyTracker
     };
 }
 
 export class UnifiedPipeline {
     private router: PipelineRouter;
+    private sessionService: AgentSessionService;
 
     constructor() {
         this.router = new PipelineRouter();
+        this.sessionService = new AgentSessionService();
     }
 
     /**
@@ -78,7 +83,7 @@ export class UnifiedPipeline {
     async execute(request: UnifiedRequest): Promise<UnifiedResult> {
         const startTime = Date.now();
 
-        logger.action("🚀 Universal Conductor: Unified Pipeline");
+        logger.action("Universal Conductor: Unified Pipeline");
 
         try {
             // Check if already aborted before starting
@@ -113,12 +118,12 @@ export class UnifiedPipeline {
             // For existing workspaces without Figma: downgrade FULL→QUICK (can't do full pipeline without Figma)
             // But allow CHAT mode to pass through for conversational follow-ups
             if (existingWorkspace && !hasFigmaInput && routeDecision.pipeline === "full") {
-                logger.info("📁 Existing workspace + no Figma → downgrading FULL to QUICK pipeline");
+                logger.info(" Existing workspace + no Figma → downgrading FULL to QUICK pipeline");
                 routeDecision.pipeline = "quick";
                 routeDecision.reason = "Follow-up edit on existing workspace (no Figma)";
             }
 
-            logger.info(`\n📍 Route Decision: ${routeDecision.pipeline.toUpperCase()} Pipeline`);
+            logger.info(`\n Route Decision: ${routeDecision.pipeline.toUpperCase()} Pipeline`);
             logger.info(`   Reason: ${routeDecision.reason}`);
             logger.info(`   Confidence: ${(routeDecision.confidence * 100).toFixed(0)}%\n`);
 
@@ -135,7 +140,7 @@ export class UnifiedPipeline {
 
             // Full pipeline requires a Figma file key — downgrade to quick if missing
             if (routeDecision.pipeline === "full" && !request.figmaFileKey) {
-                logger.info("⚠️  FULL pipeline selected but no Figma file key provided → falling back to QUICK");
+                logger.info("  FULL pipeline selected but no Figma file key provided → falling back to QUICK");
                 routeDecision.pipeline = "quick";
             }
 
@@ -150,14 +155,14 @@ export class UnifiedPipeline {
             const duration = Date.now() - startTime;
             result.duration = duration;
 
-            logger.success(`\n🎉 Pipeline Complete in ${(duration / 1000).toFixed(1)}s`);
-            logger.info(`📂 Output: ${result.outputDir}`);
+            logger.success(`\n Pipeline Complete in ${(duration / 1000).toFixed(1)}s`);
+            logger.info(` Output: ${result.outputDir}`);
 
             return result;
 
         } catch (error: any) {
             const duration = Date.now() - startTime;
-            logger.error("❌ Pipeline Failed", error);
+            logger.error("Pipeline Failed", error);
 
             return {
                 success: false,
@@ -173,16 +178,17 @@ export class UnifiedPipeline {
 
     /**
      * Execute Chat Pipeline — conversational response, no code generation
+     * Now includes conversation history for context continuity
      */
     private async executeChatPipeline(
         request: UnifiedRequest,
         routeDecision: any
     ): Promise<UnifiedResult> {
-        logger.action("💬 Executing Chat Pipeline");
+        logger.action("Executing Chat Pipeline");
 
         const apiKey = process.env.GOOGLE_API_KEY || process.env.GEMINI_API_KEY;
         const model = new ChatGoogleGenerativeAI({
-            model: "gemini-2.5-flash",
+            model: "gemini-2.5-flash-lite",  // Ultra-cheap model for routing/greetings ($0.10/1M input vs $0.30/1M)
             temperature: 0.7,
             apiKey: apiKey!
         });
@@ -199,21 +205,72 @@ You are a knowledgeable frontend engineer. You can:
 
 When someone asks you to actually BUILD something (generate code), acknowledge it briefly and let them know you're starting — but keep it short since the generation is already being triggered.
 
+**IMPORTANT - Continuation Requests:**
+If the user says something like "continue", "complete the request", "finish it", "keep going", or refers to a previous task, check the conversation history. If there's a previous generation request that wasn't completed or stopped:
+- Acknowledge what they asked for previously
+- Let them know they should try submitting a more specific generation request like "continue building the [feature name] from before" or re-describe what they want
+- Explain that continuation works best with specific requests rather than generic "continue" commands
+
 If someone asks you something completely outside tech/design (e.g. unrelated topics), politely note that you're focused on frontend development and UI building, then offer to help with something in that space.
 
 Keep responses concise and natural. No bullet-point dumps unless asked. Be warm, direct, and helpful.`;
 
         try {
-            const response = await model.invoke([
-                { role: "system", content: systemPrompt },
-                { role: "user", content: request.prompt || "Hello" }
-            ]);
+            // Load conversation history if sessionId provided
+            const sessionId = request.sessionId || 'chat-default';
+            let conversationHistory: any[] = [];
+
+            if (request.sessionId) {
+                const savedMessages = await this.sessionService.loadSession(sessionId);
+                if (savedMessages && savedMessages.length > 0) {
+                    // Keep at least the last 8 messages (4 user + 4 AI = 4 conversation pairs)
+                    // This ensures enough context for continuation requests
+                    // Matches the QUICK pipeline's history depth for consistency
+                    const MIN_CONTEXT_MESSAGES = 8;
+                    const startIdx = Math.max(0, savedMessages.length - MIN_CONTEXT_MESSAGES);
+                    conversationHistory = savedMessages.slice(startIdx).map((msg: any) => ({
+                        role: msg.type === 'human' ? 'user' : 'assistant',
+                        content: msg.content
+                    }));
+                    logger.info(` Chat: Loaded ${conversationHistory.length} messages from session ${sessionId}`);
+                }
+            }
+
+            // Build messages array: system prompt + history + current message
+            const messages = [
+                { role: "system" as const, content: systemPrompt },
+                ...conversationHistory,
+                { role: "user" as const, content: request.prompt || "Hello" }
+            ];
+
+            const response = await model.invoke(messages);
 
             const reply = typeof response.content === "string"
                 ? response.content
                 : (response.content as any[])[0]?.text ?? "I'm here to help you build frontend applications. What would you like to create?";
 
-            logger.success(`✅ Chat response generated`);
+            // Save conversation to history for future continuity
+            if (request.sessionId) {
+                const updatedHistory = [
+                    ...conversationHistory,
+                    { role: "user", content: request.prompt || "Hello" },
+                    { role: "assistant", content: reply }
+                ];
+
+                // Convert to BaseMessage format for storage
+                const baseMessages = updatedHistory.map(msg =>
+                    msg.role === 'user' ? new HumanMessage(msg.content) : new AIMessage(msg.content)
+                );
+
+                await this.sessionService.saveSession(
+                    request.sessionId,
+                    sessionId,
+                    baseMessages
+                );
+                logger.info(` Chat: Saved conversation to session ${sessionId}`);
+            }
+
+            logger.success(` Chat response generated`);
 
             return {
                 success: true,
@@ -247,7 +304,7 @@ Keep responses concise and natural. No bullet-point dumps unless asked. Be warm,
         request: UnifiedRequest,
         routeDecision: any
     ): Promise<UnifiedResult> {
-        logger.action("⚡ Executing Quick Generation Pipeline");
+        logger.action("Executing Quick Generation Pipeline");
 
         // projectId = sessionId (Supabase project UUID) → stable workspace folder name
         // Fallback to timestamp only if no sessionId (e.g. direct API calls without a project)
@@ -274,7 +331,8 @@ Keep responses concise and natural. No bullet-point dumps unless asked. Be warm,
                 routeDecision,
                 filesCreated: buildResult.filesCreated,
                 error: buildResult.error,
-                sandpackFiles: buildResult.sandpackFiles
+                sandpackFiles: buildResult.sandpackFiles,
+                journey: buildResult.journey
             }
         };
     }
@@ -286,7 +344,7 @@ Keep responses concise and natural. No bullet-point dumps unless asked. Be warm,
         request: UnifiedRequest,
         routeDecision: any
     ): Promise<UnifiedResult> {
-        logger.action("🏗️ Executing Full Pipeline (Architect → Planner → Orchestrator)");
+        logger.action(" Executing Full Pipeline (Architect → Planner → Orchestrator)");
 
         if (!request.figmaFileKey) {
             throw new Error("Full pipeline requires Figma file key");
@@ -296,7 +354,7 @@ Keep responses concise and natural. No bullet-point dumps unless asked. Be warm,
 
         try {
             // Phase 1: Flow Mapping
-            logger.info("\n📊 Phase 1: Flow Mapping (Architect)");
+            logger.info("\n Phase 1: Flow Mapping (Architect)");
 
             // Load or create user requirements
             const userRequirements = request.userRequirements || this.getDefaultRequirements(request.prompt);
@@ -328,7 +386,7 @@ Keep responses concise and natural. No bullet-point dumps unless asked. Be warm,
             // }
 
             // // Phase 1.5: Plan Writing (COMMENTED OUT — build starts immediately)
-            // logger.info("\n📝 Phase 1.5: Writing User Plan");
+            // logger.info("\n Phase 1.5: Writing User Plan");
             // const writer = new PlanWriter();
             // await writer.generate(
             //     fileKey,
@@ -338,7 +396,7 @@ Keep responses concise and natural. No bullet-point dumps unless asked. Be warm,
             // );
 
             // Phase 2: Orchestration (Build Execution)
-            logger.info("\n🔨 Phase 2: Build Orchestration");
+            logger.info("\n Phase 2: Build Orchestration");
 
             const orchestrator = new Orchestrator(fileKey, request.sessionId, request.figmaToken, request.onFileGenerated, request.signal, request.logger, request.costTracker);
             await orchestrator.execute();
@@ -354,6 +412,9 @@ Keep responses concise and natural. No bullet-point dumps unless asked. Be warm,
                 .filter(k => k.startsWith('/src/') && (k.endsWith('.tsx') || k.endsWith('.ts')))
                 .map(k => k.slice(1)); // strip leading '/' → "src/pages/Login.tsx"
 
+            // Get journey data for database storage
+            const journey = orchestrator.getJourney();
+
             return {
                 success: true,
                 pipeline: "full",
@@ -363,7 +424,8 @@ Keep responses concise and natural. No bullet-point dumps unless asked. Be warm,
                     routeDecision,
                     flows: internalPlan.flows.map((f: any) => f.name),
                     filesCreated,
-                    sandpackFiles
+                    sandpackFiles,
+                    journey
                 }
             };
 
@@ -383,7 +445,7 @@ Keep responses concise and natural. No bullet-point dumps unless asked. Be warm,
 
         if (request.prompt && request.figmaFileKey) {
             // Both provided - prefer Figma
-            logger.warn("⚠️ Both prompt and Figma file provided. Using Figma file.");
+            logger.warn("Both prompt and Figma file provided. Using Figma file.");
         }
     }
 

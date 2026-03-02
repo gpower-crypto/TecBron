@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { requireAuth } from '../auth/middleware.js';
-import { createCheckoutSession, createCustomerPortalSession, handleWebhook } from './stripe-service.js';
+import { createCheckoutSession, createCreditTopupSession, createCustomerPortalSession, handleWebhook } from './stripe-service.js';
 import { supabase } from '../auth/supabase.js';
 import Stripe from 'stripe';
 
@@ -36,13 +36,72 @@ router.get('/credit-status', requireAuth, async (req, res) => {
   }
 });
 
-// Create checkout session
+// 🐛 DEBUG: Get full billing audit (profile + usage history)
+router.get('/debug/billing-audit', requireAuth, async (req, res) => {
+  try {
+    // Get profile
+    const { data: profile, error: profileError } = await supabase
+      .from('profiles')
+      .select('id, email, subscription_tier, credit_balance, created_at, updated_at')
+      .eq('id', req.user!.id)
+      .single();
+
+    if (profileError) {
+      return res.status(500).json({ error: 'Profile fetch failed', details: profileError });
+    }
+
+    // Get all usage history
+    const { data: usageHistory, error: usageError } = await supabase
+      .from('usage')
+      .select('*')
+      .eq('user_id', req.user!.id)
+      .order('created_at', { ascending: false });
+
+    if (usageError) {
+      return res.status(500).json({ error: 'Usage fetch failed', details: usageError });
+    }
+
+    // Calculate total spent
+    const totalSpent = usageHistory?.reduce((sum, record) =>
+      sum + (parseFloat(record.charged_amount_usd as any) || 0), 0) || 0;
+
+    res.json({
+      profile,
+      usageHistory,
+      summary: {
+        totalGenerations: usageHistory?.length || 0,
+        totalSpent: totalSpent.toFixed(4),
+        currentBalance: profile?.credit_balance || 0,
+        expectedBalance: (2.50 - totalSpent).toFixed(2)
+      }
+    });
+  } catch (err: any) {
+    console.error('Billing audit error:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// Create checkout session (subscription)
 router.post('/checkout', requireAuth, async (req, res) => {
   try {
-    const url = await createCheckoutSession(req.user!.id);
+    const returnUrl = req.body.returnUrl; // Optional: where to return after cancel
+    const url = await createCheckoutSession(req.user!.id, returnUrl);
     res.json({ url });
   } catch (err: any) {
     console.error('Checkout error:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// Create one-time credit top-up checkout
+router.post('/checkout/credits', requireAuth, async (req, res) => {
+  try {
+    const amount = req.body.amount || 5; // Default $5
+    const returnUrl = req.body.returnUrl; // Optional: where to return after cancel
+    const url = await createCreditTopupSession(req.user!.id, amount, returnUrl);
+    res.json({ url });
+  } catch (err: any) {
+    console.error('Credit checkout error:', err);
     res.status(500).json({ error: err.message });
   }
 });

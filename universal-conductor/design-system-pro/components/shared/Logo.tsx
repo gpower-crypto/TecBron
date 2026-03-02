@@ -47,7 +47,7 @@ const Logo: React.FC<LogoProps> = ({ className, isCollapsed = false }) => {
       </div>
       {!isCollapsed && (
         <span className="tracking-tight leading-none overflow-hidden animate-in fade-in slide-in-from-left-2 duration-300">
-          Code<span className="text-primary">Forge</span>
+          Tec<span className="text-primary">bron</span>
         </span>
       )}
     </div>

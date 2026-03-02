@@ -18,6 +18,7 @@ import * as path from "path";
 import { EngineAgent } from "../engine/agent.js";
 import { logger } from "./utils/logger.js";
 import { execSync } from "child_process";
+import { JourneyTracker, Journey } from "./utils/journey-tracker.js";
 
 export interface QuickBuildRequest {
     prompt: string;
@@ -43,6 +44,7 @@ export interface QuickBuildResult {
     duration: number; // milliseconds
     error?: string;
     sandpackFiles?: SandpackFiles; // Files formatted for Sandpack preview
+    journey?: Journey; // Structured agent execution timeline
 }
 
 // Resolve workspace root: WORKSPACES_DIR env var (Railway: /projects, local: ./workspaces)
@@ -77,9 +79,12 @@ export class QuickBuilder {
         // Store callback for emitBaseFiles to use
         this.onFileGenerated = request.onFileGenerated;
 
-        logger.action("⚡ Quick Builder: Starting Rapid Generation");
-        console.log(`📂 Output: ${this.outputDir}`);
-        logger.info(`📝 Request: ${request.prompt}`);
+        // Create journey tracker for structured execution logging
+        const journeyTracker = new JourneyTracker();
+
+        logger.action("Quick Builder: Starting Rapid Generation");
+        console.log(` Output: ${this.outputDir}`);
+        logger.info(` Request: ${request.prompt}`);
 
         try {
             // Step 1: Ensure workspace exists (skipped automatically if already set up)
@@ -96,7 +101,7 @@ export class QuickBuilder {
             }
 
             // Step 2: Direct generation (no planning)
-            const filesCreated = await this.generateCode(request);
+            const filesCreated = await this.generateCode(request, journeyTracker);
 
             // Check for abort after generation
             if (request.signal?.aborted) {
@@ -111,19 +116,23 @@ export class QuickBuilder {
 
             const duration = Date.now() - startTime;
 
-            logger.success(`✅ Quick Build Complete in ${(duration / 1000).toFixed(1)}s`);
+            logger.success(`Quick Build Complete in ${(duration / 1000).toFixed(1)}s`);
+
+            // Get journey data for database storage
+            const journey = journeyTracker.getJourney();
 
             return {
                 success: true,
                 outputDir: this.outputDir,
                 filesCreated,
                 duration,
-                sandpackFiles
+                sandpackFiles,
+                journey
             };
 
         } catch (error: any) {
             const duration = Date.now() - startTime;
-            logger.error("❌ Quick Build Failed", error);
+            logger.error("Quick Build Failed", error);
 
             return {
                 success: false,
@@ -163,7 +172,7 @@ export class QuickBuilder {
         }
 
         // Case 3: Fresh workspace setup from base-project template
-        logger.info("📦 Setting up base project template...");
+        logger.info(" Setting up base project template...");
 
         const baseProjectPath = path.resolve(process.cwd(), "base-project");
         const sharedNodeModules = path.resolve(process.cwd(), ".shared-node-modules");
@@ -225,7 +234,7 @@ export class QuickBuilder {
             // Emit all base files to frontend immediately so file explorer and preview work from the start
             this.emitBaseFiles();
 
-            logger.success("✅ Base project ready");
+            logger.success("Base project ready");
 
         } catch (error) {
             logger.error("Base project setup failed", error);
@@ -244,7 +253,7 @@ export class QuickBuilder {
         if (!supabaseUrl || !supabaseKey) return false;
 
         try {
-            logger.info("☁️  Workspace missing — checking Supabase for previous generation...");
+            logger.info("  Workspace missing — checking Supabase for previous generation...");
 
             const { createClient } = await import("@supabase/supabase-js");
             const supabase = createClient(supabaseUrl, supabaseKey);
@@ -299,11 +308,11 @@ export class QuickBuilder {
                 });
             }
 
-            logger.success("✅ Workspace restored from Supabase");
+            logger.success("Workspace restored from Supabase");
             return true;
 
         } catch (err) {
-            logger.warn("⚠️  Supabase restore failed, falling back to fresh setup");
+            logger.warn("Supabase restore failed, falling back to fresh setup");
             return false;
         }
     }
@@ -334,9 +343,9 @@ export class QuickBuilder {
     /**
      * Generate code directly from prompt (no planning)
      */
-    private async generateCode(request: QuickBuildRequest): Promise<string[]> {
-        logger.info("🔨 Generating code...");
-        console.log(`📂 Workspace: ${this.outputDir}`);
+    private async generateCode(request: QuickBuildRequest, journeyTracker: JourneyTracker): Promise<string[]> {
+        logger.info("Generating code...");
+        console.log(`Workspace: ${this.outputDir}`);
 
         const existingContext = this.readExistingProjectContext();
         const enhancedPrompt = this.buildEnhancedPrompt(request.prompt, existingContext);
@@ -350,17 +359,19 @@ export class QuickBuilder {
         await this.agent.run(enhancedPrompt, {
             fileKey: "quick-build",
             sessionId: request.sessionId,
+            disableHistory: false,                      //  Enable conversation memory for iterative refinement
             onFileGenerated: trackingCallback,          // Track + stream files
             onProgress: request.onProgress,             // Retry / status messages stream to chat
             logger: request.logger,                     // Session logger for agent journey
             signal: request.signal,                     // AbortSignal for cancellation
-            costTracker: request.costTracker            // Cost tracker for usage-based billing
+            costTracker: request.costTracker,           // Cost tracker for usage-based billing
+            journeyTracker: journeyTracker              // Journey tracker for structured execution timeline
         });
 
         // Return only the files that were actually modified (not all workspace files)
         const filesCreated = Array.from(this.modifiedFiles);
 
-        logger.info(`📄 Modified ${filesCreated.length} file(s)`);
+        logger.info(`Modified ${filesCreated.length} file(s)`);
         filesCreated.forEach(f => logger.info(`   - ${f}`));
 
         return filesCreated;
@@ -519,12 +530,12 @@ Build exactly what was requested - no more, no less.
      * Optional: Run TypeScript validation
      */
     private async validateGenerated() {
-        logger.info("🔍 Running TypeScript validation...");
+        logger.info(" Running TypeScript validation...");
 
         try {
             const tsconfigPath = path.join(this.outputDir, "tsconfig.json");
             if (!fs.existsSync(tsconfigPath)) {
-                logger.warn("⚠️ No tsconfig.json found, skipping validation");
+                logger.warn("No tsconfig.json found, skipping validation");
                 return;
             }
 
@@ -534,11 +545,11 @@ Build exactly what was requested - no more, no less.
                 stdio: 'pipe'
             });
 
-            logger.success("✅ TypeScript validation passed");
+            logger.success("TypeScript validation passed");
 
         } catch (error: any) {
             // TypeScript errors are not fatal for quick builds
-            logger.warn("⚠️ TypeScript validation found issues (non-fatal):");
+            logger.warn("TypeScript validation found issues (non-fatal):");
             if (error.stdout) {
                 const errorLines = error.stdout.split('\n').slice(0, 10); // Show first 10 errors
                 errorLines.forEach((line: string) => logger.warn(`   ${line}`));
@@ -623,7 +634,7 @@ Build exactly what was requested - no more, no less.
     private emitBaseFiles() {
         if (!this.onFileGenerated) return; // No callback registered, skip
 
-        logger.info("📤 Emitting base files to frontend...");
+        logger.info(" Emitting base files to frontend...");
 
         const webExtensions = [".ts", ".tsx", ".js", ".jsx", ".css", ".json", ".svg", ".html"];
 
@@ -667,7 +678,7 @@ Build exactly what was requested - no more, no less.
             emitDirectory(srcDir, "/src");
         }
 
-        logger.info(`📤 Emitted base files (file explorer now populated)`);
+        logger.info(` Emitted base files (file explorer now populated)`);
     }
 
     /**

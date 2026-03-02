@@ -1,10 +1,11 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
-import { Search, Plus, FolderSearch, Trash2, Loader2 } from 'lucide-react';
+import { Search, Plus, FolderSearch, Trash2, Loader2, AlertTriangle } from 'lucide-react';
 import Card from '../components/ui/Card';
 import Button from '../components/ui/Button';
 import { CardSkeleton } from '../components/ui/Skeleton';
 import EmptyState from '../components/ui/EmptyState';
+import Modal from '../components/ui/Modal';
 import { useNavigate } from 'react-router-dom';
 import { cn } from '../lib/utils';
 import { supabase } from '../lib/supabase';
@@ -48,6 +49,8 @@ const Dashboard: React.FC = () => {
   const [projects, setProjects] = useState<Project[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [projectToDelete, setProjectToDelete] = useState<{ id: string; name: string } | null>(null);
   const navigate = useNavigate();
 
   const fetchProjects = useCallback(async () => {
@@ -69,22 +72,29 @@ const Dashboard: React.FC = () => {
 
   useEffect(() => { fetchProjects(); }, [fetchProjects]);
 
-  const handleDelete = async (e: React.MouseEvent, projectId: string) => {
+  const handleDeleteClick = (e: React.MouseEvent, project: Project) => {
     e.stopPropagation();
-    if (!window.confirm('Delete this project? This cannot be undone.')) return;
-    setDeletingId(projectId);
+    setProjectToDelete({ id: project.id, name: project.name });
+    setShowDeleteModal(true);
+  };
+
+  const confirmDelete = async () => {
+    if (!projectToDelete) return;
+    setDeletingId(projectToDelete.id);
+    setShowDeleteModal(false);
     try {
       const { data: { session } } = await supabase.auth.getSession();
       const token = session?.access_token;
-      await fetch(`${API_URL}/api/projects/${projectId}`, {
+      await fetch(`${API_URL}/api/projects/${projectToDelete.id}`, {
         method: 'DELETE',
         headers: token ? { Authorization: `Bearer ${token}` } : {}
       });
-      setProjects(prev => prev.filter(p => p.id !== projectId));
+      setProjects(prev => prev.filter(p => p.id !== projectToDelete.id));
     } catch (err) {
       console.error('Delete failed:', err);
     } finally {
       setDeletingId(null);
+      setProjectToDelete(null);
     }
   };
 
@@ -159,7 +169,7 @@ const Dashboard: React.FC = () => {
                       <FolderSearch className="w-4 h-4" />
                     </div>
                     <button
-                      onClick={e => handleDelete(e, project.id)}
+                      onClick={e => handleDeleteClick(e, project)}
                       disabled={isDeleting}
                       className={cn(
                         'p-1.5 rounded-lg transition-colors text-foreground-tertiary',
@@ -214,6 +224,52 @@ const Dashboard: React.FC = () => {
           onAction={searchQuery ? () => setSearchQuery('') : () => navigate('/home')}
         />
       )}
+
+      {/* Delete Confirmation Modal */}
+      <Modal
+        isOpen={showDeleteModal}
+        onClose={() => {
+          setShowDeleteModal(false);
+          setProjectToDelete(null);
+        }}
+        title="Delete Project"
+      >
+        <div className="space-y-4">
+          <div className="flex items-start gap-3">
+            <div className="w-10 h-10 rounded-full bg-red-500/10 flex items-center justify-center flex-shrink-0">
+              <AlertTriangle className="w-5 h-5 text-red-500" />
+            </div>
+            <div className="flex-1">
+              <p className="text-sm text-foreground-secondary mb-2">
+                Are you sure you want to delete <strong className="text-foreground-primary">"{projectToDelete?.name}"</strong>?
+              </p>
+              <p className="text-xs text-foreground-tertiary">
+                This action cannot be undone. All project data will be permanently removed.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex gap-3 justify-end pt-2">
+            <Button
+              variant="outline"
+              onClick={() => {
+                setShowDeleteModal(false);
+                setProjectToDelete(null);
+              }}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="primary"
+              className="bg-red-500 hover:bg-red-600 text-white"
+              onClick={confirmDelete}
+            >
+              <Trash2 className="w-4 h-4 mr-2" />
+              Delete Project
+            </Button>
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 };

@@ -22,7 +22,7 @@ const Signup: React.FC = () => {
   const navigate = useNavigate();
 
   useEffect(() => {
-    document.title = "Create Account — CodeForge";
+    document.title = "Create Account — tecbron";
     if (isAuthenticated) {
       navigate('/home');
     }
@@ -74,7 +74,7 @@ const Signup: React.FC = () => {
     setIsLoading(true);
     try {
       await signup(email, password, name);
-      addToast('success', 'Account Created', 'Welcome to CodeForge AI. Let\'s build something great.');
+      addToast('success', 'Account Created', 'Welcome to tecbron AI. Let\'s build something great.');
       navigate('/onboarding');
     } catch (error: any) {
       addToast('error', 'Signup Failed', error?.message || 'An error occurred during account creation.');

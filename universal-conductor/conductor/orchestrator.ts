@@ -27,6 +27,7 @@ import { FigmaCacheService } from "./auth/figma-cache-service.js";
 import { logger, Logger } from "./utils/logger.js";
 import { simplifyRawFigmaObject, allExtractors } from "../context-layer/figma-modules/extractors/index.js";
 import { modelManager } from "./model-manager.js";
+import { JourneyTracker, Journey } from "./utils/journey-tracker.js";
 
 const FIGMA_API_BASE = "https://api.figma.com/v1";
 const cacheService = new FigmaCacheService();
@@ -91,6 +92,7 @@ export class Orchestrator {
     private signal?: AbortSignal;
     private logger?: Logger;
     private costTracker?: any; // Cost tracker for usage-based billing
+    private journeyTracker: JourneyTracker;
 
     private registryLock: Promise<void> = Promise.resolve();
 
@@ -107,6 +109,7 @@ export class Orchestrator {
         this.projectId = sessionId;
         this.logger = logger;
         this.costTracker = costTracker;
+        this.journeyTracker = new JourneyTracker();
 
         // Load Internal Plan
         const planDir = path.resolve(process.cwd(), "output");
@@ -145,7 +148,7 @@ export class Orchestrator {
     // ─────────────────────────────────────────────────────────────────────────
     async execute() {
         logger.action("Phase 2: Build Orchestration (Optimized 2-Pass)");
-        logger.info(`📂 Output Directory: ${this.outputDir}`);
+        logger.info(`Output Directory: ${this.outputDir}`);
         logger.info(`Goals: ${this.plan.flows.length} flows, ${this.plan.buildOrder.length} phases`);
 
         // ── Pass 0: Foundation (programmatic, no LLM) ──────────────────────
@@ -171,11 +174,11 @@ export class Orchestrator {
             if (!flow) continue;
 
             if (this.registry.completedFlows.includes(flowId)) {
-                logger.info(`✨ Flow '${flow.name}' already complete.`);
+                logger.info(`Flow '${flow.name}' already complete.`);
                 continue;
             }
 
-            logger.info(`🚀 Starting Flow: ${flow.name} (Priority ${flow.buildPriority})`);
+            logger.info(`Starting Flow: ${flow.name} (Priority ${flow.buildPriority})`);
 
             for (let i = 0; i < flow.frames.length; i++) {
                 if (this.signal?.aborted) throw new DOMException("Generation aborted by user", "AbortError");
@@ -195,16 +198,16 @@ export class Orchestrator {
                 try {
                     await this.buildFrameInOneShot(flow, frameName, frameId, frameType, globalPlan.sharedComponents);
                 } catch (error) {
-                    logger.error(`⚠️  Frame ${frameName} failed. Continuing with next frame...`);
+                    logger.error(`Frame ${frameName} failed. Continuing with next frame...`);
                 }
             }
 
             this.registry.completedFlows.push(flowId);
             await this.saveRegistry();
-            logger.success(`✅ Flow '${flow.name}' completed!`);
+            logger.success(`Flow '${flow.name}' completed!`);
         }
 
-        logger.success("🏆 All flows built!");
+        logger.success("All flows built!");
 
         // ── Post-processing: Wire routes (programmatic, 0 LLM calls) ──────
         await this.wireRoutesInApp();
@@ -226,7 +229,7 @@ export class Orchestrator {
             }
         }
 
-        logger.info("🧠 Pass 1: Global Planning (1 LLM call for all frames)...");
+        logger.info("Pass 1: Global Planning (1 LLM call for all frames)...");
 
         // Build a compact summary of ALL frames using the plan's existing flow/frame data
         const frameSummaries = this.plan.flows.flatMap(flow =>
@@ -294,11 +297,11 @@ RETURN VALID JSON ONLY (no markdown, no explanation):
                 this.registry.completedFlows.push("global_plan");
                 await this.saveRegistry();
 
-                logger.success(`✅ Global plan: ${plan.requiredPrimitives.length} primitives, ${plan.sharedComponents.length} shared components`);
+                logger.success(`Global plan: ${plan.requiredPrimitives.length} primitives, ${plan.sharedComponents.length} shared components`);
                 return plan;
             }
         } catch (err: any) {
-            logger.warn(`⚠️ Global planning failed: ${err.message} — proceeding with empty plan`);
+            logger.warn(`Global planning failed: ${err.message} — proceeding with empty plan`);
         }
 
         return { requiredPrimitives: [], sharedComponents: [] };
@@ -316,11 +319,11 @@ RETURN VALID JSON ONLY (no markdown, no explanation):
         });
 
         if (toInstall.length === 0) {
-            logger.info("✅ All required primitives already installed");
+            logger.info("All required primitives already installed");
             return;
         }
 
-        logger.info(`📦 Installing ${toInstall.length} shadcn primitives programmatically...`);
+        logger.info(`Installing ${toInstall.length} shadcn primitives programmatically...`);
 
         for (const name of toInstall) {
             const id = `primitive:${name.toLowerCase()}`;
@@ -361,14 +364,14 @@ RETURN VALID JSON ONLY (no markdown, no explanation):
                     });
                 }
 
-                logger.success(`  ✅ Installed ${name}`);
+                logger.success(`  Installed ${name}`);
             } catch (err: any) {
-                logger.warn(`  ⚠️ Could not install ${name}: ${err.message}`);
+                logger.warn(`  Could not install ${name}: ${err.message}`);
             }
         }
 
         await this.saveRegistry();
-        logger.success(`📦 Primitives installed (${toInstall.length} components)`);
+        logger.success(`Primitives installed (${toInstall.length} components)`);
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -385,7 +388,7 @@ RETURN VALID JSON ONLY (no markdown, no explanation):
     ) {
         const maxRetries = 2;
         const typeLabel = frameType === 'PAGE' ? 'Page' : frameType === 'LAYOUT_COMPONENT' ? 'Layout' : 'Section';
-        logger.info(`  🔨 Building ${typeLabel}: ${frameName}${retryCount > 0 ? ` [Retry ${retryCount}/${maxRetries}]` : ''}`);
+        logger.info(`  Building ${typeLabel}: ${frameName}${retryCount > 0 ? ` [Retry ${retryCount}/${maxRetries}]` : ''}`);
 
         this.registry.inProgress = { flow: flow.id, frame: frameId };
         await this.saveRegistry();
@@ -401,7 +404,7 @@ RETURN VALID JSON ONLY (no markdown, no explanation):
                 logger.info(`     Found ${imageRefs.length} image(s) in frame - fetching URLs...`);
                 const imageUrls = await this.fetchImageUrls();
                 this.replaceImageRefs(deepData, imageUrls);
-                logger.info(`     ✅ Replaced imageRefs with actual URLs`);
+                logger.info(`     Replaced imageRefs with actual URLs`);
             }
 
             // Build available component context
@@ -546,6 +549,7 @@ CRITICAL RULES:
                 signal: this.signal,
                 logger: this.logger,
                 costTracker: this.costTracker,
+                journeyTracker: this.journeyTracker,
                 recursionLimit: 50
             });
 
@@ -594,13 +598,13 @@ CRITICAL RULES:
             await this.saveRegistry();
 
             const typeLabel = frameType === 'PAGE' ? 'Page' : frameType === 'LAYOUT_COMPONENT' ? 'Layout Component' : 'Section';
-            logger.success(`  ✅ ${typeLabel} "${frameName}" built`);
+            logger.success(`  ${typeLabel} "${frameName}" built`);
 
         } catch (error) {
             logger.error(`Failed to build frame ${frameName}`, error);
 
             if (retryCount < maxRetries) {
-                logger.info(`     🔄 Retrying frame ${frameName}...`);
+                logger.info(`     Retrying frame ${frameName}...`);
                 return await this.buildFrameInOneShot(flow, frameName, frameId, frameType, sharedComponents, retryCount + 1);
             }
 
@@ -645,7 +649,7 @@ CRITICAL RULES:
     private async ensureFoundation() {
         if (this.registry.completedFlows.includes("foundation_setup")) return;
 
-        logger.info("📦 Phase 3: Setting up Foundation...");
+        logger.info(" Phase 3: Setting up Foundation...");
 
         const baseProjectPath = path.resolve(process.cwd(), "base-project");
         const sharedNodeModules = path.resolve(process.cwd(), ".shared-node-modules");
@@ -683,7 +687,7 @@ CRITICAL RULES:
                     fs.symlinkSync(sharedNodeModules, targetNodeModules, 'junction');
                 }
             } catch (junctionError: any) {
-                logger.warn(`  ⚠️ Junction failed: ${junctionError.message}, copying...`);
+                logger.warn(`Junction failed: ${junctionError.message}, copying...`);
                 this.copyDirectory(sharedNodeModules, targetNodeModules);
             }
 
@@ -705,7 +709,7 @@ CRITICAL RULES:
                     };
                 });
 
-                logger.success(`  ✅ Registered ${componentFiles.length} shadcn primitives`);
+                logger.success(`  Registered ${componentFiles.length} shadcn primitives`);
             }
 
             this.registry.completedFlows.push("foundation_setup");
@@ -714,7 +718,7 @@ CRITICAL RULES:
             // Emit base files to frontend immediately
             this.emitBaseFiles();
 
-            logger.success("✅ Foundation ready");
+            logger.success(" Foundation ready");
         } catch (error) {
             logger.error("Foundation setup failed", error);
             throw error;
@@ -725,11 +729,11 @@ CRITICAL RULES:
     // Post-processing: Wire all routes programmatically (0 LLM calls)
     // ─────────────────────────────────────────────────────────────────────────
     private async wireRoutesInApp() {
-        logger.info("🔗 Wiring all routes in App.tsx...");
+        logger.info(" Wiring all routes in App.tsx...");
 
         const pages = Object.values(this.registry.pages);
         if (pages.length === 0) {
-            logger.warn("⚠️ No pages to wire");
+            logger.warn("No pages to wire");
             return;
         }
 
@@ -776,7 +780,7 @@ export default App;
         fs.writeFileSync(appPath, appContent);
         this.onFileGenerated?.({ path: '/src/App.tsx', content: appContent });
 
-        logger.success(`✅ Wired ${pages.length} routes in App.tsx`);
+        logger.success(`Wired ${pages.length} routes in App.tsx`);
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -895,6 +899,10 @@ export default App;
         return this.outputDir;
     }
 
+    public getJourney(): Journey {
+        return this.journeyTracker.getJourney();
+    }
+
     public getSandpackFiles(): Record<string, { code: string; hidden?: boolean }> {
         const files: Record<string, { code: string; hidden?: boolean }> = {};
 
@@ -952,7 +960,7 @@ export default App;
 
     private emitBaseFiles() {
         if (!this.onFileGenerated) return;
-        logger.info("📤 Emitting base files to frontend...");
+        logger.info(" Emitting base files to frontend...");
 
         const webExtensions = [".ts", ".tsx", ".js", ".jsx", ".css", ".json", ".svg", ".html"];
 
@@ -983,7 +991,7 @@ export default App;
 
         const srcDir = path.join(this.outputDir, "src");
         if (fs.existsSync(srcDir)) emitDirectory(srcDir, "/src");
-        logger.info("📤 Base files emitted");
+        logger.info(" Base files emitted");
     }
 
     private loadRegistry(): BuildRegistry {

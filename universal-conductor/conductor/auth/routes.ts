@@ -230,8 +230,14 @@ router.post('/reset-password', async (req, res) => {
             });
         }
 
+        if (!process.env.FRONTEND_URL) {
+            return res.status(500).json({
+                error: 'Server configuration error: FRONTEND_URL not set'
+            });
+        }
+
         const { error } = await supabase.auth.resetPasswordForEmail(email, {
-            redirectTo: `${process.env.FRONTEND_URL || 'http://localhost:5173'}/reset-password`
+            redirectTo: `${process.env.FRONTEND_URL}/reset-password`
         });
 
         if (error) {
@@ -295,13 +301,44 @@ router.put('/profile', requireAuth, async (req, res) => {
         const userId = req.user!.id;
         const { name, avatar_url } = req.body;
 
+        // Validate name if provided
+        if (name !== undefined) {
+            const trimmedName = name.trim();
+
+            if (!trimmedName) {
+                return res.status(400).json({
+                    error: 'Display name cannot be empty'
+                });
+            }
+
+            if (trimmedName.length < 2) {
+                return res.status(400).json({
+                    error: 'Display name must be at least 2 characters'
+                });
+            }
+
+            if (trimmedName.length > 50) {
+                return res.status(400).json({
+                    error: 'Display name must be less than 50 characters'
+                });
+            }
+
+            // Must contain at least one letter or number (not just special characters)
+            if (!/[a-zA-Z0-9]/.test(trimmedName)) {
+                return res.status(400).json({
+                    error: 'Display name must contain at least one letter or number'
+                });
+            }
+        }
+
         const updates: any = {
             updated_at: new Date().toISOString()
         };
 
-        if (name !== undefined) updates.name = name;
+        if (name !== undefined) updates.name = name.trim();
         if (avatar_url !== undefined) updates.avatar_url = avatar_url;
 
+        // Update profiles table
         const { data, error } = await supabase
             .from('profiles')
             .update(updates)
@@ -313,6 +350,23 @@ router.put('/profile', requireAuth, async (req, res) => {
             return res.status(400).json({
                 error: error.message
             });
+        }
+
+        // Also update auth user metadata so session reflects the new name
+        const metadataUpdates: any = {};
+        if (name !== undefined) metadataUpdates.name = name.trim();
+        if (avatar_url !== undefined) metadataUpdates.avatar_url = avatar_url;
+
+        if (Object.keys(metadataUpdates).length > 0) {
+            const { error: authError } = await supabase.auth.admin.updateUserById(
+                userId,
+                { user_metadata: metadataUpdates }
+            );
+
+            if (authError) {
+                console.error('Failed to update auth metadata:', authError);
+                // Don't fail the request, just log the error
+            }
         }
 
         res.json({
@@ -333,84 +387,177 @@ router.put('/profile', requireAuth, async (req, res) => {
 
 /**
  * DELETE /auth/account
- * Delete user account and all associated data
+ * Soft delete user account with Stripe cleanup and analytics tracking
  */
 router.delete('/account', requireAuth, async (req, res) => {
     try {
         const userId = req.user!.id;
+        const Stripe = (await import('stripe')).default;
+        const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
+            apiVersion: '2026-01-28.clover'
+        });
 
-        // Get all user projects to delete their workspaces
+        console.log(`🗑️  Starting account deletion for user ${userId}`);
+
+        // 1. Get user profile and statistics for deletion record
+        const { data: profile } = await supabase
+            .from('profiles')
+            .select('email, subscription_tier, stripe_customer_id, created_at')
+            .eq('id', userId)
+            .single();
+
+        if (!profile) {
+            return res.status(404).json({ error: 'User profile not found' });
+        }
+
+        // 2. Get user statistics
         const { data: projects } = await supabase
             .from('projects')
             .select('id')
+            .eq('user_id', userId)
+            .is('deleted_at', null);
+
+        const { data: generations } = await supabase
+            .from('generations')
+            .select('id')
             .eq('user_id', userId);
 
-        // Delete workspace directories from filesystem
-        if (projects && projects.length > 0) {
-            const workspacesDir = process.env.WORKSPACES_DIR
-                ? path.resolve(process.env.WORKSPACES_DIR)
-                : path.resolve(process.cwd(), 'workspaces');
+        const { data: usage } = await supabase
+            .from('usage')
+            .select('charged_amount_usd')
+            .eq('user_id', userId);
 
-            for (const project of projects) {
-                const workspaceDir = path.join(workspacesDir, project.id);
-                if (fs.existsSync(workspaceDir)) {
-                    try {
-                        fs.rmSync(workspaceDir, { recursive: true, force: true });
-                        console.log(`Deleted workspace for project ${project.id}`);
-                    } catch (err) {
-                        console.error(`Failed to delete workspace ${project.id}:`, err);
-                        // Continue with other deletions
-                    }
+        const totalSpent = usage?.reduce((sum, record) =>
+            sum + (parseFloat(record.charged_amount_usd as any) || 0), 0) || 0;
+
+        const accountAgeDays = profile.created_at
+            ? Math.floor((Date.now() - new Date(profile.created_at).getTime()) / (1000 * 60 * 60 * 24))
+            : 0;
+
+        // 3. Cancel Stripe subscription and delete customer
+        let stripeSubCanceled = false;
+        let stripeCustomerDeleted = false;
+        let stripeSubscriptionId = null;
+
+        if (profile.stripe_customer_id) {
+            try {
+                // Get active subscriptions
+                const subscriptions = await stripe.subscriptions.list({
+                    customer: profile.stripe_customer_id,
+                    status: 'active',
+                    limit: 1
+                });
+
+                // Cancel active subscription
+                if (subscriptions.data.length > 0) {
+                    const subscription = subscriptions.data[0];
+                    stripeSubscriptionId = subscription.id;
+                    await stripe.subscriptions.cancel(subscription.id);
+                    stripeSubCanceled = true;
+                    console.log(`✅ Canceled Stripe subscription: ${subscription.id}`);
                 }
+
+                // Delete Stripe customer
+                await stripe.customers.del(profile.stripe_customer_id);
+                stripeCustomerDeleted = true;
+                console.log(`✅ Deleted Stripe customer: ${profile.stripe_customer_id}`);
+            } catch (stripeError: any) {
+                console.error('⚠️  Stripe cleanup error:', stripeError.message);
+                // Continue with deletion even if Stripe cleanup fails
             }
         }
 
-        // Delete all user data in order (respecting foreign key constraints)
-        // 1. Delete agent sessions
-        await supabase.from('agent_sessions').delete().eq('project_id', userId);
+        // 4. Create deletion record for analytics
+        const { error: deletionError } = await supabase
+            .from('user_deletions')
+            .insert({
+                user_id: userId,
+                email: profile.email,
+                subscription_tier: profile.subscription_tier,
+                stripe_customer_id: profile.stripe_customer_id,
+                stripe_subscription_id: stripeSubscriptionId,
+                total_projects: projects?.length || 0,
+                total_generations: generations?.length || 0,
+                total_spent: totalSpent,
+                account_age_days: accountAgeDays,
+                last_active_at: new Date(),
+                deleted_by_user: true,
+                stripe_subscription_canceled: stripeSubCanceled,
+                stripe_customer_deleted: stripeCustomerDeleted
+            });
 
-        // 2. Delete figma cache entries
-        await supabase.from('figma_cache').delete().eq('project_id', userId);
+        if (deletionError) {
+            console.error('⚠️  Failed to create deletion record:', deletionError);
+        } else {
+            console.log('✅ Created user deletion record');
+        }
 
-        // 3. Delete session logs (if they exist)
-        await supabase.from('session_logs').delete().eq('project_id', userId);
+        // 5. Soft delete projects (mark as deleted)
+        if (projects && projects.length > 0) {
+            await supabase
+                .from('projects')
+                .update({ deleted_at: new Date().toISOString() })
+                .eq('user_id', userId)
+                .is('deleted_at', null);
 
-        // 4. Delete generations
-        await supabase.from('generations').delete().eq('user_id', userId);
+            console.log(`✅ Soft deleted ${projects.length} projects`);
+        }
 
-        // 5. Delete projects
-        await supabase.from('projects').delete().eq('user_id', userId);
-
-        // 6. Delete profile
+        // 6. Soft delete profile (mark as deleted)
         const { error: profileError } = await supabase
             .from('profiles')
-            .delete()
+            .update({
+                deleted_at: new Date().toISOString(),
+                stripe_customer_id: null // Clear Stripe reference
+            })
             .eq('id', userId);
 
         if (profileError) {
-            console.error('Error deleting profile:', profileError);
+            console.error('❌ Error soft-deleting profile:', profileError);
             return res.status(500).json({
                 error: 'Failed to delete profile data'
             });
         }
 
-        // 7. Delete auth user (this should cascade delete any remaining auth-related data)
+        console.log('✅ Soft deleted user profile');
+
+        // 7. Mark subscriptions as canceled
+        if (profile.stripe_customer_id) {
+            await supabase
+                .from('subscriptions')
+                .update({
+                    status: 'canceled',
+                    canceled_at: new Date().toISOString()
+                })
+                .eq('user_id', userId);
+        }
+
+        // 8. Delete auth user (hard delete - required for security)
         const { error: authError } = await supabase.auth.admin.deleteUser(userId);
 
         if (authError) {
-            console.error('Error deleting auth user:', authError);
+            console.error('❌ Error deleting auth user:', authError);
             return res.status(500).json({
                 error: 'Failed to delete authentication account'
             });
         }
 
+        console.log('✅ Deleted auth user');
+        console.log(`🗑️  Account deletion complete for ${profile.email}`);
+
         res.json({
-            message: 'Account deleted successfully'
+            message: 'Account deleted successfully',
+            details: {
+                projects_deleted: projects?.length || 0,
+                generations_deleted: generations?.length || 0,
+                stripe_cleaned: stripeCustomerDeleted
+            }
         });
     } catch (error: any) {
-        console.error('Delete account error:', error);
+        console.error('❌ Delete account error:', error);
         res.status(500).json({
-            error: 'Failed to delete account'
+            error: 'Failed to delete account',
+            details: error.message
         });
     }
 });

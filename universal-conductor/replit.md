@@ -1,6 +1,6 @@
-# Universal Conductor / CodeForge
+# Universal Conductor / tecbron
 
-An AI-powered "build software with AI" platform called **CodeForge**. Users describe what they want to build, and the system uses LLMs (Anthropic Claude, Google Gemini) to generate React/Vite projects. Supports Figma import, GitHub export, Stripe payments, and Supabase auth.
+An AI-powered "build software with AI" platform called **tecbron**. Users describe what they want to build, and the system uses LLMs (Anthropic Claude, Google Gemini) to generate React/Vite projects. Supports Figma import, GitHub export, Stripe payments, and Supabase auth.
 
 ## Project Structure
 

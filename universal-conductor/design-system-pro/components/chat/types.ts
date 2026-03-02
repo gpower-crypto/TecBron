@@ -36,7 +36,7 @@ export interface ProjectPlan {
 export interface ChatMessageData {
   id: string;
   role: MessageRole;
-  type: 'text' | 'question' | 'plan' | 'generation' | 'error';
+  type: 'text' | 'question' | 'plan' | 'generation' | 'error' | 'credit_error';
   content: string;
   timestamp: Date;
   // Question fields
@@ -58,6 +58,9 @@ export interface ChatMessageData {
   // Error fields
   errorDetails?: string;
   isStreaming?: boolean;
+  // Credit error fields (for insufficient balance)
+  balance?: number;
+  required?: number;
   // Loading state (before we know if it's chat or generation)
   isLoading?: boolean;
 }

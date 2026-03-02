@@ -39,7 +39,7 @@ export class PipelineRouter {
      * Analyze the request and decide which pipeline to use
      */
     async route(input: RouteInput): Promise<RouteDecision> {
-        logger.action("🧭 Pipeline Router: Analyzing Request");
+        logger.action("Pipeline Router: Analyzing Request");
 
         // Rule 1: If Figma file key is provided, ALWAYS use full pipeline
         if (input.figmaFileKey) {
@@ -78,6 +78,7 @@ Your task: Classify the message into one of three routes.
 - Questions about code/tech without asking to build something
 - Feedback, comments, general conversation
 - Anything NOT asking the assistant to create/build/generate code
+- NOTE: "continue", "finish", "complete the request" should go to QUICK, not CHAT
 
 **QUICK Generation** (Single-shot, <30s):
 - Single component: "build a login form", "create a button component"
@@ -120,7 +121,7 @@ Return JSON only:
                 || content.match(/\{[\s\S]*\}/);
 
             if (!jsonMatch) {
-                logger.warn("⚠️ Could not parse router decision, defaulting to quick pipeline");
+                logger.warn("Could not parse router decision, defaulting to quick pipeline");
                 return this.getDefaultDecision(prompt);
             }
 
@@ -134,7 +135,7 @@ Return JSON only:
             return parsed;
 
         } catch (error: any) {
-            logger.warn(`⚠️ Router analysis failed: ${error.message}. Using fallback logic.`);
+            logger.warn(`Router analysis failed: ${error.message}. Using fallback logic.`);
             return this.getDefaultDecision(prompt);
         }
     }
@@ -144,6 +145,24 @@ Return JSON only:
      */
     private getDefaultDecision(prompt: string): RouteDecision {
         const lowerPrompt = prompt.toLowerCase();
+
+        // Keywords that suggest continuation of previous generation
+        const continuationKeywords = ["continue", "finish", "complete", "keep going", "proceed", "resume"];
+        const isContinuationRequest = continuationKeywords.some(kw =>
+            lowerPrompt.includes(kw) &&
+            (lowerPrompt.includes("request") || lowerPrompt.includes("task") || lowerPrompt.includes("job") ||
+             lowerPrompt.includes("generation") || lowerPrompt.includes("building") || lowerPrompt.includes("it") ||
+             prompt.split(" ").length < 10) // Short continuation requests
+        );
+
+        if (isContinuationRequest) {
+            return {
+                pipeline: "quick",
+                reason: "Continuation request - routing to QUICK to maintain generation context",
+                confidence: 0.85,
+                metadata: { estimatedComplexity: "simple", requiresPlanning: false }
+            };
+        }
 
         // Keywords that suggest a conversational (non-generation) message
         const chatKeywords = ["hi", "hello", "hey", "how are you", "what can you", "who are you", "what do you", "help me understand", "explain", "tell me about", "what is", "how does", "thanks", "thank you", "ok", "okay", "cool", "nice", "great"];

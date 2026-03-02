@@ -116,8 +116,12 @@ const FigmaImportModal: React.FC<FigmaImportModalProps> = ({
       const response = await fetch(`${import.meta.env.VITE_API_URL}/api/auth/figma/init-oauth`, {
         method: 'POST',
         headers: {
-          Authorization: `Bearer ${session.access_token}`
-        }
+          'Authorization': `Bearer ${session.access_token}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          returnUrl: window.location.pathname // Return to current page (e.g., / for home)
+        })
       });
 
       if (!response.ok) {

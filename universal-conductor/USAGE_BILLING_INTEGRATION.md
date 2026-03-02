@@ -206,7 +206,7 @@ case 'invoice.payment_succeeded': {
             })
             .eq('stripe_customer_id', invoice.customer);
 
-        logger.info(`✅ Added $12.00 credit balance for subscription renewal`);
+        logger.info(`Added $12.00 credit balance for subscription renewal`);
     }
     break;
 }

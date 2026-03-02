@@ -64,12 +64,16 @@ export interface SSECompleteEvent {
     sandpackFiles?: SandpackFileMap;
     chatResponse?: string;
     repoUrl?: string;
+    journey?: any; // Structured agent execution timeline from JourneyTracker
   };
 }
 
 export interface SSEErrorEvent {
   type: 'error';
   message: string;
+  errorType?: 'insufficient_credits' | 'server_error' | 'unknown';
+  balance?: number;
+  required?: number;
 }
 
 export interface SSEAbortEvent {
@@ -118,6 +122,26 @@ export function useGenerateStream() {
         });
 
         if (!response.ok) {
+          // Handle 402 Payment Required (insufficient credits) specially
+          if (response.status === 402) {
+            try {
+              const errorData = await response.json();
+              // Send structured credit error event
+              onEvent({
+                type: 'error',
+                message: errorData.message || 'Insufficient balance',
+                errorType: 'insufficient_credits',
+                balance: errorData.balance,
+                required: errorData.required
+              });
+              setIsGenerating(false);
+              return;
+            } catch {
+              // If JSON parsing fails, fall through to generic error
+            }
+          }
+
+          // Generic server error
           throw new Error(`Server error: HTTP ${response.status}`);
         }
 

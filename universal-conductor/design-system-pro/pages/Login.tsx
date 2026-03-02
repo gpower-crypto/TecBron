@@ -22,7 +22,7 @@ const Login: React.FC = () => {
   const location = useLocation();
 
   useEffect(() => {
-    document.title = "Sign In — CodeForge";
+    document.title = "Sign In — tecbron";
     if (isAuthenticated) {
       navigate('/home');
     }
@@ -58,7 +58,7 @@ const Login: React.FC = () => {
     setIsLoading(true);
     try {
       await login(email, password);
-      addToast('success', 'Welcome back!', 'Successfully signed in to your CodeForge account.');
+      addToast('success', 'Welcome back!', 'Successfully signed in to your tecbron account.');
       const from = (location.state as any)?.from?.pathname || '/home';
       navigate(from, { replace: true });
     } catch (error: any) {
@@ -134,7 +134,7 @@ const Login: React.FC = () => {
 
         <div className="mt-10 pt-6 border-t border-border/50 text-center">
           <p className="text-sm text-foreground-secondary font-medium">
-            New to CodeForge?{' '}
+            New to tecbron?{' '}
             <Link to="/signup" className="text-primary font-black hover:underline underline-offset-4">
               Create Account
             </Link>

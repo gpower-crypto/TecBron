@@ -74,7 +74,7 @@ class ModelManager {
         }
         const next = this.getBestModel();
         if (next !== m) {
-            logger.info(`🔄 Model ${m} rate limited → switching to ${next}`);
+            logger.info(`Model ${m} rate limited → switching to ${next}`);
         }
         return next;
     }

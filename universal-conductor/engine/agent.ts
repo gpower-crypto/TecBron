@@ -157,7 +157,45 @@ export class EngineAgent {
                 let cumulativeTotalTokens = 0;
                 let cachedTokensTotal = 0;
                 let cumulativeCost = 0;
-                let cumulativeSavings = 0;
+
+                // Anti-thrashing tracker: detect repeated FAILED edits to same file
+                const editHistory: Array<{file: string; turn: number; failed: boolean}> = [];
+                let noProgressTurns = 0;
+                let errorFileFromPrompt: string | undefined; // Track the file mentioned in error fix prompts
+
+                // Extract error file from prompt (if this is an error fix attempt)
+                // Two formats to handle:
+                // 1. Regular stack traces: "at ComponentName (src/components/ui/tabs.tsx:42)"
+                // 2. Sandpack bundler errors: "at TabsTrigger (eval at <anonymous>..." → component name only
+
+                // Try format 1: Full file path
+                let errorFileMatch = task.match(/at \w+\s+\(([^:)]+\.(tsx?|jsx?))/i) || task.match(/Error in:\s*([^\s]+\.(tsx?|jsx?))/i);
+                if (errorFileMatch) {
+                    errorFileFromPrompt = errorFileMatch[1];
+                    context.logger?.info(`🎯 Error file detected from prompt: ${errorFileFromPrompt}`);
+                    console.log(`🎯 Error file detected: ${errorFileFromPrompt}`);
+                } else {
+                    // Try format 2: Sandpack bundler errors (component name only)
+                    // Extract component name from "at ComponentName (eval at..." or error message
+                    const componentMatch = task.match(/at (\w+)\s+\(eval at/i) ||
+                                          task.match(/return_\w+.*?at (\w+)/i) ||
+                                          task.match(/(\w+)\s+is not defined/i);
+
+                    if (componentMatch) {
+                        const componentName = componentMatch[1];
+                        // For Sandpack errors, assume component is in src/components/ui/{component}.tsx
+                        // Convert PascalCase to kebab-case: TabsTrigger → tabs.tsx, Button → button.tsx
+                        const fileName = componentName
+                            .replace(/([A-Z])/g, '-$1')
+                            .toLowerCase()
+                            .replace(/^-/, '')
+                            .replace(/-trigger$|-content$|-header$|-root$/, ''); // Strip common suffixes
+
+                        errorFileFromPrompt = `src/components/ui/${fileName}.tsx`;
+                        context.logger?.info(`🎯 Sandpack error - inferred file from component "${componentName}": ${errorFileFromPrompt}`);
+                        console.log(`🎯 Sandpack error - inferred file: ${errorFileFromPrompt}`);
+                    }
+                }
 
                 for await (const chunk of await agentToUse.stream({ messages: inputMessages }, streamConfig)) {
                     if (context.signal?.aborted) {
@@ -209,9 +247,8 @@ export class EngineAgent {
                             cachedTokens,
                         });
 
-                        // Accumulate total cost and savings
+                        // Accumulate total cost
                         cumulativeCost += costBreakdown.totalCost;
-                        cumulativeSavings += costBreakdown.savings;
 
                         // Log per-turn token usage with cost
                         const tokenBreakdown = cachedTokens > 0
@@ -239,7 +276,7 @@ export class EngineAgent {
 
                         // 💰 Track cost for billing (usage-based deduction)
                         if (context.costTracker) {
-                            const currentModel = modelManager.activeModel || 'gemini-2.0-flash';
+                            const currentModel = modelManager.getBestModel();
                             context.costTracker.trackTurn({
                                 model: currentModel,
                                 inputTokens,
@@ -300,12 +337,86 @@ export class EngineAgent {
                             outputTokens,
                             cachedTokens: cachedTokens > 0 ? cachedTokens : undefined,
                             cost: costBreakdown.totalCost,
-                            costSaved: costBreakdown.savings > 0 ? costBreakdown.savings : undefined,
                             toolName,
                             toolArgs,
                             toolResult,
                             errorMessage
                         });
+
+                        // 🚨 ANTI-THRASHING: Detect repeated FAILED edits to the same file
+                        if (toolName === 'edit_file' || toolName === 'write_file') {
+                            const filePath = toolArgs?.filePath || toolArgs?.path || 'unknown';
+                            const editFailed = toolResult === 'error';
+                            editHistory.push({ file: filePath, turn: turnNumber, failed: editFailed });
+
+                            // Count failed edits vs total edits to this file
+                            const failedEditsToThisFile = editHistory.filter(e => e.file === filePath && e.failed).length;
+                            const totalEditsToThisFile = editHistory.filter(e => e.file === filePath).length;
+
+                            // Special case: If this is the error file from prompt, allow up to 2 successful edits
+                            // (Sometimes the fix requires multiple steps: add import, then add "use client", etc.)
+                            const isErrorFile = errorFileFromPrompt && filePath.includes(errorFileFromPrompt);
+                            const successfulEditsAllowed = isErrorFile ? 2 : 0;
+
+                            // Thrashing = 3+ failed edits OR (not error file AND 3+ total edits)
+                            const isThrashing = failedEditsToThisFile >= 3 || (!isErrorFile && totalEditsToThisFile >= 3);
+
+                            if (isThrashing) {
+                                // SUCCESS PRESERVATION: Before aborting, check if error file was successfully edited
+                                // If the actual error file was fixed, allow thrashing on other files (they're secondary)
+                                const errorFileWasEdited = errorFileFromPrompt && editHistory.some(
+                                    e => e.file.includes(errorFileFromPrompt) && !e.failed
+                                );
+
+                                if (errorFileWasEdited && !isErrorFile) {
+                                    // Thrashing on a non-error file, but error file was successfully edited
+                                    // This is acceptable - agent is just being thorough with related files
+                                    const infoMsg = `ℹ️  ${filePath} thrashing detected, but error file ${errorFileFromPrompt} was successfully edited - allowing to continue`;
+                                    context.logger?.info(infoMsg);
+                                    console.log(`\x1b[33m${infoMsg}\x1b[0m`);
+                                    // Don't throw - let agent continue
+                                } else {
+                                    // Thrashing on error file OR no successful error file edit - abort
+                                    const reason = failedEditsToThisFile >= 3
+                                        ? `${failedEditsToThisFile} failed edits`
+                                        : `${totalEditsToThisFile} edits to non-error file`;
+                                    const warnMsg = `⚠️  Anti-thrashing: ${filePath} - ${reason} - stopping to prevent infinite loop`;
+                                    context.logger?.warn(warnMsg);
+                                    console.log(`\x1b[31m${warnMsg}\x1b[0m`);
+                                    throw new Error(`Agent stuck in editing loop on ${filePath} (${reason}). Aborting to prevent waste.`);
+                                }
+                            }
+
+                            // Check for import thrashing: detect if changing between equivalent imports
+                            if (toolName === 'edit_file') {
+                                const oldText = toolArgs?.oldText || '';
+                                const newText = toolArgs?.newText || '';
+
+                                // Detect React import swapping (these are equivalent, so it's thrashing)
+                                const isReactImportChange =
+                                    (oldText.includes('import React from "react"') && newText.includes('import * as React from "react"')) ||
+                                    (oldText.includes('import * as React from "react"') && newText.includes('import React from "react"'));
+
+                                if (isReactImportChange) {
+                                    const warnMsg = `⚠️  Import thrashing detected: changing between equivalent React imports - stopping`;
+                                    context.logger?.warn(warnMsg);
+                                    console.log(`\x1b[31m${warnMsg}\x1b[0m`);
+                                    throw new Error('Agent thrashing on React imports (switching between equivalent syntaxes). Aborting.');
+                                }
+                            }
+
+                            noProgressTurns = 0; // Made progress (edited a file)
+                        } else {
+                            noProgressTurns++;
+                        }
+
+                        // 🚨 STALE AGENT: No progress after 8 turns
+                        if (noProgressTurns >= 8) {
+                            const warnMsg = `⚠️  No file edits in ${noProgressTurns} turns - agent appears stuck`;
+                            context.logger?.warn(warnMsg);
+                            console.log(`\x1b[31m${warnMsg}\x1b[0m`);
+                            throw new Error(`Agent made no progress for ${noProgressTurns} turns. Aborting to prevent waste.`);
+                        }
                     }
 
                     // Log based on message type
@@ -347,9 +458,7 @@ export class EngineAgent {
                         ? ((cachedTokensTotal / cumulativeInputTokens) * 100).toFixed(1)
                         : '0.0';
                     const costDisplay = cumulativeCost > 0
-                        ? cumulativeSavings > 0
-                            ? ` | Cost: $${cumulativeCost.toFixed(4)} (saved $${cumulativeSavings.toFixed(4)})`
-                            : ` | Cost: $${cumulativeCost.toFixed(4)}`
+                        ? ` | Cost: $${cumulativeCost.toFixed(4)}`
                         : '';
                     const summaryLog = `📊 [Summary] ${turnNumber} turns | Total: ${cumulativeTotalTokens.toLocaleString()} tokens (${cumulativeInputTokens.toLocaleString()} in, ${cumulativeOutputTokens.toLocaleString()} out)${cachedTokensTotal > 0 ? ` | Cached: ${cachedTokensTotal.toLocaleString()} (${cachingEfficiency}% of input)` : ''}${costDisplay}`;
                     context.logger.success(summaryLog);
@@ -560,8 +669,8 @@ export class EngineAgent {
                 const delaySec = Math.round(delay / 1000);
                 const activeModel = (this.model as any).model ?? nextModel;
                 const msg = delaySec > 0
-                    ? `⏳ Rate limited — switching to ${activeModel}, retrying in ${delaySec}s (attempt ${attempt}/${retries})...`
-                    : `🔄 Switching to ${activeModel} and retrying... (attempt ${attempt}/${retries})`;
+                    ? ` Rate limited — switching to ${activeModel}, retrying in ${delaySec}s (attempt ${attempt}/${retries})...`
+                    : ` Switching to ${activeModel} and retrying... (attempt ${attempt}/${retries})`;
                 console.log(msg);
                 logger.info(msg);
                 if (context.onProgress) context.onProgress(msg);
@@ -577,7 +686,7 @@ export class EngineAgent {
     async clearSession(sessionId: string) {
         sessionStore.delete(sessionId);
         await this.sessionService.deleteSession(sessionId);
-        logger.info(`🗑️ Cleared session ${sessionId} from memory and database`);
+        logger.info(` Cleared session ${sessionId} from memory and database`);
     }
 
     /**
@@ -640,6 +749,99 @@ CODE QUALITY:
 - Use semantic HTML and accessible patterns (aria labels, roles)
 - Handle loading and error states for async operations
 - Keep code clean, readable, and maintainable
+
+SANDPACK ERROR HANDLING (CRITICAL):
+When fixing runtime errors in the preview, recognize the error type:
+
+1. TRANSPILER ERRORS (NOT fixable via component edits):
+   - Errors like: "return_react2 is not defined", "return_react3 is not defined"
+   - These indicate JSX runtime mismatch in the transpiler configuration
+   - NOT fixable by: adding "use client", changing imports, modifying components
+   - These are SYSTEM-LEVEL issues in SandpackPreview.tsx transpiler config
+   - DO NOT attempt to fix these - inform user it's a transpiler configuration issue
+
+2. MODULE LOADING ERRORS (NOT fixable via component edits):
+   - Errors like: "Cannot read properties of undefined (reading 'call')"
+   - Error location: "at __req (about:srcdoc:...)" or "at eval (eval at...)"
+   - These indicate missing dependencies in the preview module loader
+   - NOT fixable by: editing components, changing imports, adding "use client"
+   - These are SYSTEM-LEVEL issues - missing packages in ESM_PKGS configuration
+   - DO NOT attempt to fix these - inform user it's a module loading configuration issue
+
+3. ACTUAL CODE ERRORS (fixable via component edits):
+   - Variables like: __webpack_require__, _jsx, _interopRequireDefault
+   - Errors with actual file paths in stack traces (not "eval at" or "__req")
+   - These are bundler-generated internal variables from other bundlers
+   - Fix: Add "use client" directive at top of file, OR simplify component structure
+
+2. ANTI-THRASHING RULES:
+   - NEVER change between equivalent import syntaxes
+   - If you edit the same file twice with the same change, STOP and finish_task
+   - If you're making no progress after 5 turns, STOP and finish_task
+   - Report the issue to user instead of infinite loops
+
+3. SUCCESS DETECTION (CRITICAL - Prevents wasted work):
+   - After editing the file mentioned in the error trace, IMMEDIATELY call finish_task
+   - Don't edit other files "just in case" — fix only the file in the error stack trace
+   - If you read a file and see it ALREADY HAS your intended fix (e.g., "use client" already at top), call finish_task immediately
+   - Don't rewrite files that already have the correct fix — trust that the fix worked
+   - Let the user test if the fix worked — don't keep editing speculatively
+
+4. REACT 19 CLIENT COMPONENTS:
+   - If component uses hooks, state, or event handlers: add "use client" at TOP of file
+   - This tells Sandpack it's a client component, not a server component
+
+EXAMPLE 1 - Transpiler error (NOT fixable):
+Error: "return_react2 is not defined at TabsTrigger"
+ACTION: Inform user this is a transpiler config issue (jsxRuntime should be 'automatic')
+DO NOT: Edit components, add "use client", or change imports - these won't help
+
+EXAMPLE 2 - Module loading error (NOT fixable):
+Error: "TypeError: Cannot read properties of undefined (reading 'call') at __req"
+ACTION: Inform user this is a module loading issue (missing package in ESM_PKGS)
+DO NOT: Read random files, edit components, or change imports - these won't help
+
+REACT ERROR #130 (Module Resolution Error):
+
+React Error #130 means: "Element type is invalid — expected a string or function but got undefined"
+
+This is a MODULE RESOLUTION failure, NOT a component code bug.
+
+DIAGNOSIS PROTOCOL:
+1. Check if component is undefined at render time
+2. Trace import chain:
+   - Was it exported correctly? (default vs named)
+   - Was it imported correctly? (default vs named)
+   - Is it an external dependency? (check if package is loaded)
+   - Was it stubbed/overridden in preview?
+3. Determine root cause category:
+   - Missing external package (ESM_PKGS incomplete)
+   - ESM/CJS mismatch (normalizeExternal needed)
+   - Export mismatch (default vs named)
+   - Stub collision (preview override conflict)
+   - Circular dependency (factory cached too early)
+
+CORRECT ACTION:
+- Check import/export correctness FIRST
+- Verify external dependencies are loaded
+- Only edit code if export mismatch is confirmed
+- Otherwise: escalate as preview runtime issue
+
+INCORRECT ACTIONS (DO NOT DO):
+- Rewriting component JSX
+- Changing prop structure
+- Adding "use client"
+- Fixing layout/styling
+- Random component edits
+
+MENTAL MODEL:
+React 130 = Wiring problem, NOT rendering problem
+Fix the switch, not the lightbulb.
+
+EXAMPLE 3 - React Error #130:
+Error: "Minified React error #130; visit https://react.dev/errors/130?args[]=undefined"
+ACTION: Check imports/exports first, verify external packages loaded
+DO NOT: Edit component code unless export mismatch confirmed
 
 UI QUALITY:
 - Every page must be FULLY RESPONSIVE using Tailwind breakpoints (sm:, md:, lg:, xl:)

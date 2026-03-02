@@ -16,7 +16,7 @@ export default defineConfig(({ mode }) => {
         },
         proxy: {
           '/api': {
-            target: 'http://localhost:3001',
+            target: env.VITE_API_URL || 'http://127.0.0.1:3001',
             changeOrigin: true,
           },
         },

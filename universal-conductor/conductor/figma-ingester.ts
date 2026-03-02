@@ -106,14 +106,14 @@ export async function ingestFigmaFile(
             logger.warn(`[Ingester] Failed to cache to database: ${err.message}`);
             // Don't fail the ingestion if database cache fails
         });
-        logger.info(`[Ingester] 💾 Cached to database (24h TTL)`);
+        logger.info(`[Ingester] Cached to database (24h TTL)`);
     }
 
     // ── Cache to memory (ephemeral, 5min TTL) ─────────────────────────────────
     memoryCache.set(cacheKey, { skeleton, styles: tokens, timestamp: Date.now() });
 
     const sizeKb = (JSON.stringify(skeleton).length / 1024).toFixed(1);
-    logger.info(`[Ingester] ✅ Ingested ${fileKey} — skeleton: ${sizeKb} KB`);
+    logger.info(`[Ingester] Ingested ${fileKey} — skeleton: ${sizeKb} KB`);
 
     return skeleton;
 }

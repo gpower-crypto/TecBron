@@ -12,3 +12,4 @@ base-project/
 .idea/
 *.md
 .gitignore
+scripts/

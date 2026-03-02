@@ -69,7 +69,7 @@ export function createStreamRouter(): Router {
             return;
         }
 
-        logger.info(`📡 SSE Stream started: sessionId=${sessionId}, prompt="${prompt?.substring(0, 50)}..."`);
+        logger.info(` SSE Stream started: sessionId=${sessionId}, prompt="${prompt?.substring(0, 50)}..."`);
 
         // Create session-specific logger to capture full agent journey
         const isUUID = /^[0-9a-f-]{36}$/i.test(sessionId ?? '');
@@ -84,8 +84,8 @@ export function createStreamRouter(): Router {
             projectIdForLogging = project?.id ?? undefined;
         }
 
-        const sessionLogger = new Logger("conductor", sessionId);
-        sessionLogger.info(`📡 Session started: ${prompt?.substring(0, 100) || figmaFileKey}`);
+        const sessionLogger = new Logger("conductor", sessionId, projectIdForLogging);
+        sessionLogger.info(` Session started: ${prompt?.substring(0, 100) || figmaFileKey}`);
 
         // Abort controller — fires only when the CLIENT closes the SSE connection prematurely.
         // IMPORTANT: use res.on('close') NOT req.on('close').
@@ -96,8 +96,8 @@ export function createStreamRouter(): Router {
         let serverEnded = false;
         res.on("close", () => {
             if (!serverEnded) {
-                logger.info(`📡 SSE Stream closed (client disconnect): sessionId=${sessionId}`);
-                sessionLogger.info(`📡 Client disconnected`);
+                logger.info(` SSE Stream closed (client disconnect): sessionId=${sessionId}`);
+                sessionLogger.info(` Client disconnected`);
                 backendAbort.abort();
             }
         });
@@ -153,7 +153,8 @@ export function createStreamRouter(): Router {
                                 filesCreated: result.metadata.filesCreated,
                                 flows: result.metadata.flows,
                                 sandpackFiles: result.metadata.sandpackFiles,
-                                chatResponse: result.metadata.chatResponse
+                                chatResponse: result.metadata.chatResponse,
+                                journey: result.metadata.journey
                             }
                         });
                         res.end();
@@ -225,12 +226,12 @@ export function createStreamRouter(): Router {
             return;
         }
 
-        logger.info(`📡 SSE Stream (POST) started: sessionId=${sessionId}`);
+        logger.info(` SSE Stream (POST) started: sessionId=${sessionId}`);
 
         // Create session-specific logger to capture full agent journey
         // Pass sessionId as projectId for database persistence (logged-in users only)
         const sessionLogger = new Logger("conductor", sessionId);
-        sessionLogger.info(`📡 Session started (POST): ${prompt || figmaFileKey}`);
+        sessionLogger.info(` Session started (POST): ${prompt || figmaFileKey}`);
 
         // Resolve the user's Figma OAuth token so the full pipeline can ingest
         // any Figma file on-demand without requiring a manual CLI pre-step.
@@ -253,7 +254,7 @@ export function createStreamRouter(): Router {
         let serverEnded = false;
         res.on("close", () => {
             if (!serverEnded) {
-                logger.info(`📡 SSE Stream (POST) closed (client disconnect): sessionId=${sessionId}`);
+                logger.info(` SSE Stream (POST) closed (client disconnect): sessionId=${sessionId}`);
                 backendAbort.abort();
             }
         });
@@ -378,7 +379,8 @@ export function createStreamRouter(): Router {
 
                     // 💰 Deduct usage cost from user balance (new usage-based billing)
                     let billingInfo: any = null;
-                    if (req.user && capturedResult.success) {
+                    // Only bill for actual code generation (quick/full), NOT for chat
+                    if (req.user && capturedResult.success && capturedResult.pipeline !== 'chat') {
                         try {
                             const generationType = figmaFileKey ? 'figma' : 'quick';
                             const frameCount = figmaFrameIds?.length || 1;
@@ -388,7 +390,8 @@ export function createStreamRouter(): Router {
                                 generationType,
                                 framesProcessed: frameCount,
                                 projectId: sessionId,
-                                costBreakdown: costTracker.getBreakdown()
+                                costBreakdown: costTracker.getBreakdown(),
+                                prompt: prompt // Pass prompt for error fix detection
                             });
 
                             billingInfo = {
@@ -397,7 +400,7 @@ export function createStreamRouter(): Router {
                                 unlimited: billing.unlimited
                             };
 
-                            logger.info(`💰 Billed $${billing.chargedAmount.toFixed(2)} | Balance: $${billing.remainingBalance.toFixed(2)}`);
+                            logger.info(` Billed $${billing.chargedAmount.toFixed(2)} | Balance: $${billing.remainingBalance.toFixed(2)}`);
                         } catch (billingError: any) {
                             logger.error(`Billing error (non-fatal): ${billingError.message}`);
                             // Non-fatal - generation succeeded, just log billing failure
@@ -415,6 +418,7 @@ export function createStreamRouter(): Router {
                             flows: capturedResult.metadata.flows,
                             sandpackFiles: capturedResult.metadata.sandpackFiles,
                             chatResponse: capturedResult.metadata.chatResponse,
+                            journey: capturedResult.metadata.journey,
                             repoUrl,
                             billing: billingInfo
                         }
