@@ -56,12 +56,6 @@ app.use(cors({
   credentials: true,
 }));
 
-// Explicitly handle preflight requests
-app.options("*", cors({
-  origin: allowedOrigins,
-  credentials: true,
-}));
-
 // Raw body for Stripe webhooks (must be before express.json())
 app.use('/api/payment/webhook', express.raw({ type: 'application/json' }));
 
