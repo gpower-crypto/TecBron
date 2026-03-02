@@ -55,6 +55,8 @@ app.use((req, res, next) => {
     "GET, POST, PUT, PATCH, DELETE, OPTIONS"
   );
 
+  console.log("Origin:", req.headers.origin);
+
   if (req.method === "OPTIONS") {
     return res.sendStatus(204);
   }
@@ -71,7 +73,10 @@ app.use(cookieParser());
 
 // Apply general rate limiter to all API routes
 // 100 requests per 15 minutes per IP
-app.use('/api', generalLimiter);
+app.use('/api', (req, res, next) => {
+  if (req.method === "OPTIONS") return next();
+  return generalLimiter(req, res, next);
+});
 
 // Health check (no rate limit)
 app.get("/health", (req, res) => {
