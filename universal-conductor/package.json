@@ -5,14 +5,15 @@
     "main": "conductor/cli.ts",
     "type": "module",
     "scripts": {
-        "build": "tsc",
-        "conductor": "npx tsx conductor/cli.ts",
-        "server": "npx tsx conductor/server.ts",
-        "dev": "nodemon --exec npx tsx conductor/server.ts --watch conductor --watch context-layer --watch engine --ext ts,js,json",
-        "test:ingest": "npx tsx scripts/ingest-figma.ts",
-        "view-logs": "npx tsx scripts/view-logs.ts",
-        "check-tier": "npx tsx scripts/check-user-tier.ts"
-    },
+    "start": "npx tsx conductor/server.ts",
+    "build": "tsc",
+    "conductor": "npx tsx conductor/cli.ts",
+    "server": "npx tsx conductor/server.ts",
+    "dev": "nodemon --exec npx tsx conductor/server.ts --watch conductor --watch context-layer --watch engine --ext ts,js,json",
+    "test:ingest": "npx tsx scripts/ingest-figma.ts",
+    "view-logs": "npx tsx scripts/view-logs.ts",
+    "check-tier": "npx tsx scripts/check-user-tier.ts"
+},
     "dependencies": {
         "@figma/rest-api-spec": "^0.18.0",
         "@google/genai": "^1.34.0",
