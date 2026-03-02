@@ -1,8 +1,0 @@
-{
-  "permissions": {
-    "allow": [
-      "Read(//c/Users/Mohan Krishna/Documents/interface-agent/backend/src/api/**)",
-      "WebFetch(domain:docs.vercel.com)"
-    ]
-  }
-}
