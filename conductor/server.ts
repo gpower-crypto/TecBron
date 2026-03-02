@@ -37,12 +37,29 @@ const PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 3000;
 const app = express();
 
 // Middleware
+const allowedOrigins = [
+  process.env.CORS_ORIGIN,
+  "https://checkout.stripe.com"
+].filter(Boolean);
+
 app.use(cors({
-    origin: [
-        ...(typeof process.env.CORS_ORIGIN === 'string' ? [process.env.CORS_ORIGIN] : process.env.CORS_ORIGIN || []),
-        'https://checkout.stripe.com' // Allow Stripe checkout
-    ],
-    credentials: true
+  origin: function (origin, callback) {
+    // Allow non-browser requests (like cron)
+    if (!origin) return callback(null, true);
+
+    if (allowedOrigins.includes(origin)) {
+      return callback(null, true);
+    }
+
+    return callback(new Error("Not allowed by CORS"));
+  },
+  credentials: true,
+}));
+
+// Explicitly handle preflight requests
+app.options("*", cors({
+  origin: allowedOrigins,
+  credentials: true,
 }));
 
 // Raw body for Stripe webhooks (must be before express.json())
