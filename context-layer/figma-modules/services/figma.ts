@@ -5,10 +5,10 @@ import type {
   GetFileNodesResponse,
   GetImageFillsResponse,
 } from "@figma/rest-api-spec";
-import { downloadFigmaImage } from "~/utils/common.js";
-import { downloadAndProcessImage, type ImageProcessingResult } from "~/utils/image-processing.js";
-import { Logger, writeLogs } from "~/utils/logger.js";
-import { fetchWithRetry } from "~/utils/fetch-with-retry.js";
+import { downloadFigmaImage } from "../utils/common.js";
+import { downloadAndProcessImage, type ImageProcessingResult } from "../utils/image-processing.js";
+import { Logger, writeLogs } from "../utils/logger.js";
+import { fetchWithRetry } from "../utils/fetch-with-retry.js";
 
 export type FigmaAuthOptions = {
   figmaApiKey: string;

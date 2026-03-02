@@ -9,12 +9,6 @@
         "skipLibCheck": true,
         "noEmitOnError": false,
         "outDir": "./dist",
-        "baseUrl": "./",
-        "paths": {
-            "~/*": [
-                "./context-layer/figma-modules/*"
-            ]
-        }
     },
     "include": [
         "**/*.ts"

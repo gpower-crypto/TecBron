@@ -1,5 +1,5 @@
 import type { Node as FigmaDocumentNode } from "@figma/rest-api-spec";
-import { hasValue, isTruthy } from "~/utils/identity.js";
+import { hasValue, isTruthy } from "../utils/identity.js";
 
 export type SimplifiedTextStyle = Partial<{
   fontFamily: string;

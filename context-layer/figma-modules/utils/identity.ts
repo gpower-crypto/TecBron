@@ -5,7 +5,7 @@ import type {
   HasFramePropertiesTrait,
 } from "@figma/rest-api-spec";
 import { isTruthy } from "remeda";
-import type { CSSHexColor, CSSRGBAColor } from "~/transformers/style.js";
+import type { CSSHexColor, CSSRGBAColor } from "../transformers/style.js";
 
 export { isTruthy };
 

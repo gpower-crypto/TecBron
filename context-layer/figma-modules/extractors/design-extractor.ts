@@ -6,8 +6,8 @@ import type {
   ComponentSet,
   Style,
 } from "@figma/rest-api-spec";
-import { simplifyComponents, simplifyComponentSets } from "~/transformers/component.js";
-import { isVisible } from "~/utils/common.js";
+import { simplifyComponents, simplifyComponentSets } from "../transformers/component.js";
+import { isVisible } from "../utils/common.js";
 import type { ExtractorFn, TraversalOptions, SimplifiedDesign, TraversalContext } from "./types.js";
 import { extractFromDesign } from "./node-walker.js";
 
