@@ -13,6 +13,10 @@ import { simplifyRawFigmaObject, layoutOnly } from "../../context-layer/figma-mo
 import { ingestFigmaFile } from "../figma-ingester.js";
 import { FigmaCacheService } from "./figma-cache-service.js";
 
+// Production-aware logging helper
+const isProduction = process.env.NODE_ENV === 'production';
+const devLog = (msg: string) => !isProduction && console.log(msg);
+
 const router = Router();
 const cacheService = new FigmaCacheService();
 
@@ -45,11 +49,11 @@ router.get('/frames/:fileKey', requireAuth, getFigmaToken, async (req: Request, 
         const cached = await cacheService.get(userId, fileKey, 'framelist');
 
         if (cached) {
-            console.log(`[Figma API] Using cached structure for ${fileKey}`);
+            devLog(`[Figma API] Using cached structure for ${fileKey}`);
             return res.json({ ...cached, cached: true });
         }
 
-        console.log(`[Figma API] Fetching fresh structure for ${fileKey}`);
+        devLog(`[Figma API] Fetching fresh structure for ${fileKey}`);
 
         // Create FigmaService with OAuth token
         const figmaService = new FigmaService({
@@ -139,11 +143,11 @@ router.get('/file/:fileKey', requireAuth, getFigmaToken, async (req: Request, re
         const cached = await cacheService.get(userId, fileKey, 'skeleton');
 
         if (cached) {
-            console.log(`[Figma API] Using cached full data for ${fileKey}`);
+            devLog(`[Figma API] Using cached full data for ${fileKey}`);
             return res.json({ ...cached, cached: true });
         }
 
-        console.log(`[Figma API] Fetching fresh full data for ${fileKey}`);
+        devLog(`[Figma API] Fetching fresh full data for ${fileKey}`);
 
         // Create FigmaService with OAuth token
         const figmaService = new FigmaService({
@@ -203,11 +207,11 @@ router.get('/node/:fileKey/:nodeId', requireAuth, getFigmaToken, async (req: Req
         const cached = await cacheService.get(userId, fileKey, 'frame', nodeId);
 
         if (cached) {
-            console.log(`[Figma API] Using cached node data for ${nodeId}`);
+            devLog(`[Figma API] Using cached node data for ${nodeId}`);
             return res.json({ ...cached, cached: true });
         }
 
-        console.log(`[Figma API] Fetching fresh node data for ${nodeId}`);
+        devLog(`[Figma API] Fetching fresh node data for ${nodeId}`);
 
         // Create FigmaService with OAuth token
         const figmaService = new FigmaService({

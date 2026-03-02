@@ -19,6 +19,16 @@ import { calculateCost, formatCostLog } from "./pricing.js";
 import { JourneyTracker } from "../conductor/utils/journey-tracker.js";
 import { GenerationCostTracker } from "../conductor/utils/cost-tracker.js";
 
+// Production-aware console logging helper
+// In production: Silent (data saved to DB via JourneyTracker)
+// In development: Full console output for debugging
+const isProduction = process.env.NODE_ENV === 'production';
+const devLog = (msg: string) => {
+    if (!isProduction) {
+        console.log(msg);
+    }
+};
+
 // Session storage for conversation memory
 const sessionStore: Map<string, BaseMessage[]> = new Map();
 
@@ -54,7 +64,7 @@ export class EngineAgent {
         const timeSinceLastCall = now - this.lastCallTime;
         if (timeSinceLastCall < this.minDelayMs) {
             const delay = this.minDelayMs - timeSinceLastCall;
-            console.log(`⏱️  Rate limiting: waiting ${delay}ms...`);
+            devLog(`⏱️  Rate limiting: waiting ${delay}ms...`);
             await new Promise(resolve => setTimeout(resolve, delay));
         }
         this.lastCallTime = Date.now();
@@ -96,7 +106,7 @@ export class EngineAgent {
 
         const sessionId = context.sessionId || 'default';
         const disableHistory = context.disableHistory ?? true; // Default to true for independent tasks
-        console.log(`🤖 Engine Agent starting task (session: ${sessionId}, history: ${!disableHistory}): ${task.substring(0, 100)}...`);
+        devLog(`🤖 Engine Agent starting task (session: ${sessionId}, history: ${!disableHistory}): ${task.substring(0, 100)}...`);
 
         const systemPrompt = this.buildSystemPrompt(context);
 
@@ -115,7 +125,7 @@ export class EngineAgent {
                     }
                 });
                 sessionStore.set(sessionId, reconstructedHistory);
-                console.log(`📥 Restored session ${sessionId} with ${reconstructedHistory.length} messages from database`);
+                devLog(`📥 Restored session ${sessionId} with ${reconstructedHistory.length} messages from database`);
             }
         }
 
@@ -173,7 +183,7 @@ export class EngineAgent {
                 if (errorFileMatch) {
                     errorFileFromPrompt = errorFileMatch[1];
                     context.logger?.info(`🎯 Error file detected from prompt: ${errorFileFromPrompt}`);
-                    console.log(`🎯 Error file detected: ${errorFileFromPrompt}`);
+                    devLog(`🎯 Error file detected: ${errorFileFromPrompt}`);
                 } else {
                     // Try format 2: Sandpack bundler errors (component name only)
                     // Extract component name from "at ComponentName (eval at..." or error message
@@ -193,7 +203,7 @@ export class EngineAgent {
 
                         errorFileFromPrompt = `src/components/ui/${fileName}.tsx`;
                         context.logger?.info(`🎯 Sandpack error - inferred file from component "${componentName}": ${errorFileFromPrompt}`);
-                        console.log(`🎯 Sandpack error - inferred file: ${errorFileFromPrompt}`);
+                        devLog(`🎯 Sandpack error - inferred file: ${errorFileFromPrompt}`);
                     }
                 }
 
@@ -214,9 +224,9 @@ export class EngineAgent {
 
                     // Debug: Log message structure to understand where token data is
                     if (messageType === 'ai') {
-                        console.log('🔍 DEBUG - AI Message keys:', Object.keys(latestMessage));
-                        console.log('🔍 DEBUG - response_metadata:', latestMessage.response_metadata);
-                        console.log('🔍 DEBUG - usage_metadata:', latestMessage.usage_metadata);
+                        devLog('🔍 DEBUG - AI Message keys:' + JSON.stringify(Object.keys(latestMessage)));
+                        devLog('🔍 DEBUG - response_metadata:' + JSON.stringify(latestMessage.response_metadata));
+                        devLog('🔍 DEBUG - usage_metadata:' + JSON.stringify(latestMessage.usage_metadata));
 
                         // Token tracking: usage_metadata is a top-level property in LangChain messages
                         if (latestMessage.usage_metadata) {
@@ -258,7 +268,7 @@ export class EngineAgent {
                         const turnLog = `💰 [Turn ${turnNumber}] ${tokenBreakdown} = ${totalTokens.toLocaleString()} total | ${costDisplay} | Cumulative: ${cumulativeTotalTokens.toLocaleString()}`;
 
                         context.logger?.info(turnLog);
-                        console.log(`\x1b[33m${turnLog}\x1b[0m`);
+                        devLog(`\x1b[33m${turnLog}\x1b[0m`);
 
                         // Also log to token tracker for analytics
                         if (context.logger) {
@@ -373,7 +383,7 @@ export class EngineAgent {
                                     // This is acceptable - agent is just being thorough with related files
                                     const infoMsg = `ℹ️  ${filePath} thrashing detected, but error file ${errorFileFromPrompt} was successfully edited - allowing to continue`;
                                     context.logger?.info(infoMsg);
-                                    console.log(`\x1b[33m${infoMsg}\x1b[0m`);
+                                    devLog(`\x1b[33m${infoMsg}\x1b[0m`);
                                     // Don't throw - let agent continue
                                 } else {
                                     // Thrashing on error file OR no successful error file edit - abort
@@ -382,7 +392,7 @@ export class EngineAgent {
                                         : `${totalEditsToThisFile} edits to non-error file`;
                                     const warnMsg = `⚠️  Anti-thrashing: ${filePath} - ${reason} - stopping to prevent infinite loop`;
                                     context.logger?.warn(warnMsg);
-                                    console.log(`\x1b[31m${warnMsg}\x1b[0m`);
+                                    devLog(`\x1b[31m${warnMsg}\x1b[0m`);
                                     throw new Error(`Agent stuck in editing loop on ${filePath} (${reason}). Aborting to prevent waste.`);
                                 }
                             }
@@ -400,7 +410,7 @@ export class EngineAgent {
                                 if (isReactImportChange) {
                                     const warnMsg = `⚠️  Import thrashing detected: changing between equivalent React imports - stopping`;
                                     context.logger?.warn(warnMsg);
-                                    console.log(`\x1b[31m${warnMsg}\x1b[0m`);
+                                    devLog(`\x1b[31m${warnMsg}\x1b[0m`);
                                     throw new Error('Agent thrashing on React imports (switching between equivalent syntaxes). Aborting.');
                                 }
                             }
@@ -414,7 +424,7 @@ export class EngineAgent {
                         if (noProgressTurns >= 8) {
                             const warnMsg = `⚠️  No file edits in ${noProgressTurns} turns - agent appears stuck`;
                             context.logger?.warn(warnMsg);
-                            console.log(`\x1b[31m${warnMsg}\x1b[0m`);
+                            devLog(`\x1b[31m${warnMsg}\x1b[0m`);
                             throw new Error(`Agent made no progress for ${noProgressTurns} turns. Aborting to prevent waste.`);
                         }
                     }
@@ -427,14 +437,14 @@ export class EngineAgent {
                             for (const toolCall of latestMessage.tool_calls) {
                                 const logMsg = `🔧 [Tool Call] ${toolCall.name}(${JSON.stringify(toolCall.args).substring(0, 100)}...)`;
                                 context.logger?.action(logMsg);
-                                console.log(`\x1b[36m${logMsg}\x1b[0m`);
+                                devLog(`\x1b[36m${logMsg}\x1b[0m`);
                             }
                         } else if (typeof latestMessage.content === 'string' && latestMessage.content.trim().length > 0) {
                             // Agent reasoning/response
                             const content = latestMessage.content.substring(0, 200);
                             const logMsg = `🧠 [Agent Thinking] ${content}...`;
                             context.logger?.thought(logMsg);
-                            console.log(`\x1b[35m${logMsg}\x1b[0m`);
+                            devLog(`\x1b[35m${logMsg}\x1b[0m`);
                         }
                     } else if (messageType === 'tool') {
                         // Tool execution result
@@ -443,7 +453,7 @@ export class EngineAgent {
                             : '[complex result]';
                         const logMsg = `✅ [Tool Result] ${toolContent}`;
                         context.logger?.success(logMsg);
-                        console.log(`\x1b[32m${logMsg}\x1b[0m`);
+                        devLog(`\x1b[32m${logMsg}\x1b[0m`);
                     }
 
                     // Emit progress update via SSE callback
@@ -462,7 +472,7 @@ export class EngineAgent {
                         : '';
                     const summaryLog = `📊 [Summary] ${turnNumber} turns | Total: ${cumulativeTotalTokens.toLocaleString()} tokens (${cumulativeInputTokens.toLocaleString()} in, ${cumulativeOutputTokens.toLocaleString()} out)${cachedTokensTotal > 0 ? ` | Cached: ${cachedTokensTotal.toLocaleString()} (${cachingEfficiency}% of input)` : ''}${costDisplay}`;
                     context.logger.success(summaryLog);
-                    console.log(`\x1b[32m\x1b[1m${summaryLog}\x1b[0m`);
+                    devLog(`\x1b[32m\x1b[1m${summaryLog}\x1b[0m`);
 
                     // Send cost summary via SSE progress event
                     if (context.onProgress) {
@@ -521,7 +531,7 @@ export class EngineAgent {
                             ? `💰 Tokens: ${inputTokens.toLocaleString()} in (${cachedTokens.toLocaleString()} cached) / ${outputTokens.toLocaleString()} out = ${totalTokens.toLocaleString()} total | ${costDisplay}`
                             : `💰 Tokens: ${inputTokens.toLocaleString()} in / ${outputTokens.toLocaleString()} out = ${totalTokens.toLocaleString()} total | ${costDisplay}`;
                         context.logger.info(tokenLog);
-                        console.log(`\x1b[33m${tokenLog}\x1b[0m`);
+                        devLog(`\x1b[33m${tokenLog}\x1b[0m`);
 
                         context.logger.tokens({
                             inputTokens,
@@ -555,10 +565,10 @@ export class EngineAgent {
                             sessionId,
                             newHistory
                         );
-                        console.log(`💾 Saved session ${sessionId} to database (${newHistory.length} messages)`);
+                        devLog(`💾 Saved session ${sessionId} to database (${newHistory.length} messages)`);
                     }
 
-                    console.log(`📝 Session ${sessionId} now has ${newHistory.length} messages in history`);
+                    devLog(`📝 Session ${sessionId} now has ${newHistory.length} messages in history`);
                 }
 
                 if (Array.isArray(lastMessage.content)) {
@@ -573,7 +583,7 @@ export class EngineAgent {
             } catch (error: any) {
                 // If generation was aborted, save partial history before throwing
                 if (error.name === "AbortError" || error.message?.includes("aborted")) {
-                    console.log("⚠️  Generation aborted - saving partial conversation history");
+                    devLog("⚠️  Generation aborted - saving partial conversation history");
 
                     // Save what we have so far (at least the user message)
                     const partialHistory = [...history];
@@ -601,7 +611,7 @@ export class EngineAgent {
                                 sessionId,
                                 partialHistory
                             );
-                            console.log(`💾 Saved partial session ${sessionId} to database (${partialHistory.length} messages)`);
+                            devLog(`💾 Saved partial session ${sessionId} to database (${partialHistory.length} messages)`);
                         } catch (saveError: any) {
                             console.error(`Failed to save session on abort: ${saveError.message}`);
                         }
@@ -630,7 +640,7 @@ export class EngineAgent {
                     const currentLimit = streamConfig.recursionLimit;
                     const newLimit = Math.min(currentLimit * 2, 150);
                     if (newLimit > currentLimit) {
-                        console.log(`⚡ Recursion limit ${currentLimit} exceeded, retrying with limit ${newLimit}`);
+                        devLog(`⚡ Recursion limit ${currentLimit} exceeded, retrying with limit ${newLimit}`);
                         streamConfig.recursionLimit = newLimit;
                         context.recursionLimit = newLimit;  // Update context for next retry
                         await new Promise(resolve => setTimeout(resolve, 500));
@@ -671,7 +681,7 @@ export class EngineAgent {
                 const msg = delaySec > 0
                     ? ` Rate limited — switching to ${activeModel}, retrying in ${delaySec}s (attempt ${attempt}/${retries})...`
                     : ` Switching to ${activeModel} and retrying... (attempt ${attempt}/${retries})`;
-                console.log(msg);
+                devLog(msg);
                 logger.info(msg);
                 if (context.onProgress) context.onProgress(msg);
 

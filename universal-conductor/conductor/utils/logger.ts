@@ -51,11 +51,18 @@ export class Logger {
         const timestamp = new Date().toISOString();
         const logEntry = `[${timestamp}] [${level}] ${message}`;
 
-        // Console output (always)
-        console.log(this.formatConsole(level, logEntry));
+        // Console output - production-aware
+        // In production: Only log ERRORS and SUCCESS (critical info)
+        // In development: Log everything (helpful for debugging)
+        const isProduction = process.env.NODE_ENV === 'production';
+        const shouldLogToConsole = !isProduction || level === LogLevel.ERROR || level === LogLevel.SUCCESS;
 
-        // File logging (only for session-specific loggers with sessionId)
-        if (this.logFile && process.env.NODE_ENV !== 'production') {
+        if (shouldLogToConsole) {
+            console.log(this.formatConsole(level, logEntry));
+        }
+
+        // File logging (only for session-specific loggers in development)
+        if (this.logFile && !isProduction) {
             fs.appendFileSync(this.logFile, logEntry + "\n");
             if (data) {
                 fs.appendFileSync(this.logFile, JSON.stringify(data, null, 2) + "\n");
@@ -143,16 +150,24 @@ export class Logger {
     /**
      * Log agent journey data (LLM calls, tool uses, decisions)
      * This is for debug logging only - structured journey is now in JourneyTracker
+     *
+     * In production: Skipped (saved to DB via JourneyTracker instead)
+     * In development: Logged to console + file for debugging
      */
     journey(data: any) {
+        // Skip console logging in production - journey is saved to database
+        if (process.env.NODE_ENV === 'production') {
+            return;
+        }
+
         const timestamp = new Date().toISOString();
         const logEntry = `[${timestamp}] [JOURNEY] ${JSON.stringify(data, null, 2)}`;
 
         console.log(`\x1b[35m🧠 Agent Journey:\x1b[0m`);
         console.log(JSON.stringify(data, null, 2));
 
-        // File logging (only for session-specific loggers)
-        if (this.logFile && process.env.NODE_ENV !== 'production') {
+        // File logging (only in development)
+        if (this.logFile) {
             fs.appendFileSync(this.logFile, logEntry + "\n");
         }
     }
@@ -169,9 +184,17 @@ export class Logger {
 
     /**
      * Log token usage from an LLM call
+     *
+     * In production: Only track (no console output) - summary logged at end
+     * In development: Log every call for debugging
      */
     tokens(usage: TokenUsage) {
         this.tokenTracker.track(usage);
+
+        // Skip individual token logs in production - only log summary at end
+        if (process.env.NODE_ENV === 'production') {
+            return;
+        }
 
         const logMsg = `🪙 Tokens: ${usage.inputTokens.toLocaleString()} in / ${usage.outputTokens.toLocaleString()} out / ${usage.totalTokens.toLocaleString()} total${usage.operation ? ` (${usage.operation})` : ''}${usage.model ? ` [${usage.model}]` : ''}`;
 
@@ -218,7 +241,10 @@ export class Logger {
         if (this.logBuffer.length > 0) {
             try {
                 await this.persistenceService.saveLogs(this.logBuffer);
-                console.log(`💾 Saved ${this.logBuffer.length} logs to database`);
+                // Only log in development (production skips verbose logging)
+                if (process.env.NODE_ENV !== 'production') {
+                    console.log(`💾 Saved ${this.logBuffer.length} logs to database`);
+                }
             } catch (err) {
                 console.error(`Failed to save logs to database:`, err);
             }
@@ -228,7 +254,10 @@ export class Logger {
         if (this.logFile && fs.existsSync(this.logFile)) {
             try {
                 fs.unlinkSync(this.logFile);
-                console.log(`🗑️  Deleted session log: ${this.logFile}`);
+                // Only log in development (production skips verbose logging)
+                if (process.env.NODE_ENV !== 'production') {
+                    console.log(`🗑️  Deleted session log: ${this.logFile}`);
+                }
             } catch (err) {
                 console.error(`Failed to delete log file ${this.logFile}:`, err);
             }

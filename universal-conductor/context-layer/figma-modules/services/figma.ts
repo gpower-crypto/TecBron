@@ -291,7 +291,6 @@ export class FigmaService {
     );
 
     const response = await this.request<GetFileNodesResponse>(endpoint);
-    // writeLogs("figma-raw.json", response);  // Disabled - not needed in production
 
     return response;
   }
