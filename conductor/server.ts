@@ -18,7 +18,6 @@
 
 import "dotenv/config";
 import express from "express";
-import cors from "cors";
 import cookieParser from "cookie-parser";
 import { createExpressEndpoint } from "./api.js";
 import { createStreamRouter } from "./stream-endpoint.js";
@@ -36,25 +35,32 @@ const PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 3000;
 
 const app = express();
 
-// Middleware
-const allowedOrigins = [
-  process.env.CORS_ORIGIN,
-  "https://checkout.stripe.com"
-].filter(Boolean);
+const allowedOrigin = process.env.CORS_ORIGIN;
 
-app.use(cors({
-  origin: function (origin, callback) {
-    // Allow non-browser requests (like cron)
-    if (!origin) return callback(null, true);
+app.use((req, res, next) => {
+  const origin = req.headers.origin;
 
-    if (allowedOrigins.includes(origin)) {
-      return callback(null, true);
-    }
+  if (origin && origin === allowedOrigin) {
+    res.header("Access-Control-Allow-Origin", origin);
+    res.header("Access-Control-Allow-Credentials", "true");
+  }
 
-    return callback(new Error("Not allowed by CORS"));
-  },
-  credentials: true,
-}));
+  res.header(
+    "Access-Control-Allow-Headers",
+    "Origin, X-Requested-With, Content-Type, Accept, Authorization"
+  );
+
+  res.header(
+    "Access-Control-Allow-Methods",
+    "GET, POST, PUT, PATCH, DELETE, OPTIONS"
+  );
+
+  if (req.method === "OPTIONS") {
+    return res.sendStatus(204);
+  }
+
+  next();
+});
 
 // Raw body for Stripe webhooks (must be before express.json())
 app.use('/api/payment/webhook', express.raw({ type: 'application/json' }));
