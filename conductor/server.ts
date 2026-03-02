@@ -32,7 +32,7 @@ import paymentRoutes from "./payment/routes.js";
 import { logger } from "./utils/logger.js";
 import { generalLimiter, authLimiter, generateLimiter } from "./middleware/rate-limit.js";
 
-const PORT = process.env.PORT;
+const PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 3000;
 
 const app = express();
 
