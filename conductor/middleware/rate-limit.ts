@@ -45,7 +45,7 @@ export const generateLimiter = rateLimit({
     if (req.user?.id) {
       return `user-${req.user.id}`;
     }
-    return ipKeyGenerator(req);
+    return ipKeyGenerator(req.ip ?? "");
   },
 
   handler: (req, res) => {
