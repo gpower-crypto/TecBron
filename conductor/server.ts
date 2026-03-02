@@ -32,7 +32,7 @@ import paymentRoutes from "./payment/routes.js";
 import { logger } from "./utils/logger.js";
 import { generalLimiter, authLimiter, generateLimiter } from "./middleware/rate-limit.js";
 
-const PORT = process.env.PORT || 3001;
+const PORT = process.env.PORT;
 
 const app = express();
 
@@ -148,10 +148,10 @@ app.use((err: any, req: express.Request, res: express.Response, next: express.Ne
 });
 
 // Start server
-app.listen(PORT, () => {
+app.listen(PORT, "0.0.0.0", () => {
     logger.success(`Universal Conductor API running on port ${PORT}`);
-    logger.info(`   Environment: ${process.env.NODE_ENV || 'development'}`);
-    logger.info(`   Endpoints: /health, /api, /api/generate, /api/generate/stream`);
+    logger.info(`Environment: ${process.env.NODE_ENV || 'development'}`);
+    logger.info(`Health: /health`);
 });
 
 export { app };
