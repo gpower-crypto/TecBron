@@ -69,7 +69,13 @@ const Login: React.FC = () => {
   };
 
   return (
-    <div className="flex-1 flex items-center justify-center p-4 relative overflow-hidden">
+    <div className="flex-1 flex items-center justify-center p-4 relative overflow-hidden bg-background">
+      <div className="fixed inset-0 overflow-hidden pointer-events-none z-0">
+        <div className="absolute top-[-10%] left-[-10%] w-[60%] h-[60%] bg-primary/10 blur-[120px] rounded-full animate-mesh opacity-60" />
+        <div className="absolute bottom-[-10%] right-[-10%] w-[50%] h-[50%] bg-blue-600/5 blur-[100px] rounded-full animate-mesh-reverse opacity-40" />
+        <div className="absolute top-[20%] right-[10%] w-[30%] h-[30%] bg-purple-600/5 blur-[120px] rounded-full animate-mesh opacity-30" />
+      </div>
+      
       <Card className="w-full max-w-md p-8 relative z-10 shadow-[0_32px_64px_-12px_rgba(0,0,0,0.5)] border-border/50 bg-background-card/80 backdrop-blur-2xl animate-in fade-in zoom-in-95 duration-500">
         <div className="text-center mb-10">
           <div className="w-14 h-14 bg-primary/10 rounded-2xl flex items-center justify-center mx-auto mb-6 border border-primary/20">

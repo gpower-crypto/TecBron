@@ -37,7 +37,13 @@ const ForgotPassword: React.FC = () => {
   };
 
   return (
-    <div className="flex-1 flex items-center justify-center p-4 py-20 relative overflow-hidden">
+    <div className="flex-1 flex items-center justify-center p-4 py-20 relative overflow-hidden bg-background">
+      <div className="fixed inset-0 overflow-hidden pointer-events-none z-0">
+        <div className="absolute top-[-10%] left-[-10%] w-[60%] h-[60%] bg-primary/10 blur-[120px] rounded-full animate-mesh opacity-60" />
+        <div className="absolute bottom-[-10%] right-[-10%] w-[50%] h-[50%] bg-blue-600/5 blur-[100px] rounded-full animate-mesh-reverse opacity-40" />
+        <div className="absolute top-[20%] right-[10%] w-[30%] h-[30%] bg-purple-600/5 blur-[120px] rounded-full animate-mesh opacity-30" />
+      </div>
+
       <Card className="w-full max-w-md p-8 shadow-2xl border-border/50 bg-background-card/80 backdrop-blur-xl relative z-10">
         {!isSuccess ? (
           <div className="animate-in fade-in duration-300">

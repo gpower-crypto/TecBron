@@ -100,7 +100,15 @@ const Pricing: React.FC = () => {
   ];
 
   return (
-    <div className="container mx-auto px-4 py-24 space-y-12 relative">
+    <div className="relative min-h-screen bg-background">
+      {/* Animated Mesh Gradient Background */}
+      <div className="fixed inset-0 overflow-hidden pointer-events-none z-0">
+        <div className="absolute top-[-10%] left-[-10%] w-[60%] h-[60%] bg-primary/10 blur-[120px] rounded-full animate-mesh opacity-60" />
+        <div className="absolute bottom-[-10%] right-[-10%] w-[50%] h-[50%] bg-blue-600/5 blur-[100px] rounded-full animate-mesh-reverse opacity-40" />
+        <div className="absolute top-[20%] right-[10%] w-[30%] h-[30%] bg-purple-600/5 blur-[120px] rounded-full animate-mesh opacity-30" />
+      </div>
+
+      <div className="container mx-auto px-4 py-24 space-y-12 relative z-10">
       <div className="text-center space-y-4">
         <h1 className="text-4xl font-extrabold tracking-tight">Pricing Plan</h1>
         {/* <p className="text-xl text-foreground-secondary max-w-2xl mx-auto">
@@ -153,6 +161,7 @@ const Pricing: React.FC = () => {
             )}
           </Card>
         ))}
+      </div>
       </div>
     </div>
   );
