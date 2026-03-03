@@ -57,7 +57,6 @@ const corsOptions = {
 };
 
 app.use(cors(corsOptions));
-app.options("/(.*)", cors(corsOptions));
 
 // Raw body for Stripe webhooks (must be before express.json())
 app.use('/api/payment/webhook', express.raw({ type: 'application/json' }));
