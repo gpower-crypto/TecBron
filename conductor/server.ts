@@ -35,34 +35,29 @@ const PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 3000;
 
 const app = express();
 
-const allowedOrigin = process.env.CORS_ORIGIN;
+import cors from "cors";
 
-app.use((req, res, next) => {
-  const origin = req.headers.origin;
+const corsOptions = {
+  origin: (origin: string | undefined, callback: (err: Error | null, allow?: boolean | string) => void) => {
+    // Allow requests with no origin (like mobile apps or curl requests)
+    if (!origin) {
+      return callback(null, true);
+    }
 
-  if (origin && origin === allowedOrigin) {
-    res.header("Access-Control-Allow-Origin", origin);
-    res.header("Access-Control-Allow-Credentials", "true");
-  }
+    const allowedOrigin = process.env.CORS_ORIGIN || "http://localhost:5173";
 
-  res.header(
-    "Access-Control-Allow-Headers",
-    "Origin, X-Requested-With, Content-Type, Accept, Authorization"
-  );
+    // Allow exactly matching origin, localhost, or any vercel.app preview URL
+    if (origin === allowedOrigin || origin.startsWith("http://localhost") || origin.endsWith(".vercel.app")) {
+      callback(null, origin);
+    } else {
+      callback(null, allowedOrigin); // Fallback to explicitly allowed origin rather than erroring
+    }
+  },
+  credentials: true,
+};
 
-  res.header(
-    "Access-Control-Allow-Methods",
-    "GET, POST, PUT, PATCH, DELETE, OPTIONS"
-  );
-
-  console.log("Origin:", req.headers.origin);
-
-  if (req.method === "OPTIONS") {
-    return res.sendStatus(204);
-  }
-
-  next();
-});
+app.use(cors(corsOptions));
+app.options("*", cors(corsOptions));
 
 // Raw body for Stripe webhooks (must be before express.json())
 app.use('/api/payment/webhook', express.raw({ type: 'application/json' }));
@@ -80,54 +75,54 @@ app.use('/api', (req, res, next) => {
 
 // Health check (no rate limit)
 app.get("/health", (req, res) => {
-    res.json({ status: "ok", timestamp: new Date().toISOString() });
+  res.json({ status: "ok", timestamp: new Date().toISOString() });
 });
 
 // API Info
 app.get("/api", (req, res) => {
-    res.json({
-        name: "Universal Conductor API",
-        version: "1.0.0",
-        endpoints: {
-            "POST /api/auth/signup": "Create new user account",
-            "POST /api/auth/login": "Sign in with email and password",
-            "POST /api/auth/logout": "Sign out current user",
-            "GET /api/auth/me": "Get current user profile",
-            "POST /api/auth/reset-password": "Request password reset email",
-            "POST /api/auth/update-password": "Update user password",
-            "PUT /api/auth/profile": "Update user profile",
-            "DELETE /api/auth/account": "Delete user account and all data (requires auth)",
-            "GET /api/auth/figma/login": "Initiate Figma OAuth connection (requires auth)",
-            "GET /api/auth/figma/callback": "Figma OAuth callback handler",
-            "GET /api/auth/figma/status": "Check Figma connection status (requires auth)",
-            "DELETE /api/auth/figma/disconnect": "Disconnect Figma account (requires auth)",
-            "GET /api/figma/frames/:fileKey": "Fetch frames from Figma file (requires auth + Figma connection)",
-            "GET /api/figma/file/:fileKey": "Fetch complete Figma file data (requires auth + Figma connection)",
-            "GET /api/figma/images/:fileKey": "Fetch image URLs for Figma nodes (requires auth + Figma connection)",
-            "GET /api/cron/cleanup-figma-cache": "Cleanup expired Figma cache (cron job)",
-            "GET /api/cron/health": "Cron service health check",
-            "POST /api/generate": "Standard generation (returns when complete)",
-            "GET /api/generate/stream": "SSE streaming generation with query params",
-            "POST /api/generate/stream": "SSE streaming generation with body params",
-            "GET /api/sessions": "List active conversation sessions",
-            "DELETE /api/sessions/:sessionId": "Clear a conversation session"
-        },
-        documentation: {
-            generateParams: {
-                prompt: "Text prompt describing what to build",
-                figmaFileKey: "Figma file key for design-to-code",
-                sessionId: "Session ID for conversation memory (optional)",
-                forcePipeline: "Force 'quick' or 'full' pipeline (optional)"
-            },
-            sseEvents: {
-                progress: "Status message during generation",
-                plan: "Build plan (full pipeline only)",
-                file: "File created notification",
-                complete: "Generation finished",
-                error: "Generation failed"
-            }
-        }
-    });
+  res.json({
+    name: "Universal Conductor API",
+    version: "1.0.0",
+    endpoints: {
+      "POST /api/auth/signup": "Create new user account",
+      "POST /api/auth/login": "Sign in with email and password",
+      "POST /api/auth/logout": "Sign out current user",
+      "GET /api/auth/me": "Get current user profile",
+      "POST /api/auth/reset-password": "Request password reset email",
+      "POST /api/auth/update-password": "Update user password",
+      "PUT /api/auth/profile": "Update user profile",
+      "DELETE /api/auth/account": "Delete user account and all data (requires auth)",
+      "GET /api/auth/figma/login": "Initiate Figma OAuth connection (requires auth)",
+      "GET /api/auth/figma/callback": "Figma OAuth callback handler",
+      "GET /api/auth/figma/status": "Check Figma connection status (requires auth)",
+      "DELETE /api/auth/figma/disconnect": "Disconnect Figma account (requires auth)",
+      "GET /api/figma/frames/:fileKey": "Fetch frames from Figma file (requires auth + Figma connection)",
+      "GET /api/figma/file/:fileKey": "Fetch complete Figma file data (requires auth + Figma connection)",
+      "GET /api/figma/images/:fileKey": "Fetch image URLs for Figma nodes (requires auth + Figma connection)",
+      "GET /api/cron/cleanup-figma-cache": "Cleanup expired Figma cache (cron job)",
+      "GET /api/cron/health": "Cron service health check",
+      "POST /api/generate": "Standard generation (returns when complete)",
+      "GET /api/generate/stream": "SSE streaming generation with query params",
+      "POST /api/generate/stream": "SSE streaming generation with body params",
+      "GET /api/sessions": "List active conversation sessions",
+      "DELETE /api/sessions/:sessionId": "Clear a conversation session"
+    },
+    documentation: {
+      generateParams: {
+        prompt: "Text prompt describing what to build",
+        figmaFileKey: "Figma file key for design-to-code",
+        sessionId: "Session ID for conversation memory (optional)",
+        forcePipeline: "Force 'quick' or 'full' pipeline (optional)"
+      },
+      sseEvents: {
+        progress: "Status message during generation",
+        plan: "Build plan (full pipeline only)",
+        file: "File created notification",
+        complete: "Generation finished",
+        error: "Generation failed"
+      }
+    }
+  });
 });
 
 // Authentication routes (with stricter rate limiting)
@@ -163,17 +158,20 @@ app.use("/api", createStreamRouter());
 
 // Error handler
 app.use((err: any, req: express.Request, res: express.Response, next: express.NextFunction) => {
-    logger.error("Server error:", err);
-    res.status(500).json({
-        error: err.message || "Internal server error"
-    });
+  res.header("Access-Control-Allow-Origin", process.env.CORS_ORIGIN || "https://universal-conductor.vercel.app");
+  res.header("Access-Control-Allow-Credentials", "true");
+
+  logger.error("Server error:", err);
+  res.status(err.status || 500).json({
+    error: err.message || "Internal server error"
+  });
 });
 
 // Start server
 app.listen(PORT, "0.0.0.0", () => {
-    logger.success(`Universal Conductor API running on port ${PORT}`);
-    logger.info(`Environment: ${process.env.NODE_ENV || 'development'}`);
-    logger.info(`Health: /health`);
+  logger.success(`Universal Conductor API running on port ${PORT}`);
+  logger.info(`Environment: ${process.env.NODE_ENV || 'development'}`);
+  logger.info(`Health: /health`);
 });
 
 export { app };
