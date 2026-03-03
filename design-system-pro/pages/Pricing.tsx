@@ -100,7 +100,7 @@ const Pricing: React.FC = () => {
   ];
 
   return (
-    <div className="container mx-auto px-4 py-24 space-y-12">
+    <div className="container mx-auto px-4 py-24 space-y-12 relative">
       <div className="text-center space-y-4">
         <h1 className="text-4xl font-extrabold tracking-tight">Pricing Plan</h1>
         {/* <p className="text-xl text-foreground-secondary max-w-2xl mx-auto">

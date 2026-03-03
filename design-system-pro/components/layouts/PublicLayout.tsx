@@ -4,6 +4,7 @@ import { Link, Outlet, useLocation } from 'react-router-dom';
 import { Menu, X } from 'lucide-react';
 import Button from '../ui/Button';
 import Logo from '../shared/Logo';
+import Background from '../shared/Background';
 import { useAuth } from '../../context/AuthContext';
 
 const PublicLayout: React.FC = () => {
@@ -14,7 +15,8 @@ const PublicLayout: React.FC = () => {
   const isAuthPage = ['/login', '/signup', '/forgot-password'].includes(location.pathname);
 
   return (
-    <div className="min-h-screen flex flex-col bg-background selection:bg-primary/30">
+    <div className="min-h-screen flex flex-col selection:bg-primary/30">
+      <Background />
       <header className="sticky top-0 z-50 bg-background/80 backdrop-blur-md border-b border-border">
         <div className="px-6 h-16 flex items-center justify-between">
           <Link to="/">
@@ -87,7 +89,7 @@ const PublicLayout: React.FC = () => {
         )}
       </header>
 
-      <main className="flex-1 flex flex-col">
+      <main className="flex-1 flex flex-col relative z-10">
         <Outlet />
       </main>
     </div>

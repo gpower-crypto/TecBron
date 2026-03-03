@@ -16,10 +16,6 @@ if (!supabaseUrl || !supabaseServiceKey) {
     );
 }
 
-// Startup diagnostics — helps detect whitespace corruption or wrong key
-console.log('[supabase] URL:', supabaseUrl);
-console.log('[supabase] SERVICE_KEY length:', supabaseServiceKey.length, '| prefix:', supabaseServiceKey.substring(0, 20), '| suffix:', supabaseServiceKey.slice(-10));
-
 /**
  * Supabase client with service role access
  * Can bypass Row Level Security (RLS) - use carefully!

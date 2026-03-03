@@ -1,3 +1,8 @@
+/* ─── Base Background ───────────────────────────────────────────────────── */
+html, body {
+  background-color: #0A0A0B;
+}
+
 /* ─── Global Scrollbar Styling ──────────────────────────────────────────────
    Matches the dark design-system theme: thin, minimal, unobtrusive.
    Uses theme colors: background #0A0A0B, card #141415, border #27272A,
