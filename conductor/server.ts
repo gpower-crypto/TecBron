@@ -18,6 +18,7 @@
 
 import "dotenv/config";
 import express from "express";
+import cors from "cors";
 import cookieParser from "cookie-parser";
 import { createExpressEndpoint } from "./api.js";
 import { createStreamRouter } from "./stream-endpoint.js";
@@ -35,7 +36,10 @@ const PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 3000;
 
 const app = express();
 
-import cors from "cors";
+// Trust Railway's reverse proxy (required for express-rate-limit to work correctly)
+app.set('trust proxy', 1);
+
+
 
 const corsOptions = {
   origin: (origin: string | undefined, callback: (err: Error | null, allow?: boolean | string) => void) => {
