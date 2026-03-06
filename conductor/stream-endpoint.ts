@@ -48,9 +48,10 @@ export function createStreamRouter(): Router {
      */
     router.get("/generate/stream", optionalAuth, async (req, res) => {
         // Set SSE headers
+        // Note: do NOT set Connection: keep-alive — it is forbidden in HTTP/2 (RFC 7540 §8.1.2.2)
+        // and causes ERR_HTTP2_PROTOCOL_ERROR on Railway/nginx proxies.
         res.setHeader("Content-Type", "text/event-stream");
         res.setHeader("Cache-Control", "no-cache");
-        res.setHeader("Connection", "keep-alive");
         res.setHeader("X-Accel-Buffering", "no"); // Disable nginx buffering
 
         // Parse query parameters
@@ -101,6 +102,13 @@ export function createStreamRouter(): Router {
                 backendAbort.abort();
             }
         });
+
+        // Keepalive: send SSE comment every 20s to prevent Railway/nginx idle-timeout
+        // from killing long-running generation streams (75-90s+).
+        const keepaliveInterval = setInterval(() => {
+            if (!res.writableEnded) res.write(': keepalive\n\n');
+        }, 20_000);
+        res.on("close", () => clearInterval(keepaliveInterval));
 
         const api = new ConductorAPI();
 
@@ -209,10 +217,9 @@ export function createStreamRouter(): Router {
      * Uses optionalAuth so logged-in users get auto-commit to GitHub on completion.
      */
     router.post("/generate/stream", optionalAuth, requireCredits, async (req, res) => {
-        // Set SSE headers
+        // Set SSE headers — no Connection: keep-alive (forbidden in HTTP/2)
         res.setHeader("Content-Type", "text/event-stream");
         res.setHeader("Cache-Control", "no-cache");
-        res.setHeader("Connection", "keep-alive");
         res.setHeader("X-Accel-Buffering", "no");
 
         const { prompt, sessionId, figmaFileKey, figmaFrameIds, forcePipeline, userRequirements } = req.body;
@@ -258,6 +265,12 @@ export function createStreamRouter(): Router {
                 backendAbort.abort();
             }
         });
+
+        // Keepalive: send SSE comment every 20s to prevent Railway/nginx idle-timeout
+        const keepaliveInterval = setInterval(() => {
+            if (!res.writableEnded) res.write(': keepalive\n\n');
+        }, 20_000);
+        res.on("close", () => clearInterval(keepaliveInterval));
 
         const api = new ConductorAPI();
 
@@ -404,6 +417,39 @@ export function createStreamRouter(): Router {
                         } catch (billingError: any) {
                             logger.error(`Billing error (non-fatal): ${billingError.message}`);
                             // Non-fatal - generation succeeded, just log billing failure
+                        }
+                    }
+
+                    // 💾 Backend-side save of sandpack_files to Supabase.
+                    // The frontend also saves, but doing it here ensures the snapshot
+                    // exists for workspace restore even if the frontend save fails or
+                    // the user closes the tab before the complete event is processed.
+                    // Note: sandpackFiles is already declared above (line ~352) — reuse it.
+                    if (req.user && isUUID && sandpackFiles && Object.keys(sandpackFiles).length > 0) {
+                        try {
+                            // Find the latest generation row for this project (created by frontend on start)
+                            const { data: latestGen } = await supabase
+                                .from('generations')
+                                .select('id')
+                                .eq('project_id', sessionId)
+                                .order('created_at', { ascending: false })
+                                .limit(1)
+                                .single();
+
+                            if (latestGen?.id) {
+                                await supabase
+                                    .from('generations')
+                                    .update({
+                                        sandpack_files: sandpackFiles,
+                                        status: 'complete',
+                                        duration_ms: capturedResult.duration,
+                                        files_created: capturedResult.metadata.filesCreated ?? []
+                                    })
+                                    .eq('id', latestGen.id);
+                            }
+                        } catch (saveErr: any) {
+                            // Non-fatal — frontend will also attempt save
+                            logger.error(`Backend sandpack save failed (non-fatal): ${saveErr.message}`);
                         }
                     }
 

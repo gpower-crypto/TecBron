@@ -156,7 +156,6 @@ export class UnifiedPipeline {
             result.duration = duration;
 
             logger.success(`\n Pipeline Complete in ${(duration / 1000).toFixed(1)}s`);
-            logger.info(` Output: ${result.outputDir}`);
 
             return result;
 

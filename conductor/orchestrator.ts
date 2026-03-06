@@ -649,6 +649,21 @@ CRITICAL RULES:
     private async ensureFoundation() {
         if (this.registry.completedFlows.includes("foundation_setup")) return;
 
+        // If workspace is already on disk (e.g. Supabase restore after Railway restart),
+        // skip base project copy — just ensure node_modules symlink exists.
+        const packageJsonPath = path.join(this.outputDir, "package.json");
+        if (fs.existsSync(packageJsonPath)) {
+            logger.info("✓ Foundation exists on disk — skipping base copy");
+            const sharedNodeModules = path.resolve(process.cwd(), ".shared-node-modules");
+            const targetNodeModules = path.join(this.outputDir, "node_modules");
+            if (fs.existsSync(sharedNodeModules) && !fs.existsSync(targetNodeModules)) {
+                try {
+                    fs.symlinkSync(sharedNodeModules, targetNodeModules, 'junction');
+                } catch { /* non-fatal */ }
+            }
+            return;
+        }
+
         logger.info(" Phase 3: Setting up Foundation...");
 
         const baseProjectPath = path.resolve(process.cwd(), "base-project");

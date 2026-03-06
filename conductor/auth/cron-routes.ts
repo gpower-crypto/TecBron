@@ -63,7 +63,7 @@ router.get('/cleanup-figma-cache', async (req: Request, res: Response) => {
  * - Vercel Cron: vercel.json
  * - Supabase pg_cron: SELECT cron.schedule(...)
  */
-router.get('/cleanup-workspaces', async (req: Request, res: Response) => {
+router.all('/cleanup-workspaces', async (req: Request, res: Response) => {
     try {
         if (!fs.existsSync(WORKSPACES_DIR)) {
             return res.json({
@@ -132,7 +132,7 @@ router.get('/cleanup-workspaces', async (req: Request, res: Response) => {
  * - Vercel Cron: vercel.json
  * - Supabase pg_cron: SELECT cron.schedule(...)
  */
-router.get('/cleanup-logs', async (req: Request, res: Response) => {
+router.all('/cleanup-logs', async (req: Request, res: Response) => {
     try {
         const logsDir = path.resolve(process.cwd(), 'logs');
 

@@ -676,7 +676,53 @@ const ProjectDetails: React.FC = () => {
         case 'progress': {
           const msg = event.message ?? '';
 
-          // Always push to terminal
+          // Internal messages hidden from users — implementation details they don't need to see
+          // Use trimmed for startsWith checks — logger often adds leading spaces to messages
+          const t = msg.trim();
+          const isHiddenLog =
+            // Routing / pipeline internals
+            msg.includes('Universal Conductor') ||
+            msg.includes('Pipeline Router') ||
+            msg.includes('Route Decision:') ||
+            t.startsWith('Complexity:') ||
+            t.startsWith('→ Using') ||
+            t.startsWith('Confidence:') ||
+            t.startsWith('Reason:') ||
+            msg.includes('pipeline selected but no Figma') ||
+            msg.includes('Executing Quick') ||
+            msg.includes('Executing Full') ||
+            msg.includes('Quick Builder') ||
+            // Request echo (user knows what they asked — especially noisy for error fix prompts)
+            t.startsWith('Request:') ||
+            // Workspace / DB ops
+            msg.includes('checking Supabase') ||
+            msg.includes('Supabase') ||
+            msg.includes('Workspace exists') ||
+            // Internal workspace setup steps
+            msg.includes('Setting up base project') ||
+            msg.includes('Copying base project') ||
+            msg.includes('Installing dependencies') ||
+            msg.includes('Junction created') ||
+            msg.includes('Junction to shared') ||
+            msg.includes('Linking to shared') ||
+            // Internal shell commands (Running: mkdir, etc.)
+            t.startsWith('Running: ') ||
+            // Internal file sync
+            msg.includes('Emitting base files') ||
+            msg.includes('Emitted base files') ||
+            // Internal output paths (Windows or Linux)
+            t.startsWith('Output:') ||
+            // GitHub sync noise
+            msg.includes('GitHub auto-push skipped') ||
+            // Rate-limit / model switching internals
+            msg.includes('Rate limited') ||
+            msg.includes('retrying in') ||
+            // Billing (shown elsewhere in UI)
+            t.startsWith('Billed $');
+
+          if (isHiddenLog) break;
+
+          // Push to terminal (only non-hidden messages)
           setTerminalLogs(prev => [
             ...prev,
             {
@@ -686,17 +732,6 @@ const ProjectDetails: React.FC = () => {
               message: msg
             }
           ]);
-
-          // Infrastructure/routing messages — terminal only, don't touch chat
-          const isInfraMessage =
-            msg.includes('Universal Conductor') ||
-            msg.includes('Pipeline Router') ||
-            msg.includes('Route Decision:') ||
-            msg.startsWith('Complexity:') ||
-            msg.startsWith('→ Using') ||
-            msg.startsWith('Confidence:');
-
-          if (isInfraMessage) break;
 
           const isGenerationSignal =
             msg.includes('Executing Quick') ||
@@ -988,17 +1023,11 @@ const ProjectDetails: React.FC = () => {
                   // Clear generation tracking refs after successful save
                   currentGenerationIdRef.current = null;
                   generationStartTimeRef.current = null;
-
-                  // Delete workspace after successful save (immediate cleanup)
-                  fetch(`${API_URL}/api/projects/${id}/workspace`, {
-                    method: 'DELETE',
-                    headers: { Authorization: `Bearer ${token}` }
-                  }).then(() => {
-                    console.log('✅ Workspace cleaned up after successful generation');
-                  }).catch(err => {
-                    console.error('Failed to cleanup workspace:', err);
-                    // Non-fatal - workspace will be cleaned by cron job
-                  });
+                  // Workspace intentionally kept on disk — source files are tiny (~100KB),
+                  // node_modules is a shared symlink. Keeping it avoids Supabase restore
+                  // overhead and shadcn reinstalls on every follow-up / error fix request.
+                  // Railway's ephemeral filesystem handles cleanup on restart (Supabase
+                  // restore covers that recovery path).
                 }).catch(err => {
                   console.error('Failed to save generation to database:', err);
                 });
