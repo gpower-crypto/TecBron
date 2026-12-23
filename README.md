@@ -172,7 +172,7 @@ The [Dockerfile](Dockerfile) provides the backend container build. The repositor
 
 - Independent application developed across the product UI, backend services, agent pipeline, integrations, billing and cloud infrastructure.
 - Previously deployed using Google Cloud, Railway and Vercel; this repository is not presented as a currently hosted demo.
-- External providers require credentials and configuration. Real billing activation and production readiness are not claimed.
+- External providers require credentials and configuration.
 - The portfolio case study is the available visual architecture walkthrough. No current screenshot or recorded demonstration is bundled in this branch.
 - The repository includes historical design notes; use the current package scripts and source files rather than older setup commands in those notes.
 - This is a development source release, not a hardened multi-tenant deployment template. Review credential handling, authorization, sandboxing and provider configuration before exposing it publicly as a running service.
